@@ -1,0 +1,48 @@
+// Prüft den Beförderungsrechner gegen die Fristen der SLV 2021. Seite über python3 -m http.server 8765.
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; let fehler = 0;
+  const pruef = (ok, t) => { console.log((ok ? 'OK   ' : 'FEHL ') + t); if (!ok) fehler++; };
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:8765/#befoerderung'); await p.waitForTimeout(300);
+  await p.evaluate(() => { localStorage.removeItem('meinkamerad-befoerderung'); localStorage.removeItem('meinkamerad-profil'); }); await p.reload(); await p.waitForTimeout(300);
+  const rechne = e => p.evaluate(e => { const r = bfRechnen(e); return r.fehler ? r : { liste: r.liste.map(x => [x.id, bfIso(x.termin)]) }; }, e);
+  // Mannschaften: alle Fristen ab Diensteintritt
+  let r = await rechne({ laufbahn: 'mannschaft', dg: 'soldat', eintritt: '2025-01-01' });
+  pruef(JSON.stringify(r.liste) === JSON.stringify([['gefr', '2025-04-01'], ['ogefr', '2025-07-01'], ['hgefr', '2026-01-01'], ['stgefr', '2028-01-01'], ['ostgefr', '2029-01-01'], ['korp', '2032-01-01'], ['stkorp', '2035-01-01']]), 'Mannschaften § 11: ' + JSON.stringify(r.liste));
+  // Monatsende: 31.08. + 6 Monate = 28.02.
+  r = await rechne({ laufbahn: 'mannschaft', dg: 'gefr', eintritt: '2025-08-31', seit: '2025-11-30' });
+  pruef(r.liste[0][1] === '2026-02-28', 'Monatsende 31.08. + 6 Monate: ' + r.liste[0][1]);
+  // Fachunteroffizier: Uffz nach 12 Monaten, aber 9 Monate nach Gefreiter (UA)
+  r = await rechne({ laufbahn: 'uffz', dg: 'ogefr_ua', eintritt: '2025-01-01', seit: '2025-07-01', bezug: { gefr_ua: '2025-06-01' } });
+  pruef(r.liste[0][0] === 'uffz' && r.liste[0][1] === '2026-03-01' && r.liste[1][1] === '2027-03-01', 'Fachunteroffizier § 14: 9 Monate nach Gefreiter bindet: ' + JSON.stringify(r.liste));
+  // Feldwebel: Hauptfeldwebel nach 8 Jahren, mit fliegendem Personal 6 Jahre
+  r = await rechne({ laufbahn: 'fw', dg: 'ofw', eintritt: '2020-01-01', seit: '2024-01-01', bezug: { fw: '2023-01-01' } });
+  pruef(r.liste[0][0] === 'hfw' && r.liste[0][1] === '2028-01-01', 'Hauptfeldwebel nach 8 Jahren Dienstzeit: ' + r.liste[0][1]);
+  r = await rechne({ laufbahn: 'fw', dg: 'ofw', eintritt: '2020-01-01', seit: '2024-01-01', bezug: { fw: '2023-01-01' }, flieg: true });
+  pruef(r.liste[0][1] === '2026-01-01', 'Hauptfeldwebel fliegendes Personal nach 6 Jahren: ' + r.liste[0][1]);
+  // Oberstabsfeldwebel: 16 Jahre nach Fw und 6 nach Hfw
+  r = await rechne({ laufbahn: 'fw', dg: 'stfw', eintritt: '2005-01-01', seit: '2019-01-01', bezug: { fw: '2008-01-01', hfw: '2017-06-01' } });
+  pruef(r.liste[0][0] === 'ostfw' && r.liste[0][1] === '2024-01-01', 'Oberstabsfeldwebel 16 Jahre nach Feldwebel: ' + r.liste[0][1]);
+  // Offiziere: Leutnant nach 36 Monaten, Hauptmann 5 Jahre nach Leutnant, Oberst 15 Jahre
+  r = await rechne({ laufbahn: 'offz', dg: 'soldat', eintritt: '2024-07-01' });
+  const o = Object.fromEntries(r.liste);
+  pruef(o.fj === '2025-07-01' && o.faehnrich === '2026-04-01' && o.ofaehnrich === '2027-01-01' && o.lt === '2027-07-01' && o.olt === '2028-07-01' && o.hptm === '2032-07-01' && o.maj === '2036-07-01' && o.oberstlt === '2037-07-01' && o.oberst === '2042-07-01', 'Offiziere §§ 24, 26: ' + JSON.stringify(o));
+  // Militärfachlicher Dienst: Stabshauptmann 15 Jahre nach Lt und 6 nach Hptm
+  r = await rechne({ laufbahn: 'milfd', dg: 'hptm', eintritt: '2000-01-01', seit: '2015-01-01', bezug: { lt: '2010-01-01' } });
+  pruef(r.liste[0][0] === 'sthptm' && r.liste[0][1] === '2025-01-01', 'Stabshauptmann § 46: ' + r.liste[0][1]);
+  // Fehlende Angaben
+  r = await rechne({ laufbahn: 'fw', dg: 'stfw', eintritt: '2005-01-01', seit: '2019-01-01' });
+  pruef(/Feldwebel/.test(r.fehler || ''), 'Fehlendes Ernennungsdatum wird verlangt: ' + r.fehler);
+  // Oberfläche: Offizier, Leutnant, Marine-Namen
+  await p.click('#bf-laufbahn label:nth-child(4)'); await p.selectOption('#bf-dg', 'lt');
+  await p.fill('#bf-eintritt', '2020-07-01'); await p.dispatchEvent('#bf-eintritt', 'change');
+  await p.fill('#bf-seit', '2023-07-01'); await p.dispatchEvent('#bf-seit', 'change');
+  const kopf = await p.textContent('.bf-naechste');
+  pruef(/Oberleutnant/.test(kopf) && /01\.07\.2024/.test(kopf), 'Anzeige nächste Beförderung: ' + kopf.replace(/\s+/g, ' '));
+  await p.screenshot({ path: process.argv[2] + '/befoerderung.png', fullPage: true });
+  await p.click('#tsk input[value="marine"]', { force: true }); await p.waitForTimeout(200);
+  pruef(/Oberleutnant zur See/.test(await p.textContent('.bf-naechste')) && /Kapitänleutnant/.test(await p.textContent('.bf-liste')), 'Marine-Dienstgrade');
+  console.log('Skriptfehler', errs); if (errs.length) fehler++;
+  console.log(fehler ? fehler + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden'); await b.close(); process.exit(fehler ? 1 : 0);
+})();

@@ -610,7 +610,7 @@ details.panel > summary:focus-visible { outline: 2px solid var(--accent); outlin
 .ms-code { margin: 10px 0 0; font-size: .82rem; color: var(--muted); text-align: center; }
 .ms-code span { font-family: var(--font-mono); color: var(--fg); overflow-wrap: anywhere; }
 .p-felder input[type="text"] { width: 100%; min-height: 44px; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; box-sizing: border-box; }
-.wrap[data-view="symbole"] #rechtsstand, .wrap[data-view="profil"] #rechtsstand, .wrap[data-view="lage"] #rechtsstand, .wrap[data-view="skizze"] #rechtsstand, .wrap[data-view="assessment"] #rechtsstand, .wrap[data-view="lexikon"] #rechtsstand, .wrap[data-view="sandkasten"] #rechtsstand { display: none; }
+.wrap[data-view="symbole"] #rechtsstand, .wrap[data-view="profil"] #rechtsstand, .wrap[data-view="lage"] #rechtsstand, .wrap[data-view="skizze"] #rechtsstand, .wrap[data-view="assessment"] #rechtsstand, .wrap[data-view="lexikon"] #rechtsstand, .wrap[data-view="sandkasten"] #rechtsstand, .wrap[data-view="befoerderung"] #rechtsstand { display: none; }
 
 /* Lagekarte */
 .warn-lage { margin: 0; }
@@ -941,3 +941,19 @@ html.sk-voll, html.sk-voll body { overflow: hidden; overscroll-behavior: none; }
 .sbx-profil { display: block; width: 100%; height: auto; margin: 0 0 4px; background: #FBF8F1; border-radius: 8px; }
 .sbx-profil-text { margin: 0 0 8px; font-size: .78rem; color: #58635B; }
 .sbx-pf-w { color: #4E7A3A; } .sbx-pf-h { color: #A9442C; } .sbx-pf-s { color: #3F78B6; }
+
+/* Beförderungsrechner */
+.bf-felder { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.bf-felder:empty { display: none; }
+#bf-dg { width: 100%; }
+.bf-naechste { display: grid; gap: 2px; padding: 14px; margin-bottom: 12px; border-radius: 12px; background: var(--soft); }
+.bf-naechste small { color: var(--muted); font-size: .85rem; }
+.bf-naechste b { font-size: 1.2rem; }
+.bf-termin { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+.bf-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bf-liste li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.bf-liste li.bf-erreicht { border-color: var(--accent); }
+.bf-dg { font-weight: 700; }
+.bf-datum { font-weight: 700; font-variant-numeric: tabular-nums; }
+.bf-liste small { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; }
+.bf-liste .bf-hinweis { color: #8A5A00; }

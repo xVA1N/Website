@@ -107,7 +107,10 @@ window.MK_DATEN = {
     soliSatz: 0.055,
     soliMilderung: 0.119,
     kirchensteuer: { standard: 0.09, BY: 0.08, BW: 0.08 },
-    hinweis: "Näherung nach dem Einkommensteuertarif 2026. Steuerklassen V und VI sowie persönliche Freibeträge sind nicht abgebildet. Maßgeblich ist die Bezügemitteilung."
+    // Steuerklassen V und VI nach § 39b Abs. 2 Satz 7 EStG 2026: Zweifaches des Unterschieds zwischen der Steuer auf das 1,25-fache
+    // und das 0,75-fache, mindestens 14 %; über w1 höchstens 42 %, über w2 genau 42 %, über w3 genau 45 %.
+    stkl56: { w1: 14071, w2: 34939, w3: 222260, mindest: 0.14 },
+    hinweis: "Näherung nach dem Einkommensteuertarif 2026. Persönliche Freibeträge sind nicht abgebildet. Maßgeblich ist die Bezügemitteilung."
   },
 
   // Laufzeit in Jahren, die man in einer Erfahrungsstufe verbringt, bevor die nächste erreicht ist (§ 27 Abs. 3 BBesG):

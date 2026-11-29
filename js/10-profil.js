@@ -27,7 +27,7 @@ function profilAnwenden() {
   state.partner = !!PROF.verheiratet && !!PROF.partner;
   state.kinder = Math.max(0, Math.min(6, +PROF.kinder || 0));
   state.kgBei = PROF.kgBei === 'partner' ? 'partner' : 'ich';
-  state.stkl = [1, 2, 3, 4].indexOf(PROF.stkl) >= 0 ? PROF.stkl : 0;
+  state.stkl = [1, 2, 3, 4, 5, 6].indexOf(PROF.stkl) >= 0 ? PROF.stkl : 0;
   state.kirche = !!PROF.kirche;
   state.pvMonat = Math.max(0, Math.min(500, +PROF.pvMonat || 0));
 }
@@ -43,7 +43,7 @@ function profilGleichState() {
   return PROF && state.tsk === PROF.tsk && d.id === PROF.dienstgrad && d.bg === (dgById(PROF.dienstgrad).bgs.indexOf(PROF.bg) >= 0 ? PROF.bg : d.bgs[0]) &&
     (!istA(d.bg) || state.stufe === PROF.stufe) && state.verheiratet === !!PROF.verheiratet && state.kinder === (+PROF.kinder || 0) &&
     state.partner === (!!PROF.verheiratet && !!PROF.partner) && (!state.partner || !state.kinder || state.kgBei === PROF.kgBei) &&
-    state.stkl === ([1, 2, 3, 4].indexOf(PROF.stkl) >= 0 ? PROF.stkl : 0) && state.kirche === !!PROF.kirche;
+    state.stkl === ([1, 2, 3, 4, 5, 6].indexOf(PROF.stkl) >= 0 ? PROF.stkl : 0) && state.kirche === !!PROF.kirche;
 }
 function renderProfilHinweis() {
   var zeigen = !!PROF && !profilGleichState();
@@ -80,7 +80,7 @@ function renderProfil() {
   $('p-kinder').value = String(+p.kinder || 0);
   $('p-kg-wrap').hidden = !(p.verheiratet && p.partner && +p.kinder > 0);
   $('p-kg').value = p.kgBei === 'partner' ? 'partner' : 'ich';
-  $('p-stkl').value = String([1, 2, 3, 4].indexOf(p.stkl) >= 0 ? p.stkl : 0);
+  $('p-stkl').value = String([1, 2, 3, 4, 5, 6].indexOf(p.stkl) >= 0 ? p.stkl : 0);
   $('p-kirche').checked = !!p.kirche;
   $('p-pv').value = p.pvMonat ? p.pvMonat : '';
   $('p-eintritt').value = p.eintritt || '';
