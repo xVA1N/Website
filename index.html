@@ -1048,7 +1048,7 @@
       <div class="erkl-text">
         <p>Ein Geländesandkasten wie in der Ausbildung, nur in 3D. Mit einem Finger drehst du den Kasten, mit zwei Fingern zoomst, drehst und verschiebst du ihn. Die Höhen sind zur besseren Lesbarkeit überhöht (einstellbar 1- bis 3-fach unter <strong>Ansicht</strong>).</p>
         <h3>Neuer Sandkasten</h3>
-        <p><strong>Selbst formen:</strong> ebener Sand oder eine Vorlage (Hügelland, Flusstal, Ortsrand), Fläche 1 × 1 km. <strong>Echtes Gelände:</strong> einen Ort suchen oder den eigenen Standort nehmen, Größe 1, 2 oder 4 km wählen und den Ausschnitt laden. Das Höhenrelief kommt aus frei verfügbaren Höhendaten, das Kartenbild von OpenStreetMap lässt sich darüberlegen.</p>
+        <p><strong>Selbst formen:</strong> ebener Sand oder eine Vorlage (Hügelland, Flusstal, Ortsrand), Fläche 1 × 1 km. <strong>Echtes Gelände:</strong> einen Ort suchen oder den eigenen Standort nehmen, Größe 1, 2 oder 4 km wählen und den Ausschnitt laden. Das Höhenrelief kommt aus frei verfügbaren Höhendaten, auf Wunsch werden Straßen, Wege, Bahnlinien, Wald, Gewässer, Gebäude sowie Orts- und Bergnamen aus OpenStreetMap übernommen und als Sandkasten-Elemente gesetzt. Ohne Übernahme lässt sich das Kartenbild darüberlegen.</p>
         <h3>Formen und Gelände</h3>
         <p>Unter <strong>Formen</strong> schüttest du Hügel auf, gräbst Senken, glättest Kanten oder ebnest auf eine Höhe ein. Unter <strong>Gelände</strong> wischst du Wald, Wasser und Ortschaften auf den Sand, ziehst Straßen, Wege und Bäche und setzt Beschriftungen als Kärtchen, etwa „Kahler Berg“.</p>
         <h3>Lage und Phasen für die Befehlsausgabe</h3>
@@ -1083,9 +1083,18 @@
         <label><input type="radio" name="sbx-km" value="2"><span>2 × 2 km</span></label>
         <label><input type="radio" name="sbx-km" value="4"><span>4 × 4 km</span></label>
       </div></fieldset>
+      <fieldset class="sbx-osm" style="margin-top:12px"><legend>Was soll aus der Karte übernommen werden?</legend>
+        <label class="check"><input type="checkbox" id="sbx-osm-strassen" checked><span>Straßen und Wege</span></label>
+        <label class="check"><input type="checkbox" id="sbx-osm-wald" checked><span>Wald</span></label>
+        <label class="check"><input type="checkbox" id="sbx-osm-wasser" checked><span>Flüsse, Bäche und Seen</span></label>
+        <label class="check"><input type="checkbox" id="sbx-osm-gebaeude" checked><span>Gebäude</span></label>
+        <label class="check"><input type="checkbox" id="sbx-osm-bahn" checked><span>Bahnlinien</span></label>
+        <label class="check"><input type="checkbox" id="sbx-osm-namen" checked><span>Orts- und Bergnamen</span></label>
+        <p class="hint" style="margin:6px 0 0">Alles wird als Sandkasten-Element gesetzt und lässt sich danach bearbeiten. Ohne Haken nur das Höhenrelief, dann mit Kartenbild.</p>
+      </fieldset>
       <div class="sbx-echt-karte" id="sbx-echt-karte"></div>
       <p class="hint" id="sbx-echt-meldung" aria-live="polite"></p>
-      <p class="hint sbx-quelltext">Höhen: Terrain Tiles von Mapzen auf AWS (u. a. SRTM, Copernicus EU-DEM). Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap (CC-BY-SA). Ortssuche: Nominatim.</p>
+      <p class="hint sbx-quelltext">Höhen: Terrain Tiles von Mapzen auf AWS (u. a. SRTM, Copernicus EU-DEM). Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap (CC-BY-SA). Karteninhalte: OpenStreetMap über Overpass. Ortssuche: Nominatim.</p>
       <div class="dg-aktionen" style="margin-top:12px"><button type="button" class="knopf primaer" id="sbx-echt-laden">Diesen Ausschnitt laden</button><button type="button" class="knopf sekundaer" id="sbx-echt-zurueck">Zurück</button></div>
     </section>
     <div class="sk-voll sbx-voll" id="sbx-voll" hidden role="dialog" aria-label="Sandkasten bearbeiten">

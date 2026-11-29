@@ -12,6 +12,7 @@ const K = path.join(__dirname, 'sandkasten-kacheln');
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::/.test(m.text())) errs.push(m.text()); });
   await p.route(/elevation-tiles-prod/, r => r.fulfill({ path: path.join(K, 'terrarium-berg.png'), contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' } }));
   await p.route(/tile\.openstreetmap\.org|tile\.opentopomap\.org/, r => r.fulfill({ path: path.join(K, 'karte-leer.png'), contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' } }));
+  await p.route(/overpass-api/, r => r.fulfill({ path: path.join(K, 'overpass.json'), contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' } }));
   await p.route(/nominatim/, r => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify([{ lat: '52.93', lon: '10.09', display_name: 'Munster, Heidekreis, Niedersachsen' }]) }));
 
   await p.goto('http://localhost:8765/#sandkasten'); await p.waitForTimeout(300);
@@ -108,10 +109,23 @@ const K = path.join(__dirname, 'sandkasten-kacheln');
   pruef((await p.textContent('#sbx-echt-meldung')).includes('Munster'), 'Ortssuche: ' + await p.textContent('#sbx-echt-meldung'));
   await p.click('#sbx-echt-km label:nth-child(2)'); await p.waitForTimeout(200);
   await p.screenshot({ path: aus + '/sbx-echt-wahl.png' });
+  pruef((await p.$$('.sbx-osm input:checked')).length === 6, 'Abfrage „Was soll übernommen werden?“ mit sechs Haken');
   await p.click('#sbx-echt-laden'); await p.waitForSelector('#sbx-voll:not([hidden])', { timeout: 15000 }); await p.waitForTimeout(1200);
-  const e = await p.evaluate(() => ({ name: sbxAkt.name, km: sbxAkt.km, art: sbxAkt.art, lo: Math.round(Math.min(...sbxH)), hi: Math.round(Math.max(...sbxH)), basis: sbxAkt.basis, karte: !!sbxT.gelaende.material.map, hl: sbxAkt.hoehenlinien, quelle: !document.getElementById('sbx-quelle').hidden }));
-  pruef(e.art === 'echt' && e.km === 2 && e.lo >= 299 && e.hi <= 421 && e.hi - e.lo > 20 && e.karte && e.quelle, 'Echtes Gelände geladen: ' + JSON.stringify(e));
-  await p.screenshot({ path: aus + '/sbx-echt.png' });
+  const e = await p.evaluate(() => ({ name: sbxAkt.name, km: sbxAkt.km, art: sbxAkt.art, lo: Math.round(Math.min(...sbxH)), hi: Math.round(Math.max(...sbxH)), quelle: !document.getElementById('sbx-quelle').hidden }));
+  pruef(e.art === 'echt' && e.km === 2 && e.lo >= 299 && e.hi <= 421 && e.hi - e.lo > 20 && e.quelle, 'Echtes Gelände geladen: ' + JSON.stringify(e));
+  const o = await p.evaluate(() => ({
+    linien: sbxAkt.linien.map(l => l.art).sort().join(','), strasseRand: sbxAkt.linien.filter(l => l.art === 'strasse').map(l => [l.pts[0][0], l.pts[l.pts.length - 1][0]])[0],
+    wald: sbxF.filter(x => x === 1).length, wasser: sbxF.filter(x => x === 2).length, geb: sbxAkt.gebaeude, haeuser: sbxT.haeuser.count,
+    texte: sbxAkt.texte.map(t => t.text).join(' | '), karte: !!sbxT.gelaende.material.map }));
+  pruef(o.linien === 'bahn,fluss,strasse,weg', 'Linien übernommen: ' + o.linien);
+  pruef(o.strasseRand && Math.abs(o.strasseRand[0]) < 0.2 && Math.abs(o.strasseRand[1] - 100) < 0.2, 'Straße am Kastenrand abgeschnitten: ' + JSON.stringify(o.strasseRand));
+  pruef(o.wald > 900 && o.wald < 1400, 'Waldfläche (35 % × 35 % der Fläche, etwa 1150 Punkte): ' + o.wald);
+  pruef(o.wasser > 60 && o.wasser < 160, 'See aus zwei Teilstücken zusammengesetzt (etwa 100 Punkte): ' + o.wasser);
+  const g = o.geb[0] || [];
+  pruef(o.geb.length === 1 && Math.abs(g[2] - 1) < 0.05 && Math.abs(g[3] - 0.6) < 0.05 && Math.abs(Math.abs(g[4]) - Math.PI / 6) < 0.05 && o.haeuser === 1, 'Gebäude 20 × 12 m, 30° gedreht, als ein Haus: ' + JSON.stringify(o.geb));
+  pruef(o.texte === 'Testdorf | Hoher Berg (140)' && !o.karte, 'Namen: ' + o.texte + ', Kartenbild aus');
+  await p.evaluate(() => { sbxKam = { theta: 0.5, phi: 0.9, r: 110, ziel: { x: 50, y: 0, z: 55 } }; sbxNeuZeichnen = true; document.getElementById('sbx-meldung').hidden = true; });
+  await p.waitForTimeout(400); await p.screenshot({ path: aus + '/sbx-echt.png' });
   await p.click('#sbx-zu'); await p.reload(); await p.waitForTimeout(300);
   pruef(await p.evaluate(() => SBX.liste.length === 3), 'Nach Neuladen drei Sandkästen gespeichert');
   console.log('Skriptfehler', errs); if (errs.length) fehler++;
