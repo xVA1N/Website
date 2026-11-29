@@ -46,6 +46,7 @@
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2"/></symbol>
   <symbol id="i-lexikon" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5z"/><path d="M12 6v13.5"/></symbol>
   <symbol id="i-sandkasten" viewBox="0 0 24 24"><path d="M3 15l9 5 9-5-9-5z"/><path d="M3 15v2.5l9 5 9-5V15"/><path d="M8 13.2c1.2-2.4 2.6-3.6 4-3.6s2.4 1 3.4 2.6"/></symbol>
+  <symbol id="i-befoerderung" viewBox="0 0 24 24"><path d="M6 20l6-4 6 4M6 15l6-4 6 4M6 10l6-4 6 4"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></symbol>
 </svg>
 
@@ -131,6 +132,10 @@
     </nav>
     <h2 class="start-abschnitt">Bewerbung und Karriere</h2>
     <nav class="tiles" aria-label="Bewerbung und Karriere">
+      <a class="tile" href="#befoerderung">
+        <span class="box"><svg class="ic"><use href="#i-befoerderung"/></svg></span>
+        <span><span class="tt">Beförderungsrechner</span><span class="td">Wann ist die nächste Beförderung frühestens möglich? Nach der Soldatenlaufbahnverordnung</span></span>
+      </a>
       <a class="tile" href="#assessment">
         <span class="box"><svg class="ic"><use href="#i-assessment"/></svg></span>
         <span><span class="tt">Assessment Trainer</span><span class="td">Übungsaufgaben für Einstellungstest und Auswahlverfahren: Mathe, Logik, Konzentration, Englisch</span></span>
@@ -292,7 +297,7 @@
         <div class="big netto-wert" id="netto">–</div>
         <div class="netto-einst">
           <label for="r-stkl">Steuerklasse</label>
-          <select id="r-stkl"><option value="1">I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option></select>
+          <select id="r-stkl"><option value="1">I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option><option value="5">V</option><option value="6">VI</option></select>
           <label class="netto-check" for="r-kirche"><input type="checkbox" id="r-kirche"> Kirchensteuer</label>
         </div>
         <dl class="lines">
@@ -1005,7 +1010,7 @@
     <section class="panel">
       <h2>Steuer</h2>
       <div class="u-felder p-felder">
-        <div><label class="label" for="p-stkl" style="display:block">Steuerklasse</label><select id="p-stkl"><option value="0">aus Familie</option><option value="1">I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option></select></div>
+        <div><label class="label" for="p-stkl" style="display:block">Steuerklasse</label><select id="p-stkl"><option value="0">aus Familie</option><option value="1">I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option><option value="5">V</option><option value="6">VI</option></select></div>
         <div><label class="label" for="p-pv" style="display:block">Pflegevers. € / Monat</label><input type="number" id="p-pv" min="0" max="500" step="0.01" inputmode="decimal"></div>
       </div>
       <label class="check" for="p-kirche" style="margin-top:10px"><input type="checkbox" id="p-kirche"><span class="t">Kirchensteuerpflichtig</span></label>
@@ -1117,6 +1122,43 @@
     </div>
   </section>
 
+  <!-- BEFÖRDERUNGSRECHNER -->
+  <section class="view" id="view-befoerderung" aria-label="Beförderungsrechner" hidden>
+    <details class="panel erklaerung">
+      <summary><h2>Erklärung: So rechnet der Beförderungsrechner</h2></summary>
+      <div class="erkl-text">
+        <p>Der Rechner zeigt, wann eine Beförderung nach der <a href="https://www.gesetze-im-internet.de/slv_2021/" target="_blank" rel="noopener">Soldatenlaufbahnverordnung (SLV)</a> <strong>frühestens zulässig</strong> ist. Das ist die Mindestdienstzeit, kein Anspruch: Befördert wird nach Eignung, Befähigung und Leistung, wenn eine Planstelle frei ist und die nötigen Lehrgänge und Prüfungen bestanden sind. Die Beförderungsrichtlinien der Bundeswehr können längere Zeiten vorsehen.</p>
+        <h3>Fristen</h3>
+        <ul>
+          <li><strong>Mannschaften</strong> (§ 11): Gefreiter nach 3, Obergefreiter nach 6, Hauptgefreiter nach 12, Stabsgefreiter nach 36, Oberstabsgefreiter nach 48 Monaten Dienstzeit, Korporal nach 7, Stabskorporal nach 10 Jahren.</li>
+          <li><strong>Fachunteroffiziere</strong> (§ 14): Unteroffizier nach 12 Monaten und frühestens 9 Monate nach dem Gefreiten, mit Fachunteroffizierprüfung.</li>
+          <li><strong>Feldwebel</strong> (§§ 18, 20): Unteroffizier nach 12, Stabsunteroffizier nach 24, Feldwebel nach 36 Monaten (mit Feldwebelprüfung); Hauptfeldwebel nach 8 Jahren Dienstzeit, Oberstabsfeldwebel 16 Jahre nach dem Feldwebel und 6 Jahre nach dem Hauptfeldwebel.</li>
+          <li><strong>Offiziere</strong> (§§ 24, 26): Fahnenjunker nach 12, Fähnrich nach 21, Oberfähnrich nach 30, Leutnant nach 36 Monaten (mit Offizierprüfung); Hauptmann 5, Major 9, Oberst 15 Jahre nach dem Leutnant.</li>
+          <li><strong>Militärfachlicher Dienst</strong> (§ 46): Hauptmann 5 Jahre nach dem Leutnant, Stabshauptmann nach 15 Jahren seit dem Leutnant und 6 Jahren seit dem Hauptmann.</li>
+          <li>Wo nichts anderes bestimmt ist, gilt <strong>§ 7 Abs. 2</strong>: frühestens ein Jahr nach der letzten Beförderung.</li>
+          <li>Fliegendes Personal, Kampfschwimmer und Kommando Spezialkräfte: einige Fristen sind 6 Monate (Hauptfeldwebel 2 Jahre) kürzer.</li>
+        </ul>
+        <p>Dienstzeit ist die Wehrdienstzeit ab Diensteintritt (§ 8). Für die Dienstgrade nach dem nächsten nimmt der Rechner an, dass jede Beförderung davor zum frühesten Termin kommt.</p>
+      </div>
+    </details>
+    <section class="panel">
+      <fieldset><legend>Laufbahn</legend><div class="seg" id="bf-laufbahn" role="radiogroup" aria-label="Laufbahn"></div></fieldset>
+      <p class="hint" id="bf-laufbahn-text" style="margin:6px 0 0"></p>
+      <div class="u-felder p-felder bf-felder" style="margin-top:12px">
+        <div><label class="label" for="bf-dg" style="display:block">Aktueller Dienstgrad</label><select id="bf-dg"></select></div>
+        <div><label class="label" for="bf-eintritt" style="display:block">Diensteintritt</label><input type="date" id="bf-eintritt"></div>
+        <div id="bf-seit-feld"><label class="label" for="bf-seit" id="bf-seit-label" style="display:block">Ernannt am</label><input type="date" id="bf-seit"></div>
+      </div>
+      <div class="u-felder p-felder bf-felder" id="bf-bezug" style="margin-top:12px"></div>
+      <label class="check" id="bf-flieg-feld" style="margin-top:12px"><input type="checkbox" id="bf-flieg"><span>Fliegendes Personal, Kampfschwimmer oder Kommando Spezialkräfte</span></label>
+    </section>
+    <section class="panel" aria-live="polite">
+      <h2>Frühestmögliche Termine</h2>
+      <div id="bf-ergebnis"></div>
+      <p class="hint" style="margin-bottom:0">Nur Mindestdienstzeiten nach der SLV, kein Anspruch auf Beförderung. Maßgeblich sind Personalführung und Beförderungsrichtlinien.</p>
+    </section>
+  </section>
+
   <!-- LEXIKON -->
   <section class="view" id="view-lexikon" aria-label="Lexikon" hidden>
     <section class="panel lex-kopf">
@@ -1211,5 +1253,6 @@
 <script src="js/18-assessment.js"></script>
 <script src="js/19-lexikon.js"></script>
 <script src="js/20-sandkasten.js"></script>
+<script src="js/21-befoerderung.js"></script>
 </body>
 </html>

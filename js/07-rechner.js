@@ -192,7 +192,7 @@ $('n-soli').textContent = '− ' + eur.format(nt.soli);
 $('n-kist-zeile').hidden = !state.kirche;
 $('n-kist-t').textContent = 'Kirchensteuer (' + String(nt.kistSatz * 100).replace('.', ',') + ' %)';
 $('n-kist').textContent = '− ' + eur.format(nt.kist);
-$('netto-info').textContent = 'Steuerklasse ' + ['I', 'II', 'III', 'IV'][stkl - 1] + (state.stkl ? '' : ' (Vorschlag aus den Familienangaben)') +
+$('netto-info').textContent = 'Steuerklasse ' + ['I', 'II', 'III', 'IV', 'V', 'VI'][stkl - 1] + (state.stkl ? '' : ' (Vorschlag aus den Familienangaben)') +
   '. Soldaten zahlen keine Renten-, Arbeitslosen- und Krankenversicherung. ' +
   (state.pvMonat ? 'Berücksichtigt ist ein Beitrag zur privaten Pflegeversicherung von ' + eur.format(state.pvMonat) + ', den du selbst überweist. ' : 'Den Beitrag zur privaten Pflegeversicherung zahlst du selbst, eintragen kannst du ihn im Profil. ') +
   (avz || duz ? 'Auslandsverwendungszuschlag und DuZ sind als steuerfrei gerechnet. ' : '') +
