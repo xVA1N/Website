@@ -33,7 +33,8 @@ var SBX_LINIE = {
   sperre: { name: 'Sperre', breite: 0.45, farbe: 0x118833, zack: true, lage: true },
   raum_eigen: { name: 'Raum eigene', breite: 0.55, farbe: 0x1F5FBF, zu: true, lage: true },
   raum_feind: { name: 'Raum Feind', breite: 0.55, farbe: 0xC62828, zu: true, lage: true },
-  ziel: { name: 'Angriffsziel', breite: 0.55, farbe: 0x111111, zu: true, strich: [1.6, 0.9], lage: true }
+  ziel: { name: 'Angriffsziel', breite: 0.55, farbe: 0x111111, zu: true, strich: [1.6, 0.9], lage: true },
+  linie_feind: { name: 'Linie Feind', breite: 0.5, farbe: 0xC62828, strich: [1.6, 0.9], lage: true }
 };
 // Taktische Zeichen nach APP-6D (Land, Einheit); Größen nach Bundeswehr-Brauch: Trupp •, Gruppe ••, Zug •••, Kompanie I
 var SBX_ZEICHEN = [
@@ -45,8 +46,8 @@ var SBX_DOCK = [
   ['Formen', [['huegel', 'Hügel aufschütten'], ['senke', 'Senke graben'], ['glaetten', 'Glätten'], ['ebnen', 'Einebnen']]],
   ['Gelände', [['wald', 'Wald'], ['wasser', 'Wasser, See'], ['ort', 'Ortschaft'], ['strasse', 'Straße'], ['weg', 'Weg'], ['fluss', 'Bach, Fluss'], ['bahn', 'Bahnlinie'], ['text', 'Beschriftung'], ['radieren', 'Fläche entfernen']]],
   ['Lage', [['zeichen', 'Taktisches Zeichen'], ['pfeil_eigen', 'Bewegung eigene'], ['pfeil_feind', 'Bewegung Feind'], ['trenn', 'Trennungslinie'], ['sicherung', 'Sicherungslinie'], ['sperre', 'Sperre'],
-    ['raum_eigen', 'Raum eigene'], ['raum_feind', 'Raum Feind'], ['ziel', 'Angriffsziel'], ['bewegen', 'Auswählen, verschieben'], ['entfernen', 'Entfernen']]],
-  ['Ausbildung', [['beob', 'Beobachter, Sichtbereich'], ['sichtlinie', 'Sichtlinie prüfen'], ['messen', 'Entfernung messen']]],
+    ['raum_eigen', 'Raum eigene'], ['raum_feind', 'Raum Feind'], ['ziel', 'Angriffsziel'], ['linie_feind', 'Linie Feind'], ['bewegen', 'Auswählen, verschieben'], ['entfernen', 'Entfernen'], ['lagekarte', 'Aus Lagekarte übernehmen']]],
+  ['Ausbildung', [['beob', 'Beobachter, Sichtbereich'], ['sichtlinie', 'Sichtlinie prüfen'], ['messen', 'Entfernung messen'], ['profil', 'Höhenprofil']]],
   ['Ansicht', [['*raster', 'Planquadrate, Nordpfeil'], ['*hoehenlinien', 'Höhenlinien'], ['*karte', 'Kartenbild'], ['*ueb', 'Überhöhung'], ['*sperre', 'Zoomen beim Zeichnen sperren']]]
 ];
 var SBX_HILFE = {
@@ -66,7 +67,10 @@ var SBX_HILFE = {
   entfernen: 'Ein Zeichen, Kärtchen, eine Linie oder einen Beobachter antippen, um es zu entfernen.',
   beob: 'Bis zu vier Beobachter setzen. Rot getönt ist, was keiner sieht (Ziel stehend, 2 m); Wald und Häuser verdecken die Sicht.',
   sichtlinie: 'Erst den Beobachter, dann das Ziel antippen. Grün: Sicht frei, Rot: verdeckt.',
-  messen: 'Punkte nacheinander antippen. Angezeigt werden Strecke und Höhenunterschied.'
+  messen: 'Punkte nacheinander antippen. Angezeigt werden Strecke und Höhenunterschied.',
+  profil: 'Punkte nacheinander antippen. Unten erscheint das Höhenprofil entlang der Linie, Wald und Häuser sind markiert.',
+  linie_feind: 'Die Linie mit dem Finger ziehen.',
+  lagekarte: 'Zeichen, Pfeile, Grenzen, Sperren und Räume einer Lage aus der Lagekarte in die aktuelle Phase übernehmen.'
 };
 var SBX_FORMEN = { huegel: 1, senke: 1, glaetten: 1, ebnen: 1 };
 var SBX_PINSEL = { klein: 3, mittel: 6, gross: 11 };
@@ -261,6 +265,7 @@ function sbxSzeneBauen() {
     requestAnimationFrame(schleife);
     if ($('sbx-voll').hidden) return;
     sbxPinselSchritt();
+    sbxVorSchritt();
     if (sbxNeuZeichnen) { sbxNeuZeichnen = false; sbxKameraSetzen(); r.render(scene, cam); }
   })();
 }
@@ -597,6 +602,7 @@ function sbxTreffer(cx, cy) {
 }
 function sbxEingabe(el) {
   el.addEventListener('pointerdown', function (ev) {
+    if (sbxVor) { sbxVorStopp(); sbxMeldung('Vorführung beendet.'); return; }
     el.setPointerCapture(ev.pointerId);
     var ids = Object.keys(sbxZeiger);
     // Zweiter Finger während eines Strichs: bei gesperrtem Zoom oder nach einer Weile als versehentlich ignorieren
@@ -691,7 +697,7 @@ function sbxStrichStart(cx, cy) {
     sbxMeldung('Einsehbar: etwa ' + Math.round(100 - anteil / sbxSicht.length * 100) + ' % der Fläche.');
     return;
   }
-  if (w === 'sichtlinie' || w === 'messen') { sbxPunktSetzen(p); }
+  if (w === 'sichtlinie' || w === 'messen' || w === 'profil') { sbxPunktSetzen(p); }
 }
 function sbxStrichWeiter(cx, cy) {
   if (sbxStrich.greif) { sbxZiehen(cx, cy); return; }
@@ -865,7 +871,7 @@ function sbxHilfeZeichnen() {
       var gi = Math.round(m[0] / SBX_W * SBX_N), gj = Math.round(m[1] / SBX_W * SBX_N), fl = sbxF[sbxIdx(gi, gj)];
       sbxMeldung('Sicht verdeckt nach ' + sbxMeter(dist * t) + (fl === 1 ? ' (Wald)' : fl === 3 ? ' (Häuser)' : ' (Gelände)') + ' · Ziel in ' + sbxMeter(dist));
     }
-  } else if (sbxWerkzeug === 'messen' && pts.length > 1) {
+  } else if ((sbxWerkzeug === 'messen' || sbxWerkzeug === 'profil') && pts.length > 1) {
     var sum = 0;
     for (var i = 1; i < pts.length; i++) {
       var s = sbxDicht([pts[i - 1], pts[i]], 0.5), geo = new T.BufferGeometry().setFromPoints(s.map(function (q) { return new T.Vector3(q[0], y(q) + 0.4, q[1]); }));
@@ -878,12 +884,143 @@ function sbxHilfeZeichnen() {
   sbxNeuZeichnen = true;
 }
 
+/* ===== Höhenprofil ===== */
+function sbxProfilDaten(pts) {
+  var d = [], lauf = 0;
+  for (var i = 1; i < pts.length; i++) {
+    var s = sbxDicht([pts[i - 1], pts[i]], 0.25);
+    for (var k = i === 1 ? 0 : 1; k < s.length; k++) {
+      if (k > 0) lauf += Math.hypot(s[k][0] - s[k - 1][0], s[k][1] - s[k - 1][1]);
+      var gi = Math.round(s[k][0] / SBX_W * SBX_N), gj = Math.round(s[k][1] / SBX_W * SBX_N);
+      d.push({ m: lauf * sbxMeterJe(), h: sbxHoehe(s[k][0], s[k][1]), f: sbxF[sbxIdx(Math.max(0, Math.min(SBX_N, gi)), Math.max(0, Math.min(SBX_N, gj)))] });
+    }
+  }
+  return d;
+}
+function sbxProfilSvg() {
+  var d = sbxProfilDaten(sbxPunkte); if (d.length < 2) return '';
+  var W = 320, H = 130, l = 34, r = 8, o = 10, u = 22, lang = d[d.length - 1].m || 1;
+  var lo = Infinity, hi = -Infinity, steil = 0;
+  d.forEach(function (q, i) { lo = Math.min(lo, q.h); hi = Math.max(hi, q.h); if (i && q.m - d[i - 1].m > 0) steil = Math.max(steil, Math.abs(q.h - d[i - 1].h) / (q.m - d[i - 1].m)); });
+  var spanne = Math.max(10, hi - lo), unten = lo - spanne * 0.1, oben = hi + spanne * 0.25;
+  var X = function (m) { return l + (W - l - r) * m / lang; }, Y = function (h) { return o + (H - o - u) * (1 - (h - unten) / (oben - unten)); };
+  var linie = d.map(function (q) { return X(q.m).toFixed(1) + ',' + Y(q.h).toFixed(1); }).join(' ');
+  var h = '<svg class="sbx-profil" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Höhenprofil, ' + Math.round(lang) + ' m lang, von ' + Math.round(lo) + ' bis ' + Math.round(hi) + ' m">';
+  h += '<polygon points="' + X(0) + ',' + Y(unten) + ' ' + linie + ' ' + X(lang) + ',' + Y(unten) + '" fill="#E9DCC0"/>';
+  // Bewuchs als Band über dem Gelände: Wald grün (15 m), Häuser rot (8 m), Wasser blau
+  d.forEach(function (q, i) {
+    if (!q.f || i === 0) return;
+    var x0 = X(d[i - 1].m), x1 = X(q.m), farbe = q.f === 1 ? '#4E7A3A' : q.f === 3 ? '#A9442C' : '#3F78B6', hoch = q.f === 1 ? 15 : q.f === 3 ? 8 : 0;
+    h += hoch ? '<rect x="' + x0.toFixed(1) + '" y="' + Y(q.h + hoch).toFixed(1) + '" width="' + Math.max(0.6, x1 - x0).toFixed(1) + '" height="' + (Y(q.h) - Y(q.h + hoch)).toFixed(1) + '" fill="' + farbe + '" opacity=".75"/>'
+      : '<rect x="' + x0.toFixed(1) + '" y="' + (Y(q.h) - 1.5).toFixed(1) + '" width="' + Math.max(0.6, x1 - x0).toFixed(1) + '" height="3" fill="' + farbe + '"/>';
+  });
+  h += '<polyline points="' + linie + '" fill="none" stroke="#7A6440" stroke-width="1.6" stroke-linejoin="round"/>';
+  h += '<path d="M' + l + ' ' + o + ' V' + (H - u) + ' H' + (W - r) + '" fill="none" stroke="#58635B" stroke-width="1"/>';
+  h += '<g font-size="10" fill="#58635B" font-family="Carlito, Calibri, Arial, sans-serif">' +
+    '<text x="' + (l - 4) + '" y="' + (Y(hi) + 3).toFixed(1) + '" text-anchor="end">' + Math.round(hi) + '</text>' +
+    '<text x="' + (l - 4) + '" y="' + (Y(lo) + 3).toFixed(1) + '" text-anchor="end">' + Math.round(lo) + '</text>' +
+    '<text x="' + l + '" y="' + (H - 7) + '">0</text><text x="' + X(lang / 2) + '" y="' + (H - 7) + '" text-anchor="middle">' + Math.round(lang / 2) + ' m</text>' +
+    '<text x="' + (W - r) + '" y="' + (H - 7) + '" text-anchor="end">' + Math.round(lang) + ' m</text></g></svg>';
+  h += '<p class="sbx-profil-text">Höhe ' + Math.round(lo) + '–' + Math.round(hi) + ' m · größte Steigung ' + Math.round(steil * 100) + ' % · <span class="sbx-pf-w">■</span> Wald <span class="sbx-pf-h">■</span> Häuser <span class="sbx-pf-s">■</span> Wasser</p>';
+  return h;
+}
+
+/* ===== Phasen vorführen ===== */
+var sbxVor = null;
+function sbxVorStart() {
+  if (!sbxAkt) return;
+  sbxWerkzeug = null; sbxFach = null; sbxPhasenOffen = false; sbxAuswahl = null; sbxPunkte = []; sbxAuswahlZeigen(); sbxLeeren(sbxT.hilfe);
+  sbxVor = { seit: performance.now() };
+  $('sbx-voll').classList.add('sbx-vorfuehrung');
+  if (sbxAkt.phase !== 0) sbxPhaseWechseln(0); else sbxPhaseZeigen();
+  sbxKam.phi = Math.min(sbxKam.phi, 0.95);
+  sbxMeldung('Vorführung: alle 6 Sekunden die nächste Phase. Antippen beendet.');
+}
+function sbxVorStopp() {
+  if (!sbxVor) return;
+  sbxVor = null; $('sbx-voll').classList.remove('sbx-vorfuehrung');
+  sbxPhaseZeigen(); sbxUntenZeigen();
+}
+// in jedem Bild: langsam um den Kasten drehen, nach 6 Sekunden weiterblättern, nach der letzten Phase enden
+function sbxVorSchritt() {
+  if (!sbxVor) return;
+  sbxKam.theta += 0.0016; sbxNeuZeichnen = true;
+  if (performance.now() - sbxVor.seit < 6000) return;
+  sbxVor.seit = performance.now();
+  if (sbxAkt.phase < sbxAkt.phasen.length - 1) sbxPhaseWechseln(sbxAkt.phase + 1);
+  else { sbxVorStopp(); sbxMeldung('Vorführung beendet.'); }
+}
+
+/* ===== Lage aus der Lagekarte übernehmen ===== */
+function sbxLagekarten() {
+  var alle = window.LAGE_ALLE && Array.isArray(LAGE_ALLE.karten) ? LAGE_ALLE.karten : [];
+  return alle.filter(function (k) { return (k.zeichen || []).some(function (z) { return z.ebene === 'karte'; }) || (k.formen || []).some(function (f) { return f.ebene === 'karte'; }); });
+}
+function sbxLageArt(f) {
+  var rot = f.farbe === 'rot';
+  if (f.typ === 'pfeil' || f.typ === 'richtung' || f.typ === 'achse') return rot ? 'pfeil_feind' : 'pfeil_eigen';
+  if (f.typ === 'raum') return rot ? 'raum_feind' : f.farbe === 'schwarz' ? 'ziel' : 'raum_eigen';
+  if (f.typ === 'sperre' || f.farbe === 'gruen') return 'sperre';
+  if (f.typ === 'grenze') return 'trenn';
+  return rot ? 'linie_feind' : f.farbe === 'blau' ? 'sicherung' : 'trenn';
+}
+// Liefert die Umrechnung Länge/Breite → Kasten: bei echtem Gelände an echter Stelle, sonst die Lage in den Kasten eingepasst
+function sbxLageUmrechnung(k) {
+  if (sbxAkt.art === 'echt' && sbxAkt.geo) {
+    var b = sbxBox(sbxAkt.geo.lat, sbxAkt.geo.lon, sbxAkt.km);
+    return { echt: true, f: function (lat, lon) { return [(lon - b.w) / (b.o - b.w) * SBX_W, (b.n - lat) / (b.n - b.s) * SBX_W]; } };
+  }
+  var pts = [];
+  (k.zeichen || []).forEach(function (z) { if (z.ebene === 'karte') pts.push([z.y, z.x]); });
+  (k.formen || []).forEach(function (f) { if (f.ebene === 'karte') f.punkte.forEach(function (q) { pts.push(q); }); });
+  var n = -Infinity, s = Infinity, w = Infinity, o = -Infinity;
+  pts.forEach(function (q) { n = Math.max(n, q[0]); s = Math.min(s, q[0]); w = Math.min(w, q[1]); o = Math.max(o, q[1]); });
+  var mLat = (n + s) / 2, kx = Math.cos(mLat * Math.PI / 180);
+  var breite = Math.max((o - w) * kx, n - s, 1e-5), mass = SBX_W * 0.8 / breite, mx = (w + o) / 2;
+  return { echt: false, f: function (lat, lon) { return [SBX_W / 2 + (lon - mx) * kx * mass, SBX_W / 2 - (lat - mLat) * mass]; } };
+}
+function sbxLageUebernehmen(id) {
+  var k = sbxLagekarten().filter(function (x) { return x.id === id; })[0]; if (!k) return;
+  var u = sbxLageUmrechnung(k), drin = function (q) { return q[0] >= 0 && q[1] >= 0 && q[0] <= SBX_W && q[1] <= SBX_W; }, nz = 0, nl = 0, aussen = 0;
+  var rund = function (q) { return [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]; };
+  sbxMerken();
+  var ph = sbxPh();
+  (k.zeichen || []).forEach(function (z) {
+    if (z.ebene !== 'karte') return;
+    var q = u.f(z.y, z.x); if (!drin(q)) { aussen++; return; }
+    var neu = { id: sbxId('z'), sidc: z.sidc, opt: z.opt || {}, x: rund(q)[0], z: rund(q)[1] };
+    if (z.opt && z.opt.uniqueDesignation) neu.name = String(z.opt.uniqueDesignation).slice(0, 30);
+    ph.zeichen.push(neu); nz++;
+  });
+  (k.formen || []).forEach(function (f) {
+    if (f.ebene !== 'karte') return;
+    var art = sbxLageArt(f), roh = f.punkte.map(function (q) { return u.f(q[0], q[1]); });
+    var teile = SBX_LINIE[art].zu ? (roh.every(drin) ? [roh] : []) : sbxKappen(roh);
+    if (!teile.length) { aussen++; return; }
+    teile.forEach(function (t) { ph.linien.push({ id: sbxId('l'), art: art, pts: t.map(rund) }); }); nl++;
+  });
+  sbxLinienAktualisieren(); sbxZeichenAktualisieren(); sbxSichern();
+  sbxWerkzeug = null; sbxUntenZeigen();
+  sbxMeldung('Aus „' + k.name + '“: ' + nz + ' Zeichen, ' + nl + ' Linien und Räume' + (u.echt ? (aussen ? ', ' + aussen + ' außerhalb des Kastens' : '') : ', in den Kasten eingepasst') + '.');
+}
+function sbxLagekarteKarte() {
+  var liste = sbxLagekarten();
+  if (!liste.length) return '<p class="sk-v-fach-hinweis">In der Lagekarte ist noch keine Lage auf der Karte eingezeichnet.</p>';
+  var hinweis = sbxAkt.art === 'echt' ? 'Zeichen und Linien kommen an ihre echte Stelle; was außerhalb des Kastens liegt, entfällt.' : 'Die Lage wird in diesen Sandkasten eingepasst, weil er kein echtes Gelände hat.';
+  return '<p class="sk-v-fach-hinweis">' + esc(hinweis) + '</p><div class="sbx-ph-liste">' + liste.map(function (k) {
+    var nz = (k.zeichen || []).filter(function (z) { return z.ebene === 'karte'; }).length, nf = (k.formen || []).filter(function (f) { return f.ebene === 'karte'; }).length;
+    return '<button type="button" class="sk-v-wahl" data-sbx-lage="' + esc(k.id) + '"><span>' + esc(k.name) + '</span><small>' + nz + ' Zeichen · ' + nf + ' Linien</small></button>';
+  }).join('') + '</div>';
+}
+
 /* ===== Phasen ===== */
 function sbxPhaseZeigen() {
   var el = $('sbx-phase'), n = sbxAkt.phasen.length, p = sbxPh();
   el.innerHTML = '<button type="button" class="sbx-ph-knopf" data-sbx-ph="-1" aria-label="Vorherige Phase"' + (sbxAkt.phase ? '' : ' disabled') + '>‹</button>' +
     '<button type="button" class="sbx-ph-name" data-sbx-ph-auf aria-label="Phasen bearbeiten"><small>Phase ' + (sbxAkt.phase + 1) + '/' + n + '</small> ' + esc(p.name) + '</button>' +
-    '<button type="button" class="sbx-ph-knopf" data-sbx-ph="1" aria-label="Nächste Phase"' + (sbxAkt.phase < n - 1 ? '' : ' disabled') + '>›</button>';
+    '<button type="button" class="sbx-ph-knopf" data-sbx-ph="1" aria-label="Nächste Phase"' + (sbxAkt.phase < n - 1 ? '' : ' disabled') + '>›</button>' +
+    (sbxVor ? '<button type="button" class="sbx-ph-knopf sbx-ph-vor" data-sbx-vor-stopp aria-label="Vorführung beenden">■</button>'
+      : '<button type="button" class="sbx-ph-knopf sbx-ph-vor" data-sbx-vor aria-label="Phasen vorführen">▶</button>');
 }
 function sbxPhaseWechseln(i) {
   i = Math.max(0, Math.min(sbxAkt.phasen.length - 1, i));
@@ -940,6 +1077,10 @@ var SBX_BILD = {
   entfernen: '<path d="M12 6 L28 22 M28 6 L12 22" stroke="#B3261E" stroke-width="3" stroke-linecap="round"/>',
   beob: '<path d="M8 22 L38 4 M8 22 L38 24" stroke="#B3261E" stroke-dasharray="2 2"/><circle cx="8" cy="18" r="3" fill="#F1D3B0" stroke="#000"/><path d="M8 21 V26" stroke="#1F5FBF" stroke-width="3"/>',
   sichtlinie: '<path d="M6 20 L22 10" stroke="#1E9E3A" stroke-width="2.4"/><path d="M22 10 L36 2" stroke="#C62828" stroke-width="2.4" stroke-dasharray="3 2"/><path d="M14 24 C18 14 26 14 30 24 Z" fill="#E9DCC0" stroke="#7A6440"/><circle cx="6" cy="20" r="2.5" fill="#FFC400" stroke="#000"/>',
+  profil: '<path d="M3 24 V4 M3 24 H37" stroke="#58635B" stroke-width="1.2"/><path d="M4 21 C9 20 11 12 15 11 S21 17 25 15 S31 6 36 7 V23 H4 Z" fill="#E9DCC0" stroke="#7A6440"/>',
+  linie_feind: '<path d="M3 20 C14 18 24 10 37 8" fill="none" stroke="#C62828" stroke-width="2.4" stroke-dasharray="5 3"/>',
+  lagekarte: '<path d="M3 6 L13 3 L27 7 L37 4 V22 L27 25 L13 21 L3 24 Z" fill="#F4F0E6" stroke="#58635B"/><rect x="14" y="8" width="12" height="8" fill="#80E0FF" stroke="#000"/><path d="M14 8 L26 16 M26 8 L14 16" stroke="#000"/>',
+  vor: '<path d="M14 6 L30 13.5 L14 21 Z" fill="#1A221C"/>',
   messen: '<path d="M4 20 L36 8" stroke="#1A221C" stroke-width="1.8"/><path d="M8 18.5 l-1-3 M14 16.3 l-1-3 M20 14 l-1-3 M26 11.7 l-1-3 M32 9.4 l-1-3" stroke="#1A221C" stroke-width="1.4"/><circle cx="4" cy="20" r="2.5" fill="#FFC400" stroke="#000"/><circle cx="36" cy="8" r="2.5" fill="#FFC400" stroke="#000"/>',
   raster: '<path d="M4 4 H36 V24 H4 Z M14.7 4 V24 M25.3 4 V24 M4 10.7 H36 M4 17.3 H36" fill="#F4F0E6" stroke="#58635B" stroke-width="1.2"/><path d="M33 2 L36 8 L30 8 Z" fill="#1A221C"/>',
   hoehenlinien: '<path d="M4 22 C8 12 16 6 22 6 S34 12 36 22" fill="none" stroke="#6B3E1E" stroke-width="1.5"/><path d="M10 22 C12 15 17 11 21 11 S30 15 31 22" fill="none" stroke="#6B3E1E" stroke-width="1"/><path d="M16 22 C17 18 19 16 21 16 S25 18 26 22" fill="none" stroke="#6B3E1E" stroke-width="1"/>',
@@ -968,8 +1109,10 @@ function sbxUntenZeigen() {
       else h += '<p class="sk-v-fach-hinweis">' + esc(a.art === 'linie' ? SBX_LINIE[a.o.art].name + ' gewählt. Ziehen verschiebt die ganze Linie.' : 'Beobachter gewählt. Ziehen verschiebt ihn.') + '</p>';
       h += '<div class="sk-v-knoepfe"><button type="button" class="sk-v-knopf gefahr" data-sbx-auswahl-weg>Löschen</button>' + (a.art === 'zeichen' || a.art === 'text' ? '<button type="button" class="sk-v-knopf primaer" data-sbx-name-ok>Name übernehmen</button>' : '') + '</div>';
     }
+    if (w === 'lagekarte') h += sbxLagekarteKarte();
     if (w === 'beob' && sbxAkt.beob.length) h += '<div class="sk-v-knoepfe"><button type="button" class="sk-v-knopf" data-sbx-beob-weg>Alle Beobachter entfernen</button></div>';
-    if ((w === 'messen' || w === 'sichtlinie') && sbxPunkte.length) h += '<div class="sk-v-knoepfe"><button type="button" class="sk-v-knopf" data-sbx-punkte-weg>Neu beginnen</button></div>';
+    if (w === 'profil' && sbxPunkte.length > 1) h += sbxProfilSvg();
+    if ((w === 'messen' || w === 'sichtlinie' || w === 'profil') && sbxPunkte.length) h += '<div class="sk-v-knoepfe"><button type="button" class="sk-v-knopf" data-sbx-punkte-weg>Neu beginnen</button></div>';
     u.innerHTML = h; u.hidden = false; $('sbx-dock').hidden = true; $('sbx-fach').hidden = true;
     return;
   }
@@ -1107,6 +1250,7 @@ function sbxVorschaubild() {
 }
 function sbxSchliessen() {
   if ($('sbx-voll').hidden) return;
+  sbxVorStopp();
   if (sbxAkt) { sbxStrich = null; sbxAkt.bild = sbxVorschaubild(); sbxSichern(); }
   $('sbx-voll').hidden = true; document.documentElement.classList.remove('sk-voll');
   sbxAkt = null; sbxSicht = null;
@@ -1478,6 +1622,9 @@ $('sbx-bild').addEventListener('click', function () {
 });
 $('sbx-phase').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-sbx-vor')) { sbxVorStart(); return; }
+  if (b.hasAttribute('data-sbx-vor-stopp')) { sbxVorStopp(); return; }
+  if (sbxVor) sbxVorStopp();
   if (b.hasAttribute('data-sbx-ph')) sbxPhaseWechseln(sbxAkt.phase + +b.getAttribute('data-sbx-ph'));
   else { sbxPhasenOffen = !sbxPhasenOffen; sbxUntenZeigen(); }
 });
@@ -1538,6 +1685,7 @@ $('sbx-unten-karte').addEventListener('click', function (ev) {
     sbxLinienAktualisieren(); sbxZeichenAktualisieren(); sbxPhaseZeigen(); sbxSichern(); sbxUntenZeigen();
     return;
   }
+  if (b.hasAttribute('data-sbx-lage')) { sbxLageUebernehmen(b.getAttribute('data-sbx-lage')); return; }
   var z = b.closest('[data-sbx-z]');
   if (z) { sbxZeichenWahl = sbxT.zeichenListe[+z.getAttribute('data-sbx-z')]; sbxUntenZeigen(); sbxMeldung('Jetzt auf den Sand tippen.'); }
 });
