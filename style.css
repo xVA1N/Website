@@ -935,3 +935,9 @@ html.sk-voll, html.sk-voll body { overflow: hidden; overscroll-behavior: none; }
 .sbx-suche .knopf { min-height: 44px; }
 .sbx-echt-karte { height: 58vh; min-height: 300px; margin-top: 12px; border-radius: 10px; border: 1px solid var(--line); overflow: hidden; }
 .sbx-quelltext { font-size: .75rem; }
+.sbx-ph-vor { font-size: .95rem !important; color: #35553A !important; }
+.sbx-vorfuehrung #sbx-unten-karte, .sbx-vorfuehrung #sbx-fach, .sbx-vorfuehrung #sbx-dock, .sbx-vorfuehrung #sbx-zurueck, .sbx-vorfuehrung #sbx-ansicht, .sbx-vorfuehrung #sbx-bild, .sbx-vorfuehrung [data-sbx-ph] { visibility: hidden; }
+.sbx-vorfuehrung .sbx-ph-name { font-size: 1rem; }
+.sbx-profil { display: block; width: 100%; height: auto; margin: 0 0 4px; background: #FBF8F1; border-radius: 8px; }
+.sbx-profil-text { margin: 0 0 8px; font-size: .78rem; color: #58635B; }
+.sbx-pf-w { color: #4E7A3A; } .sbx-pf-h { color: #A9442C; } .sbx-pf-s { color: #3F78B6; }

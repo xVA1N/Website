@@ -83,6 +83,33 @@ const K = path.join(__dirname, 'sandkasten-kacheln');
   const sl = await p.textContent('#sbx-meldung'); pruef(/Sicht (frei|verdeckt)/.test(sl), 'Sichtlinie: ' + sl); await fertig();
   await wz(3, 'messen'); for (const q of [[10, 90], [90, 90]]) { const s = await scr(q[0], q[1]); await p.mouse.click(s[0], s[1]); await p.waitForTimeout(150); }
   const ms = await p.textContent('#sbx-meldung'); pruef(/Strecke (7[5-9]\d|8[0-4]\d) m/.test(ms), 'Messen 80 Einheiten ≈ 800 m: ' + ms); await fertig();
+  // Höhenprofil über den Kahlen Berg (bewaldet) und den aufgeschütteten Hügel
+  await wz(3, 'profil'); for (const q of [[10, 26], [50, 30], [90, 26]]) { const s = await scr(q[0], q[1]); await p.mouse.click(s[0], s[1]); await p.waitForTimeout(150); }
+  const pf = await p.evaluate(() => { const sv = document.querySelector('.sbx-profil'); return sv ? { wald: sv.querySelectorAll('rect[fill="#4E7A3A"]').length, text: document.querySelector('.sbx-profil-text').textContent } : null; });
+  pruef(pf && pf.wald > 5 && /Höhe \d+–\d+ m · größte Steigung \d+ %/.test(pf.text), 'Höhenprofil mit Wald: ' + JSON.stringify(pf));
+  await p.screenshot({ path: aus + '/sbx-profil.png' }); await fertig();
+  // Vorführung: blättert nach 6 s von Phase 1 zu Phase 2, Bedienleiste ist ausgeblendet, Antippen beendet
+  await p.click('[data-sbx-vor]'); await p.waitForTimeout(300);
+  const v0 = await p.evaluate(() => ({ ph: sbxAkt.phase, aus: getComputedStyle(document.getElementById('sbx-dock')).visibility }));
+  await p.waitForTimeout(6300);
+  const v1 = await p.evaluate(() => sbxAkt.phase);
+  await p.screenshot({ path: aus + '/sbx-vorfuehrung.png' });
+  await p.mouse.click(200, 300); await p.waitForTimeout(200);
+  pruef(v0.ph === 0 && v0.aus === 'hidden' && v1 === 1 && await p.evaluate(() => !sbxVor && document.getElementById('sbx-dock').checkVisibility()), 'Vorführung: Phase 1 → 2 nach 6 s, Antippen beendet ' + JSON.stringify([v0, v1]));
+  // Lage aus der Lagekarte: in den selbst geformten Kasten eingepasst
+  await p.evaluate(() => {
+    LAGE_ALLE.karten.push({ id: 'ktest', name: 'Übung Nord', zeichen: [
+      { id: 'za', sidc: '10031000141211000000', opt: { uniqueDesignation: '2./371' }, ebene: 'karte', x: 10.000, y: 52.000 },
+      { id: 'zb', sidc: '10061000131211000000', opt: {}, ebene: 'karte', x: 10.010, y: 52.006 }],
+      formen: [{ id: 'fa', typ: 'pfeil', farbe: 'blau', ebene: 'karte', punkte: [[52.000, 10.000], [52.004, 10.008]] },
+        { id: 'fb', typ: 'raum', farbe: 'rot', ebene: 'karte', punkte: [[52.005, 10.008], [52.007, 10.008], [52.007, 10.012], [52.005, 10.012]] },
+        { id: 'fc', typ: 'grenze', farbe: 'schwarz', ebene: 'karte', punkte: [[51.999, 10.005], [52.007, 10.005]] }] });
+  });
+  const vorLage = await p.evaluate(() => ({ z: sbxPh().zeichen.length, l: sbxPh().linien.length }));
+  await wz(2, 'lagekarte'); await p.click('[data-sbx-lage="ktest"]'); await p.waitForTimeout(200);
+  const nachLage = await p.evaluate(() => ({ z: sbxPh().zeichen.length, l: sbxPh().linien.map(l => l.art).slice(-3).sort().join(','), name: sbxPh().zeichen.some(z => z.name === '2./371'), alleDrin: sbxPh().zeichen.every(z => z.x >= 0 && z.x <= 100 && z.z >= 0 && z.z <= 100) }));
+  pruef(nachLage.z === vorLage.z + 2 && nachLage.l === 'pfeil_eigen,raum_feind,trenn' && nachLage.name && nachLage.alleDrin, 'Lagekarte eingepasst: ' + JSON.stringify(nachLage) + ' · ' + await p.textContent('#sbx-meldung'));
+  await p.screenshot({ path: aus + '/sbx-lagekarte.png' });
   // Ansicht-Schalter
   await schalter('hoehenlinien'); pruef(await p.evaluate(() => sbxT.hoehen.children.length > 0), 'Höhenlinien an: ' + await p.textContent('#sbx-meldung'));
   await schalter('ueb'); pruef(await p.evaluate(() => sbxAkt.ueb === 3), 'Überhöhung 3-fach');
@@ -92,8 +119,8 @@ const K = path.join(__dirname, 'sandkasten-kacheln');
   await p.evaluate(() => sbxAnsichtZuruecksetzen(false)); await p.waitForTimeout(200);
   await p.screenshot({ path: aus + '/sbx-ansicht.png' });
   // Rückgängig
-  const vorher = await p.evaluate(() => sbxAkt.beob.length); await p.click('#sbx-zurueck'); await p.waitForTimeout(200);
-  pruef(await p.evaluate(v => sbxAkt.beob.length === v - 1, vorher), 'Rückgängig nimmt letzten Beobachter zurück');
+  const vorher = await p.evaluate(() => sbxPh().zeichen.length); await p.click('#sbx-zurueck'); await p.waitForTimeout(200);
+  pruef(await p.evaluate(v => sbxPh().zeichen.length === v - 2 && sbxAkt.beob.length === 2, vorher), 'Rückgängig nimmt die Übernahme aus der Lagekarte zurück, Beobachter bleiben');
   // Schließen, Teilen, Datei öffnen
   await p.click('#sbx-zu'); await p.waitForTimeout(300);
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-sbx-teilen]')]);
@@ -124,6 +151,15 @@ const K = path.join(__dirname, 'sandkasten-kacheln');
   const g = o.geb[0] || [];
   pruef(o.geb.length === 1 && Math.abs(g[2] - 1) < 0.05 && Math.abs(g[3] - 0.6) < 0.05 && Math.abs(Math.abs(g[4]) - Math.PI / 6) < 0.05 && o.haeuser === 1, 'Gebäude 20 × 12 m, 30° gedreht, als ein Haus: ' + JSON.stringify(o.geb));
   pruef(o.texte === 'Testdorf | Hoher Berg (140)' && !o.karte, 'Namen: ' + o.texte + ', Kartenbild aus');
+  // Lage aus der Lagekarte an echter Stelle: ein Zeichen in der Mitte, eines weit außerhalb
+  await p.evaluate(() => {
+    LAGE_ALLE.karten.push({ id: 'kecht', name: 'Munster Lage', zeichen: [
+      { id: 'zm', sidc: '10031000141211000000', opt: {}, ebene: 'karte', x: 10.09, y: 52.93 },
+      { id: 'zw', sidc: '10031000141211000000', opt: {}, ebene: 'karte', x: 11.5, y: 52.93 }], formen: [] });
+  });
+  await p.click('[data-sbx-fach="2"]'); await p.click('[data-sbx-wz="lagekarte"]'); await p.click('[data-sbx-lage="kecht"]'); await p.waitForTimeout(200);
+  const le = await p.evaluate(() => sbxPh().zeichen.map(z => [Math.round(z.x), Math.round(z.z)]));
+  pruef(le.length === 1 && Math.abs(le[0][0] - 50) <= 1 && Math.abs(le[0][1] - 50) <= 1 && /1 außerhalb/.test(await p.textContent('#sbx-meldung')), 'Lagekarte an echter Stelle: ' + JSON.stringify(le) + ' · ' + await p.textContent('#sbx-meldung'));
   await p.evaluate(() => { sbxKam = { theta: 0.5, phi: 0.9, r: 110, ziel: { x: 50, y: 0, z: 55 } }; sbxNeuZeichnen = true; document.getElementById('sbx-meldung').hidden = true; });
   await p.waitForTimeout(400); await p.screenshot({ path: aus + '/sbx-echt.png' });
   await p.click('#sbx-zu'); await p.reload(); await p.waitForTimeout(300);
