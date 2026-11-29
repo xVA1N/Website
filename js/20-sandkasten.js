@@ -37,10 +37,23 @@ var SBX_LINIE = {
   linie_feind: { name: 'Linie Feind', breite: 0.5, farbe: 0xC62828, strich: [1.6, 0.9], lage: true }
 };
 // Taktische Zeichen nach APP-6D (Land, Einheit); Größen nach Bundeswehr-Brauch: Trupp •, Gruppe ••, Zug •••, Kompanie I
+// Größen nach Bundeswehr-Brauch: Trupp • (12), Gruppe •• (13), Zug ••• (14), Kompanie I (15); Waffen und Gerät eigene im Sechseck wie in der Stellungsskizze
 var SBX_ZEICHEN = [
-  ['Inf-Gruppe', '13121100'], ['Inf-Zug', '14121100'], ['PzGren-Zug', '14121102'], ['Panzerzug', '14120500'],
-  ['Aufkl-Trupp', '12121300'], ['Inf-Kompanie', '15121100']
+  ['Stellung', [['Schütze', '100X1500001101030000'], ['MG', '100X1500001102020000'], ['MG schwer', '100X1500001102030000'], ['Granatwerfer', '100X1500001103010000'],
+    ['Panzerfaust', '100X1500001117010000'], ['PzAbw-Lenkflugkörper', '100X1500001112010000'], ['Trupp •', '100X1000121211000000'], ['Gruppe ••', '100X1000131211000000'], ['Beobachtungsposten', '100X2500001601000000']]],
+  ['Jäger, Infanterie', [['Jägertrupp', '100X1000121211000000'], ['Jägergruppe', '100X1000131211000000'], ['Jägerzug', '100X1000141211000000'], ['Jägerkompanie', '100X1000151211000000'],
+    ['Spähtrupp', '100X1000121213000000'], ['Scharfschützentrupp', '100X1000121215000000'], ['Beobachter', '100X1000121212000000'], ['Gefechtsstand Zug', '100X1002141211000000'], ['Gefechtsstand Kp', '100X1002151211000000']]],
+  ['Unterstützung', [['Sanitätstrupp', '100X1000121613000000'], ['Pioniertrupp', '100X1000121407000000'], ['Fernmeldetrupp', '100X1000121110000000'], ['Versorgung', '100X1000131634000000'],
+    ['Verwundetennest', '100X2500003205000000'], ['MEDEVAC-Abholpunkt', '100X2500003211000000']]]
 ];
+var SBX_HAEUFIG_KEY = 'meinkamerad-sandkasten-zeichen';
+function sbxHaeufigLaden() { try { return JSON.parse(localStorage.getItem(SBX_HAEUFIG_KEY) || '{}') || {}; } catch (e) { return {}; } }
+// Zählt je Zeichen (ohne Zugehörigkeit), wie oft es gesetzt wurde
+function sbxHaeufigZaehlen(sidc, name, opt) {
+  var h = sbxHaeufigLaden(), k = sidc.substr(0, 3) + 'X' + sidc.substr(4) + '|' + JSON.stringify(opt || {});
+  h[k] = { n: ((h[k] && h[k].n) || 0) + 1, name: name || (h[k] && h[k].name) || 'Zeichen', t: Date.now() };
+  try { localStorage.setItem(SBX_HAEUFIG_KEY, JSON.stringify(h)); } catch (e) { /* egal */ }
+}
 // Werkzeuge im Dock; Schalter (an/aus) sind mit * markiert
 var SBX_DOCK = [
   ['Formen', [['huegel', 'Hügel aufschütten'], ['senke', 'Senke graben'], ['glaetten', 'Glätten'], ['ebnen', 'Einebnen']]],
@@ -48,7 +61,7 @@ var SBX_DOCK = [
   ['Lage', [['zeichen', 'Taktisches Zeichen'], ['pfeil_eigen', 'Bewegung eigene'], ['pfeil_feind', 'Bewegung Feind'], ['trenn', 'Trennungslinie'], ['sicherung', 'Sicherungslinie'], ['sperre', 'Sperre'],
     ['raum_eigen', 'Raum eigene'], ['raum_feind', 'Raum Feind'], ['ziel', 'Angriffsziel'], ['linie_feind', 'Linie Feind'], ['bewegen', 'Auswählen, verschieben'], ['entfernen', 'Entfernen'], ['lagekarte', 'Aus Lagekarte übernehmen']]],
   ['Ausbildung', [['beob', 'Beobachter, Sichtbereich'], ['sichtlinie', 'Sichtlinie prüfen'], ['messen', 'Entfernung messen'], ['profil', 'Höhenprofil']]],
-  ['Ansicht', [['*raster', 'Planquadrate, Nordpfeil'], ['*hoehenlinien', 'Höhenlinien'], ['*karte', 'Kartenbild'], ['*ueb', 'Überhöhung'], ['*sperre', 'Zoomen beim Zeichnen sperren']]]
+  ['Ansicht', [['*raster', 'Planquadrate, Nordpfeil'], ['*hoehenlinien', 'Höhenlinien'], ['*karte', 'Kartenbild'], ['*ueb', 'Überhöhung'], ['*zstil', 'Zeichen'], ['*sperre', 'Zoomen beim Zeichnen sperren']]]
 ];
 var SBX_HILFE = {
   huegel: 'Gedrückt halten und wischen: Sand aufschütten.',
@@ -436,11 +449,37 @@ function sbxLinienAktualisieren() {
   sbxAkt.linien.concat(sbxPh().linien).forEach(function (l) { var m = sbxBand(l); if (m) g.add(m); });
   sbxNeuZeichnen = true;
 }
+// Eigene Waffen und Gerät (Symbolsatz 15) stehen wie in der Stellungsskizze im hellblauen Sechseck
+function sbxSechseck(sidc) { return sidc.substr(4, 2) === '15' && sidc.charAt(3) === '3'; }
+function sbxSymbol(z, gr) {
+  var o = Object.assign({ standard: 'APP6' }, z.opt || {});
+  if (sbxSechseck(z.sidc)) { o.frame = false; o.fill = false; o.monoColor = '#000000'; }
+  return msSymbolAus({ sidc: z.sidc, opt: o }, gr);
+}
+function sbxZeichenSvg(z, gr) {
+  if (!window.ms) return '';
+  var sym = sbxSymbol(z, gr);
+  if (!sbxSechseck(z.sidc)) return sym.asSVG();
+  var sz = sym.getSize(), r = Math.max(sz.width, sz.height) * 0.62, w = r * 1.8, h = r * 2.1;
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" viewBox="' + (-w / 2) + ' ' + (-h / 2) + ' ' + w + ' ' + h + '">' +
+    '<path d="M0,' + (-r) + ' L' + (r * 0.866) + ',' + (-r / 2) + ' L' + (r * 0.866) + ',' + (r / 2) + ' L0,' + r + ' L' + (-r * 0.866) + ',' + (r / 2) + ' L' + (-r * 0.866) + ',' + (-r / 2) + ' Z" fill="#80E0FF" stroke="#000" stroke-width="' + (r * 0.07) + '"/>' +
+    '<g transform="translate(' + (-sz.width / 2) + ',' + (-sz.height / 2) + ')">' + sym.asSVG() + '</g></svg>';
+}
+function sbxSymbolLeinwand(z) {
+  var sym = sbxSymbol(z, 90), sc = sym.asCanvas(2);
+  if (!sbxSechseck(z.sidc)) return sc;
+  var r = Math.max(sc.width, sc.height) * 0.62, c = document.createElement('canvas'); c.width = Math.ceil(r * 1.85); c.height = Math.ceil(r * 2.1);
+  var k = c.getContext('2d'), mx = c.width / 2, my = c.height / 2;
+  k.beginPath(); [[0, -r], [r * 0.866, -r / 2], [r * 0.866, r / 2], [0, r], [-r * 0.866, r / 2], [-r * 0.866, -r / 2]].forEach(function (q, i) { k[i ? 'lineTo' : 'moveTo'](mx + q[0], my + q[1]); });
+  k.closePath(); k.fillStyle = '#80E0FF'; k.fill(); k.lineWidth = r * 0.07; k.strokeStyle = '#000'; k.stroke();
+  k.drawImage(sc, mx - sc.width / 2, my - sc.height / 2);
+  return c;
+}
 // Textur eines Zeichens, optional mit Namen darunter
 function sbxZeichenTextur(z) {
   var key = z.sidc + JSON.stringify(z.opt || {}) + '|' + (z.name || '');
   if (sbxT.tex[key]) return sbxT.tex[key];
-  var sym = msSymbolAus({ sidc: z.sidc, opt: Object.assign({ standard: 'APP6' }, z.opt || {}) }, 90), sc = sym.asCanvas(2), can = sc;
+  var sc = sbxSymbolLeinwand(z), can = sc;
   if (z.name) {
     can = document.createElement('canvas');
     var k = can.getContext('2d'), fh = 44;
@@ -454,7 +493,7 @@ function sbxZeichenTextur(z) {
   }
   var tex = new sbxT.T.CanvasTexture(can); tex.anisotropy = 4; tex.userData.bleibt = true;
   if ('colorSpace' in tex) tex.colorSpace = sbxT.T.SRGBColorSpace; else tex.encoding = sbxT.T.sRGBEncoding;
-  sbxT.tex[key] = { tex: tex, seite: can.width / can.height, breite: z.name ? can.width / sc.width : 1 };
+  sbxT.tex[key] = { tex: tex, seite: can.width / can.height, breite: (z.name ? can.width / sc.width : 1) * (sbxSechseck(z.sidc) ? 0.72 : 1) };
   return sbxT.tex[key];
 }
 function sbxKaertchenTextur(text) {
@@ -484,12 +523,27 @@ function sbxSprite(t, breite, hoch) {
   sp.scale.set(breite, breite / t.seite, 1); sp.center.set(0.5, 0); sp.position.set(0, hoch, 0);
   return sp;
 }
+// Darstellung der Zeichen: Fähnchen auf Nadel, Spielstein (flach, Zeichen oben) oder Aufsteller (Kärtchen auf Holzfuß)
+var SBX_ZSTIL_KEY = 'meinkamerad-sandkasten-stil', SBX_ZSTILE = { fahne: 'Fähnchen', stein: 'Spielstein', aufsteller: 'Aufsteller' };
+var sbxZStil = (function () { try { var v = localStorage.getItem(SBX_ZSTIL_KEY); return SBX_ZSTILE[v] ? v : 'fahne'; } catch (e) { return 'fahne'; } })();
 function sbxZeichenAktualisieren() {
   var T = sbxT.T, g = sbxT.zeichen; sbxLeeren(g);
   if (!window.ms) return;
+  sbxT.holzMat = sbxT.holzMat || new T.MeshLambertMaterial({ color: 0xC9A574 }); sbxT.holzMat.userData.bleibt = true;
   sbxPh().zeichen.forEach(function (z) {
-    var t = sbxZeichenTextur(z), grp = new T.Group(), hoch = 4.2;
-    grp.add(sbxNadel(hoch)); grp.add(sbxSprite(t, 5.2 * t.breite, hoch));
+    var t = sbxZeichenTextur(z), grp = new T.Group(), feind = z.sidc.charAt(3) === '6';
+    if (sbxZStil === 'stein') {
+      // flacher Stein, Zeichen liegt oben auf, Norden oben
+      var b = 4.4, tief = b / t.seite + 0.6, stein = new T.Mesh(new T.BoxGeometry(b + 0.5, 0.7, tief), new T.MeshLambertMaterial({ color: feind ? 0xE9C9C4 : 0xF4EEE2 }));
+      stein.position.y = 0.35; stein.castShadow = true; stein.receiveShadow = true; grp.add(stein);
+      var bild = new T.Mesh(new T.PlaneGeometry(b, b / t.seite), new T.MeshBasicMaterial({ map: t.tex, transparent: true }));
+      bild.rotation.x = -Math.PI / 2; bild.position.y = 0.72; grp.add(bild);
+    } else if (sbxZStil === 'aufsteller') {
+      var fuss = new T.Mesh(new T.BoxGeometry(2.4, 0.4, 1.2), sbxT.holzMat); fuss.position.y = 0.2; fuss.castShadow = true; grp.add(fuss);
+      var sp = sbxSprite(t, 4.2 * t.breite, 0.25); sp.center.set(0.5, 0.06); grp.add(sp);
+    } else {
+      var hoch = 4.2; grp.add(sbxNadel(hoch)); grp.add(sbxSprite(t, 5.2 * t.breite, hoch));
+    }
     grp.position.set(z.x, sbxY(sbxHoehe(z.x, z.z)), z.z); grp.userData.id = z.id;
     g.add(grp);
   });
@@ -685,6 +739,7 @@ function sbxStrichStart(cx, cy) {
     if (!sbxZeichenWahl) { sbxMeldung('Zuerst unten ein Zeichen wählen.'); return; }
     sbxMerken();
     sbxPh().zeichen.push({ id: sbxId('z'), sidc: sbxZeichenWahl.sidc, opt: sbxZeichenWahl.opt || {}, x: p.x, z: p.z });
+    sbxHaeufigZaehlen(sbxZeichenWahl.sidc, sbxZeichenWahl.name, sbxZeichenWahl.opt);
     sbxZeichenAktualisieren(); sbxSichern(); return;
   }
   if (w === 'text') { sbxTextNeu = { x: p.x, z: p.z }; sbxUntenZeigen(); var f = $('sbx-text-feld'); if (f) f.focus(); return; }
@@ -1034,6 +1089,11 @@ function sbxPhaseWechseln(i) {
 function sbxSchalter(k) {
   if (k === 'raster') { sbxAkt.raster = !sbxAkt.raster; sbxRasterAktualisieren(); sbxMeldung(sbxAkt.raster ? 'Planquadrate an: je ' + sbxMeter(SBX_W / 10) : 'Planquadrate aus'); }
   else if (k === 'hoehenlinien') { sbxAkt.hoehenlinien = !sbxAkt.hoehenlinien; sbxHoehenlinienAktualisieren(); sbxMeldung(sbxAkt.hoehenlinien ? 'Höhenlinien alle ' + sbxHoehenAbstand() + ' m, jede fünfte kräftiger' : 'Höhenlinien aus'); }
+  else if (k === 'zstil') {
+    var st = Object.keys(SBX_ZSTILE); sbxZStil = st[(st.indexOf(sbxZStil) + 1) % st.length];
+    try { localStorage.setItem(SBX_ZSTIL_KEY, sbxZStil); } catch (e) { /* egal */ }
+    sbxZeichenAktualisieren(); sbxMeldung('Zeichen als ' + SBX_ZSTILE[sbxZStil]);
+  }
   else if (k === 'ueb') { sbxAkt.ueb = sbxAkt.ueb % 3 + 1; sbxNachFormen(); sbxAuswahlZeigen(); sbxHilfeZeichnen(); sbxMeldung('Überhöhung ' + sbxAkt.ueb + '-fach'); }
   else if (k === 'sperre') { sbxSperre = !sbxSperre; sbxMeldung(sbxSperre ? 'Zoomen beim Zeichnen gesperrt: zwei Finger brechen keinen Strich ab' : 'Zoomen beim Zeichnen wieder frei'); }
   else if (k === 'karte') {
@@ -1081,6 +1141,7 @@ var SBX_BILD = {
   linie_feind: '<path d="M3 20 C14 18 24 10 37 8" fill="none" stroke="#C62828" stroke-width="2.4" stroke-dasharray="5 3"/>',
   lagekarte: '<path d="M3 6 L13 3 L27 7 L37 4 V22 L27 25 L13 21 L3 24 Z" fill="#F4F0E6" stroke="#58635B"/><rect x="14" y="8" width="12" height="8" fill="#80E0FF" stroke="#000"/><path d="M14 8 L26 16 M26 8 L14 16" stroke="#000"/>',
   vor: '<path d="M14 6 L30 13.5 L14 21 Z" fill="#1A221C"/>',
+  zstil: '<path d="M20 25 V8" stroke="#3A3A36"/><rect x="12" y="2" width="16" height="10" fill="#80E0FF" stroke="#000"/><rect x="6" y="19" width="28" height="5" fill="#F4EEE2" stroke="#7A6440"/>',
   messen: '<path d="M4 20 L36 8" stroke="#1A221C" stroke-width="1.8"/><path d="M8 18.5 l-1-3 M14 16.3 l-1-3 M20 14 l-1-3 M26 11.7 l-1-3 M32 9.4 l-1-3" stroke="#1A221C" stroke-width="1.4"/><circle cx="4" cy="20" r="2.5" fill="#FFC400" stroke="#000"/><circle cx="36" cy="8" r="2.5" fill="#FFC400" stroke="#000"/>',
   raster: '<path d="M4 4 H36 V24 H4 Z M14.7 4 V24 M25.3 4 V24 M4 10.7 H36 M4 17.3 H36" fill="#F4F0E6" stroke="#58635B" stroke-width="1.2"/><path d="M33 2 L36 8 L30 8 Z" fill="#1A221C"/>',
   hoehenlinien: '<path d="M4 22 C8 12 16 6 22 6 S34 12 36 22" fill="none" stroke="#6B3E1E" stroke-width="1.5"/><path d="M10 22 C12 15 17 11 21 11 S30 15 31 22" fill="none" stroke="#6B3E1E" stroke-width="1"/><path d="M16 22 C17 18 19 16 21 16 S25 18 26 22" fill="none" stroke="#6B3E1E" stroke-width="1"/>',
@@ -1127,19 +1188,29 @@ function sbxUntenZeigen() {
   f.innerHTML = SBX_DOCK[sbxFach][1].filter(function (x) { return x[0] !== '*karte' || sbxAkt.art === 'echt'; }).map(function (x) {
     var schalter = x[0].charAt(0) === '*', k = x[0].replace('*', ''), name = x[1];
     if (k === 'ueb') name += ' ' + sbxAkt.ueb + '×';
+    if (k === 'zstil') name += ': ' + SBX_ZSTILE[sbxZStil];
     return '<button type="button" class="sk-v-wahl' + (schalter ? ' sbx-schalter' : '') + '" ' + (schalter ? 'data-sbx-schalter="' + k + '" aria-pressed="' + sbxSchalterAn(k) + '"' : 'data-sbx-wz="' + k + '"') + '>' + sbxIc(schalter && k === 'sperre' ? 'sperre_k' : k) + '<span>' + esc(name) + '</span></button>';
   }).join('');
 }
 function sbxZeichenFach() {
-  var liste = SBX_ZEICHEN.map(function (z) { return { name: z[0], sidc: '100' + (sbxFeind ? '6' : '3') + '1000' + z[1] + '0000', opt: {} }; });
+  var id = sbxFeind ? '6' : '3', setze = function (c) { return c.replace('X', id); };
+  var gruppen = [], h0 = sbxHaeufigLaden();
+  var oft = Object.keys(h0).sort(function (a, b) { return h0[b].n - h0[a].n || h0[b].t - h0[a].t; }).slice(0, 6).map(function (k) {
+    var t = k.split('|'); return { name: h0[k].name, sidc: setze(t[0]), opt: JSON.parse(t[1] || '{}') };
+  });
+  if (oft.length) gruppen.push(['Häufig benutzt', oft]);
+  SBX_ZEICHEN.forEach(function (g) { gruppen.push([g[0], g[1].map(function (z) { return { name: z[0], sidc: setze(z[1]), opt: {} }; })]); });
   var meine = (FAV.zeichen || []).map(function (z) { return { name: z.name, sidc: z.sidc, opt: z.opt || {}, meine: true }; });
-  var alle = liste.concat(meine);
+  if (meine.length) gruppen.push(['Meine Zeichen', meine]);
+  var alle = [];
+  gruppen.forEach(function (g) { g[1].forEach(function (z) { z.gruppe = g[0]; alle.push(z); }); });
   sbxT.zeichenListe = alle;
   var h = '<div class="seg sbx-seg"><label><input type="radio" name="sbx-feind" value="0"' + (sbxFeind ? '' : ' checked') + '><span>Eigene</span></label><label><input type="radio" name="sbx-feind" value="1"' + (sbxFeind ? ' checked' : '') + '><span>Feind</span></label></div>';
+  var vorher = '';
   h += '<div class="sk-v-fach sbx-zeichen-fach">' + alle.map(function (z, i) {
     var sel = sbxZeichenWahl && sbxZeichenWahl.sidc === z.sidc && JSON.stringify(sbxZeichenWahl.opt || {}) === JSON.stringify(z.opt);
-    var bild = window.ms ? msSymbolAus({ sidc: z.sidc, opt: Object.assign({ standard: 'APP6' }, z.opt) }, 22).asSVG() : '';
-    return '<button type="button" class="sk-v-wahl" data-sbx-z="' + i + '" aria-pressed="' + !!sel + '"><span class="sk-v-bild">' + bild + '</span><span>' + esc(z.name) + '</span></button>';
+    var kopf = z.gruppe !== vorher ? '<p class="sk-v-fach-hinweis sbx-z-gruppe">' + esc(z.gruppe) + '</p>' : ''; vorher = z.gruppe;
+    return kopf + '<button type="button" class="sk-v-wahl" data-sbx-z="' + i + '" aria-pressed="' + !!sel + '"><span class="sk-v-bild">' + sbxZeichenSvg(z, 22) + '</span><span>' + esc(z.name) + '</span></button>';
   }).join('') + (meine.length ? '' : '<p class="sk-v-fach-hinweis">Unter „Taktische Zeichen“ gespeicherte „Meine Zeichen“ erscheinen hier ebenfalls.</p>') + '</div>';
   return h;
 }
