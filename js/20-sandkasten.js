@@ -162,6 +162,46 @@ var sbxKam = { theta: 0.6, phi: 0.95, r: 125, ziel: null };
 var sbxNeuZeichnen = true;
 function ladeThree() { return window.THREE ? Promise.resolve() : ladeSkript('vendor/three.min.js'); }
 
+// Teile zu einer Geometrie mit Farben je Teil verbinden (für InstancedMesh mit einer Materialfarbe)
+function sbxVerbinden(T, teile) {
+  var pos = [], nor = [], col = [];
+  teile.forEach(function (t) {
+    var g = t[0].index ? t[0].toNonIndexed() : t[0]; g.computeVertexNormals();
+    var c = new T.Color(t[1]), p = g.attributes.position, n = g.attributes.normal;
+    for (var i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(c.r, c.g, c.b); }
+  });
+  var g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  return g;
+}
+function sbxNadelbaum(T) {
+  var stamm = new T.CylinderGeometry(0.09, 0.12, 0.6, 6); stamm.translate(0, 0.3, 0);
+  var k1 = new T.ConeGeometry(0.62, 1.1, 7); k1.translate(0, 0.95, 0);
+  var k2 = new T.ConeGeometry(0.48, 0.95, 7); k2.translate(0, 1.45, 0);
+  var k3 = new T.ConeGeometry(0.32, 0.75, 7); k3.translate(0, 1.9, 0);
+  return sbxVerbinden(T, [[stamm, 0x6B4A2E], [k1, 0x2F5A32], [k2, 0x34633A], [k3, 0x3A6C40]]);
+}
+function sbxLaubbaum(T) {
+  var stamm = new T.CylinderGeometry(0.08, 0.12, 0.8, 6); stamm.translate(0, 0.4, 0);
+  var krone = new T.IcosahedronGeometry(0.62, 1); krone.scale(1, 0.9, 1); krone.translate(0, 1.3, 0);
+  var k2 = new T.IcosahedronGeometry(0.42, 1); k2.translate(0.32, 1.05, 0.18);
+  var k3 = new T.IcosahedronGeometry(0.4, 1); k3.translate(-0.3, 1.1, -0.15);
+  return sbxVerbinden(T, [[stamm, 0x6B4A2E], [krone, 0x5E8A3C], [k2, 0x56803A], [k3, 0x638F42]]);
+}
+function sbxHauskoerper(T) { var g = new T.BoxGeometry(1.4, 0.74, 0.9); g.translate(0, 0.37, 0); return g; }
+// Satteldach als Prisma, First entlang der Längsseite, mit kleinem Überstand
+function sbxSatteldach(T) {
+  var b = 0.55, l = 0.8, h = 0.55, y = 0.72;
+  var v = [
+    -l, y, -b, l, y, -b, l, y + h, 0,  -l, y, -b, l, y + h, 0, -l, y + h, 0,
+    -l, y, b, -l, y + h, 0, l, y + h, 0,  -l, y, b, l, y + h, 0, l, y, b,
+    -l, y, -b, -l, y + h, 0, -l, y, b,
+    l, y, -b, l, y, b, l, y + h, 0
+  ];
+  var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
+  return g;
+}
+
 function sbxSzeneBauen() {
   var T = window.THREE, buehne = $('sbx-buehne');
   var r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -176,7 +216,7 @@ function sbxSzeneBauen() {
   sonne.position.set(-60, 120, -30); sonne.target.position.set(SBX_W / 2, 0, SBX_W / 2);
   sonne.castShadow = true; sonne.shadow.mapSize.set(2048, 2048);
   var sc = sonne.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.near = 10; sc.far = 400;
-  sonne.shadow.bias = -0.0008;
+  sonne.shadow.bias = -0.0008; sonne.shadow.normalBias = 0.04;
   scene.add(sonne); scene.add(sonne.target);
 
   var geo = new T.PlaneGeometry(SBX_W, SBX_W, SBX_N, SBX_N);
@@ -198,19 +238,17 @@ function sbxSzeneBauen() {
   var tisch = new T.Mesh(new T.PlaneGeometry(1200, 1200), new T.MeshLambertMaterial({ color: 0xB9B3A4 }));
   tisch.rotation.x = -Math.PI / 2; tisch.position.set(SBX_W / 2, unten - 1, SBX_W / 2); tisch.receiveShadow = true; scene.add(tisch);
 
-  var max = SBX_P * SBX_P * 2;
-  var baumGeo = new T.IcosahedronGeometry(0.75, 0); baumGeo.scale(1, 1.25, 1);
-  var baeume = new T.InstancedMesh(baumGeo, new T.MeshLambertMaterial({ color: 0x4E7A3A, flatShading: true }), max);
-  baeume.castShadow = true; baeume.receiveShadow = true; baeume.count = 0; scene.add(baeume);
-  var hausGeo = new T.BoxGeometry(1.5, 1.1, 1.1); hausGeo.translate(0, 0.55, 0);
-  var haeuser = new T.InstancedMesh(hausGeo, new T.MeshLambertMaterial({ color: 0xE8DCC4 }), SBX_P * SBX_P);
-  haeuser.castShadow = true; haeuser.count = 0; scene.add(haeuser);
-  var dachGeo = new T.CylinderGeometry(0, 0.95, 0.7, 4, 1); dachGeo.rotateY(Math.PI / 4); dachGeo.scale(1.15, 1, 0.85); dachGeo.translate(0, 1.45, 0);
-  var daecher = new T.InstancedMesh(dachGeo, new T.MeshLambertMaterial({ color: 0xA6452E, flatShading: true }), SBX_P * SBX_P);
-  daecher.castShadow = true; daecher.count = 0; scene.add(daecher);
+  // Modellbäume (Nadel- und Laubbaum mit Stamm) und Häuser mit Satteldach; Farben je Stück leicht verschieden
+  var max = SBX_P * SBX_P;
+  var mitFarben = function () { return new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }); };
+  var nadel = new T.InstancedMesh(sbxNadelbaum(T), mitFarben(), max);
+  var laub = new T.InstancedMesh(sbxLaubbaum(T), mitFarben(), max);
+  var haeuser = new T.InstancedMesh(sbxHauskoerper(T), new T.MeshLambertMaterial({ color: 0xFFFFFF }), max);
+  var daecher = new T.InstancedMesh(sbxSatteldach(T), new T.MeshLambertMaterial({ color: 0xFFFFFF, flatShading: true, side: T.DoubleSide }), max);
+  [nadel, laub, haeuser, daecher].forEach(function (m) { m.setColorAt(0, new T.Color(0xFFFFFF)); m.castShadow = true; m.receiveShadow = true; m.count = 0; scene.add(m); });
 
   var gruppe = function () { var g = new T.Group(); scene.add(g); return g; };
-  sbxT = { T: T, renderer: r, scene: scene, cam: cam, gelaende: gelaende, baeume: baeume, haeuser: haeuser, daecher: daecher, unten: unten,
+  sbxT = { T: T, renderer: r, scene: scene, cam: cam, gelaende: gelaende, nadel: nadel, laub: laub, haeuser: haeuser, daecher: daecher, unten: unten,
     linien: gruppe(), zeichen: gruppe(), texte: gruppe(), beob: gruppe(), raster: gruppe(), hoehen: gruppe(), hilfe: gruppe(), auswahl: gruppe(),
     ray: new T.Raycaster(), tex: {} };
   sbxRahmenBauen();
@@ -269,7 +307,7 @@ function sbxAnsichtZuruecksetzen(vonOben) {
 }
 
 /* ===== Gelände zeichnen ===== */
-var SBX_FARBE = { sand: [0.86, 0.75, 0.56], wald: [0.33, 0.50, 0.25], wasser: [0.28, 0.52, 0.78], ort: [0.74, 0.70, 0.63], sicht: [0.86, 0.22, 0.18], karte: [1, 1, 1] };
+var SBX_FARBE = { sand: [0.86, 0.75, 0.56], wald: [0.42, 0.55, 0.30], wasser: [0.28, 0.52, 0.78], ort: [0.66, 0.70, 0.50], sicht: [0.86, 0.22, 0.18], karte: [1, 1, 1] };
 function sbxGelaendeAktualisieren() {
   var g = sbxT.gelaende.geometry, pos = g.attributes.position, col = g.attributes.color, karte = !!sbxT.gelaende.material.map;
   for (var j = 0; j < SBX_P; j++) for (var i = 0; i < SBX_P; i++) {
@@ -285,27 +323,35 @@ function sbxGelaendeAktualisieren() {
   g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox();
   sbxNeuZeichnen = true;
 }
+var SBX_DACH = [0xA9442C, 0x8E3B27, 0x6E4A3A, 0x4A4D52, 0xB5523A];
 function sbxBewuchsAktualisieren() {
-  var T = sbxT.T, m = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3(), achse = new T.Vector3(0, 1, 0);
-  var nb = 0, nh = 0, zelle = SBX_W / SBX_N;
+  var T = sbxT.T, m = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3(), achse = new T.Vector3(0, 1, 0), farbe = new T.Color();
+  var nn = 0, nl = 0, nh = 0, zelle = SBX_W / SBX_N;
   for (var j = 0; j < SBX_P; j++) for (var i = 0; i < SBX_P; i++) {
     var f = sbxF[sbxIdx(i, j)];
     if (f === 1) {
-      for (var t = 0; t < 2; t++) {
-        var x = (i + (sbxZufall(i, j, t) - 0.5) * 0.9) * zelle, z = (j + (sbxZufall(j, i, t + 3) - 0.5) * 0.9) * zelle;
-        var gr = 0.8 + sbxZufall(i, j, t + 7) * 0.6;
-        p.set(x, sbxY(sbxHoehe(x, z)) + 0.35 * gr, z); s.set(gr, gr, gr); q.setFromAxisAngle(achse, sbxZufall(i, j, t + 9) * 6.28);
-        m.compose(p, q, s); sbxT.baeume.setMatrixAt(nb++, m);
-      }
-    } else if (f === 3 && (i + j) % 2 === 0) {
-      var hx = (i + (sbxZufall(i, j, 1) - 0.5) * 0.5) * zelle, hz = (j + (sbxZufall(j, i, 2) - 0.5) * 0.5) * zelle;
-      var hy = Math.min(sbxY(sbxHoehe(hx - 0.6, hz)), sbxY(sbxHoehe(hx + 0.6, hz)), sbxY(sbxHoehe(hx, hz - 0.5)), sbxY(sbxHoehe(hx, hz + 0.5)));
-      p.set(hx, hy, hz); s.set(1, 0.9 + sbxZufall(i, j, 4) * 0.4, 1); q.setFromAxisAngle(achse, Math.round(sbxZufall(i, j, 5) * 4) * Math.PI / 2 + (sbxZufall(i, j, 6) - 0.5) * 0.3);
-      m.compose(p, q, s); sbxT.haeuser.setMatrixAt(nh, m); sbxT.daecher.setMatrixAt(nh, m); nh++;
+      // ein Baum je Kästchen, leicht versetzt; Nadel- und Laubbaum in Gruppen gemischt
+      var x = (i + (sbxZufall(i, j, 1) - 0.5) * 0.8) * zelle, z = (j + (sbxZufall(j, i, 2) - 0.5) * 0.8) * zelle;
+      var gr = 0.75 + sbxZufall(i, j, 3) * 0.55, istNadel = sbxZufall(i >> 2, j >> 2, 4) * 0.7 + sbxZufall(i, j, 5) * 0.3 > 0.45;
+      p.set(x, sbxY(sbxHoehe(x, z)) - 0.05, z); s.set(gr, gr * (0.9 + sbxZufall(i, j, 6) * 0.3), gr); q.setFromAxisAngle(achse, sbxZufall(i, j, 7) * 6.28);
+      m.compose(p, q, s);
+      var t = 0.85 + sbxZufall(i, j, 8) * 0.3; farbe.setRGB(t, t, t * (0.9 + sbxZufall(i, j, 9) * 0.15));
+      if (istNadel) { sbxT.nadel.setMatrixAt(nn, m); sbxT.nadel.setColorAt(nn++, farbe); } else { sbxT.laub.setMatrixAt(nl, m); sbxT.laub.setColorAt(nl++, farbe); }
+    } else if (f === 3 && i % 3 === 0 && j % 3 === 0 && sbxZufall(i, j, 10) > 0.12) {
+      // Häuser locker im Raster von etwa 30 m, mit Gärten dazwischen
+      var hx = (i + 0.5 + (sbxZufall(i, j, 11) - 0.5) * 1.2) * zelle, hz = (j + 0.5 + (sbxZufall(j, i, 12) - 0.5) * 1.2) * zelle;
+      var hy = Math.min(sbxY(sbxHoehe(hx - 0.7, hz)), sbxY(sbxHoehe(hx + 0.7, hz)), sbxY(sbxHoehe(hx, hz - 0.5)), sbxY(sbxHoehe(hx, hz + 0.5))) - 0.05;
+      var gross = sbxZufall(i, j, 13) > 0.85 ? 1.5 : 0.85 + sbxZufall(i, j, 14) * 0.35;
+      p.set(hx, hy, hz); s.set(gross, 0.9 + sbxZufall(i, j, 15) * 0.35, gross * (0.9 + sbxZufall(i, j, 16) * 0.2));
+      q.setFromAxisAngle(achse, (sbxZufall(i, j, 17) > 0.5 ? Math.PI / 2 : 0) + (sbxZufall(i, j, 18) - 0.5) * 0.25);
+      m.compose(p, q, s); sbxT.haeuser.setMatrixAt(nh, m); sbxT.daecher.setMatrixAt(nh, m);
+      var w = 0.93 + sbxZufall(i, j, 19) * 0.07; sbxT.haeuser.setColorAt(nh, farbe.setRGB(w, w * 0.97, w * 0.9));
+      sbxT.daecher.setColorAt(nh, farbe.setHex(SBX_DACH[Math.floor(sbxZufall(i, j, 20) * SBX_DACH.length)]));
+      nh++;
     }
   }
-  sbxT.baeume.count = nb; sbxT.haeuser.count = nh; sbxT.daecher.count = nh;
-  sbxT.baeume.instanceMatrix.needsUpdate = true; sbxT.haeuser.instanceMatrix.needsUpdate = true; sbxT.daecher.instanceMatrix.needsUpdate = true;
+  sbxT.nadel.count = nn; sbxT.laub.count = nl; sbxT.haeuser.count = nh; sbxT.daecher.count = nh;
+  [sbxT.nadel, sbxT.laub, sbxT.haeuser, sbxT.daecher].forEach(function (x) { x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; });
   sbxNeuZeichnen = true;
 }
 function sbxLeeren(g) {
