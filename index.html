@@ -122,7 +122,7 @@
       </a>
       <a class="tile" href="#sandkasten">
         <span class="box"><svg class="ic"><use href="#i-sandkasten"/></svg></span>
-        <span><span class="tt">Geländesandkasten</span><span class="td">Gelände in 3D formen, Lage mit Zeichen und Pfeilen darstellen, Sichtbereich prüfen</span></span>
+        <span><span class="tt">Geländesandkasten</span><span class="td">Gelände in 3D formen oder echtes Gelände laden, Lage in Phasen darstellen, Sicht und Entfernung prüfen</span></span>
       </a>
       <a class="tile" href="#lexikon">
         <span class="box"><svg class="ic"><use href="#i-lexikon"/></svg></span>
@@ -1046,30 +1046,47 @@
     <details class="panel erklaerung">
       <summary><h2>Erklärung: So funktioniert der Sandkasten</h2></summary>
       <div class="erkl-text">
-        <p>Ein Geländesandkasten wie in der Ausbildung, nur in 3D: Die Fläche ist 1 × 1 km groß, die Höhen sind zur besseren Lesbarkeit doppelt überhöht. Mit einem Finger drehst du den Kasten, mit zwei Fingern zoomst und verschiebst du ihn.</p>
+        <p>Ein Geländesandkasten wie in der Ausbildung, nur in 3D. Mit einem Finger drehst du den Kasten, mit zwei Fingern zoomst, drehst und verschiebst du ihn. Die Höhen sind zur besseren Lesbarkeit überhöht (einstellbar 1- bis 3-fach unter <strong>Ansicht</strong>).</p>
+        <h3>Neuer Sandkasten</h3>
+        <p><strong>Selbst formen:</strong> ebener Sand oder eine Vorlage (Hügelland, Flusstal, Ortsrand), Fläche 1 × 1 km. <strong>Echtes Gelände:</strong> einen Ort suchen oder den eigenen Standort nehmen, Größe 1, 2 oder 4 km wählen und den Ausschnitt laden. Das Höhenrelief kommt aus frei verfügbaren Höhendaten, das Kartenbild von OpenStreetMap lässt sich darüberlegen.</p>
         <h3>Formen und Gelände</h3>
-        <p>Unter <strong>Formen</strong> schüttest du Hügel auf, gräbst Senken, glättest Kanten oder ebnest auf eine Höhe ein. Unter <strong>Gelände</strong> wischst du Wald, Wasser und Ortschaften auf den Sand und ziehst Straßen, Wege und Bäche mit dem Finger.</p>
-        <h3>Lage für die Befehlsausgabe</h3>
-        <p>Unter <strong>Lage</strong> setzt du taktische Zeichen als Fähnchen (eigene oder Feind, dazu deine „Meine Zeichen“) und ziehst Bewegungspfeile in Blau und Rot.</p>
+        <p>Unter <strong>Formen</strong> schüttest du Hügel auf, gräbst Senken, glättest Kanten oder ebnest auf eine Höhe ein. Unter <strong>Gelände</strong> wischst du Wald, Wasser und Ortschaften auf den Sand, ziehst Straßen, Wege und Bäche und setzt Beschriftungen als Kärtchen, etwa „Kahler Berg“.</p>
+        <h3>Lage und Phasen für die Befehlsausgabe</h3>
+        <p>Unter <strong>Lage</strong>: taktische Zeichen als Fähnchen (eigene, Feind, deine „Meine Zeichen“), Bewegungspfeile, Trennungslinie, Sicherungslinie, Sperre, Räume und Angriffsziel. Mit <strong>Auswählen, verschieben</strong> ziehst du Zeichen, Kärtchen und Linien an einen neuen Ort und gibst Zeichen einen Namen. Oben in der Mitte stehen die <strong>Phasen</strong>: Jede Phase hat ihre eigene Lage; „+ Neue Phase“ übernimmt die Lage der vorigen, die du dann weiterführst. Mit ‹ und › blätterst du bei der Befehlsausgabe durch.</p>
         <h3>Ausbildung</h3>
-        <p><strong>Sichtbereich Beobachter:</strong> Auf einen Standort tippen. Alles, was der Beobachter aus 2 m Augenhöhe nicht sieht, wird rot getönt (Ziel stehend, 2 m hoch). Wald verdeckt wie 15 m hohe Bäume, Häuser wie 8 m. So lassen sich Deckung, tote Winkel und Beobachtungsstellen besprechen.</p>
-        <h3>Speichern</h3>
-        <p>Sandkästen bleiben im Browser dieses Geräts. Über das Bild-Symbol oben speicherst du die aktuelle Ansicht als PNG.</p>
+        <p><strong>Beobachter, Sichtbereich:</strong> bis zu vier Beobachter setzen; rot getönt ist, was keiner von ihnen aus 2 m Augenhöhe sieht (Ziel stehend, 2 m). Wald verdeckt wie 15 m hohe Bäume, Häuser wie 8 m. <strong>Sichtlinie prüfen:</strong> Beobachter und Ziel antippen, du siehst, ob und wo die Sicht verdeckt ist. <strong>Entfernung messen:</strong> Punkte antippen, angezeigt werden Strecke und Höhenunterschied. Unter <strong>Ansicht</strong> schaltest du Planquadrate (A–J, 1–10) mit Nordpfeil und Höhenlinien ein.</p>
+        <h3>Speichern und Teilen</h3>
+        <p>Sandkästen bleiben im Browser dieses Geräts. „Teilen“ gibt einen Sandkasten als Datei weiter (auf dem Handy über das Teilen-Menü), „Datei öffnen“ übernimmt eine solche Datei. Über das Bild-Symbol oben speicherst du die Ansicht als PNG, etwa je Phase.</p>
       </div>
     </details>
-    <p class="notice warn-lage" role="note"><strong>Nur für Ausbildung und Übung.</strong> Keine echten Stellungen oder eingestuften Inhalte (VS-NfD) eintragen.</p>
+    <p class="notice warn-lage" role="note"><strong>Nur für Ausbildung und Übung.</strong> Keine echten Stellungen, Lagen oder eingestuften Inhalte (VS-NfD) eintragen.</p>
     <section class="panel" id="sbx-ablage">
       <div class="u-kopfzeile"><h2>Meine Sandkästen <span class="u-anz" id="sbx-anz"></span></h2></div>
       <p class="hint" id="sbx-leer">Noch kein Sandkasten. Mit „Neuer Sandkasten“ geht es los.</p>
       <div class="sk-liste" id="sbx-liste"></div>
       <p class="hint" id="sbx-meldung-ablage" aria-live="polite"></p>
       <p class="hint" id="sbx-laden" hidden>3D-Darstellung wird geladen …</p>
-      <div class="dg-aktionen" style="margin-top:12px"><button type="button" class="knopf primaer" id="sbx-neu">Neuer Sandkasten</button></div>
+      <div class="dg-aktionen" style="margin-top:12px"><button type="button" class="knopf primaer" id="sbx-neu">Neuer Sandkasten</button><button type="button" class="knopf sekundaer" id="sbx-datei">Datei öffnen</button></div>
+      <input type="file" id="sbx-datei-wahl" accept="application/json,.json" hidden>
     </section>
     <section class="panel" id="sbx-arten" hidden>
-      <h2>Wie soll das Gelände entstehen?</h2>
+      <h2 id="sbx-arten-titel">Wie soll das Gelände entstehen?</h2>
       <div class="sk-arten" id="sbx-arten-liste"></div>
-      <div class="dg-aktionen" style="margin-top:12px"><button type="button" class="knopf sekundaer" id="sbx-arten-zurueck">Abbrechen</button></div>
+      <div class="dg-aktionen" style="margin-top:12px"><button type="button" class="knopf sekundaer" id="sbx-arten-zurueck">Zurück</button></div>
+    </section>
+    <section class="panel" id="sbx-echt" hidden>
+      <h2>Echtes Gelände wählen</h2>
+      <p class="hint">Karte verschieben, bis der rote Rahmen den gewünschten Ausschnitt zeigt. Die Mitte des Rahmens ist die Mitte des Sandkastens.</p>
+      <form class="sbx-suche" id="sbx-echt-suche" role="search"><input type="search" id="sbx-echt-ort" placeholder="Ort suchen, z. B. Munster" autocomplete="off" aria-label="Ort suchen"><button type="submit" class="knopf sekundaer">Suchen</button><button type="button" class="knopf sekundaer" id="sbx-echt-hier">Mein Standort</button></form>
+      <fieldset style="margin-top:10px"><legend>Größe</legend><div class="seg" id="sbx-echt-km">
+        <label><input type="radio" name="sbx-km" value="1" checked><span>1 × 1 km</span></label>
+        <label><input type="radio" name="sbx-km" value="2"><span>2 × 2 km</span></label>
+        <label><input type="radio" name="sbx-km" value="4"><span>4 × 4 km</span></label>
+      </div></fieldset>
+      <div class="sbx-echt-karte" id="sbx-echt-karte"></div>
+      <p class="hint" id="sbx-echt-meldung" aria-live="polite"></p>
+      <p class="hint sbx-quelltext">Höhen: Terrain Tiles von Mapzen auf AWS (u. a. SRTM, Copernicus EU-DEM). Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap (CC-BY-SA). Ortssuche: Nominatim.</p>
+      <div class="dg-aktionen" style="margin-top:12px"><button type="button" class="knopf primaer" id="sbx-echt-laden">Diesen Ausschnitt laden</button><button type="button" class="knopf sekundaer" id="sbx-echt-zurueck">Zurück</button></div>
     </section>
     <div class="sk-voll sbx-voll" id="sbx-voll" hidden role="dialog" aria-label="Sandkasten bearbeiten">
       <div class="sk-v-buehne" id="sbx-buehne"></div>
@@ -1080,11 +1097,13 @@
         <button type="button" class="sk-v-rund" id="sbx-ansicht" aria-label="Ansicht wechseln: von oben oder schräg"><svg viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/></svg></button>
         <button type="button" class="sk-v-rund" id="sbx-bild" aria-label="Ansicht als Bild speichern"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg></button>
       </div>
+      <div class="sbx-phase" id="sbx-phase"></div>
+      <p class="sbx-quelle" id="sbx-quelle" hidden>Höhen: Mapzen/AWS Terrain Tiles · Karte © OpenStreetMap</p>
       <div class="sk-v-unten">
         <p class="sk-v-meldung" id="sbx-meldung" hidden></p>
         <div class="sk-v-karte" id="sbx-unten-karte" hidden></div>
         <div class="sk-v-karte sk-v-fach" id="sbx-fach" hidden></div>
-        <div class="sk-v-karte sk-v-dock" id="sbx-dock"></div>
+        <div class="sk-v-karte sk-v-dock sbx-dock" id="sbx-dock"></div>
       </div>
     </div>
   </section>

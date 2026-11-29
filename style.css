@@ -916,3 +916,22 @@ html.sk-voll, html.sk-voll body { overflow: hidden; overscroll-behavior: none; }
 .sbx-zeichen-fach { max-height: 22vh; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
 .sbx-zeichen-fach .sk-v-bild svg { max-width: 52px; }
 #sbx-meldung-ablage:empty { display: none; }
+.sbx-dock { grid-template-columns: repeat(5, 1fr); }
+.sbx-dock .sk-v-wahl { font-size: .72rem; padding: 6px 2px; }
+.sbx-schalter[aria-pressed="true"] { background: #35553A; color: #FFFFFF; }
+.sbx-phase { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 54px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; max-width: calc(100% - 20px); }
+.sbx-phase button { border: 0; background: rgba(255, 255, 255, .94); color: #1A221C; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); font: inherit; cursor: pointer; }
+.sbx-ph-knopf { width: 38px; height: 38px; border-radius: 50%; font-size: 1.4rem; line-height: 1; padding: 0; }
+.sbx-ph-knopf:disabled { opacity: .35; }
+.sbx-ph-name { min-height: 38px; padding: 0 14px; border-radius: 999px; font-size: .85rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60vw; }
+.sbx-ph-name small { font-weight: 600; color: #58635B; margin-right: 2px; }
+.sbx-ph-liste { display: grid; gap: 6px; margin-bottom: 8px; max-height: 26vh; overflow-y: auto; }
+.sbx-ph-liste .sk-v-wahl { flex-direction: row; justify-content: space-between; min-height: 44px; padding: 6px 12px; text-align: left; }
+.sbx-ph-liste .sk-v-wahl small { font-weight: 500; opacity: .8; }
+.sbx-quelle { position: absolute; left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 98px); margin: 0; padding: 3px 8px; border-radius: 6px; background: rgba(255, 255, 255, .8); font-size: .7rem; color: #3A3F3B; }
+.sbx-quelle[hidden] { display: none; }
+.sbx-suche { display: flex; gap: 6px; flex-wrap: wrap; }
+.sbx-suche input { flex: 1 1 160px; min-height: 44px; font: inherit; font-size: 16px; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; }
+.sbx-suche .knopf { min-height: 44px; }
+.sbx-echt-karte { height: 58vh; min-height: 300px; margin-top: 12px; border-radius: 10px; border: 1px solid var(--line); overflow: hidden; }
+.sbx-quelltext { font-size: .75rem; }

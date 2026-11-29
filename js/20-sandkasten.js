@@ -1,61 +1,107 @@
-/* MeinKamerad – Geländesandkasten: Gelände in 3D formen, Wald, Gewässer, Wege und Ortschaften setzen,
-   taktische Zeichen als Fähnchen und Bewegungspfeile für die Befehlsausgabe, Sichtbereich eines Beobachters für die Ausbildung.
-   Grundfläche 1 × 1 km, Höhen zur besseren Lesbarkeit doppelt überhöht. three.js liegt in vendor/ und wird erst hier geladen.
-   Teil von index.html, Reihenfolge der Skripte beachten. */
+/* MeinKamerad – Geländesandkasten: Gelände in 3D formen oder echtes Gelände laden, Wald, Gewässer, Wege und Ortschaften setzen,
+   Lage in Phasen mit taktischen Zeichen, Linien, Räumen und Beschriftungen für die Befehlsausgabe,
+   Sichtbereich, Sichtlinie, Entfernung, Höhenlinien und Planquadrate für die Ausbildung.
+   three.js liegt in vendor/ und wird erst hier geladen. Teil von index.html, Reihenfolge der Skripte beachten. */
 'use strict';
 
 var SBX_KEY = 'meinkamerad-sandkasten';
 var SBX_N = 96;                 // Kästchen je Seite, (N+1)² Höhenpunkte
-var SBX_W = 100;                // Kantenlänge in Szene-Einheiten (1 Einheit = 10 m)
-var SBX_M = 1000;               // Kantenlänge in Metern
-var SBX_UEB = 2;                // Überhöhung
-var SBX_HMIN = -30, SBX_HMAX = 150;
+var SBX_P = SBX_N + 1;
+var SBX_W = 100;                // Kantenlänge in Szene-Einheiten
 var SBX_ARTEN = {
-  frei: { name: 'Selbst formen', text: 'Wie im echten Sandkasten: Hügel aufschütten, Senken graben, Wald, Wasser, Wege und Ortschaften setzen.' },
-  echt: { name: 'Echtes Gelände', text: 'Einen Ausschnitt auf der Karte wählen und das Höhenrelief als Sandkasten laden.', bald: true }
+  frei: { name: 'Selbst formen', text: 'Wie im echten Sandkasten: Hügel aufschütten, Senken graben, Wald, Wasser, Wege und Ortschaften setzen. Mit Vorlagen zum Start.' },
+  echt: { name: 'Echtes Gelände', text: 'Einen Ausschnitt auf der Karte wählen (1, 2 oder 4 km) und das echte Höhenrelief als Sandkasten laden.' }
+};
+var SBX_VORLAGEN = {
+  eben: ['Ebener Sand', 'Leerer Kasten zum Selberformen.'],
+  huegel: ['Hügelland', 'Kuppen und Rücken mit Wald, Dorf im Tal.'],
+  tal: ['Flusstal', 'Bach im Talgrund, Straße am Hang, bewaldete Höhen.'],
+  ort: ['Ortsrand', 'Dorf mit Straßenkreuzung, Waldrand und offenes Feld.']
 };
 // Flächen, die auf den Sand gemalt werden (je Höhenpunkt)
-var SBX_FLAECHE = { sand: 0, wald: 1, wasser: 2, ort: 3 };
-// Linien, frei mit dem Finger gezogen und aufs Gelände gelegt
+var SBX_MALEN = { wald: 1, wasser: 2, ort: 3, radieren: 0 };
+// Linien, frei mit dem Finger gezogen und aufs Gelände gelegt. lage: gehört zur Phase; zu: geschlossener Raum
 var SBX_LINIE = {
   strasse: { name: 'Straße', breite: 1.1, farbe: 0x6E6C66 },
   weg: { name: 'Weg', breite: 0.6, farbe: 0xB48A58 },
   fluss: { name: 'Bach, Fluss', breite: 1.5, farbe: 0x3F78B6 },
-  pfeil_eigen: { name: 'Bewegung eigene', breite: 0.9, farbe: 0x1F5FBF, pfeil: true },
-  pfeil_feind: { name: 'Bewegung Feind', breite: 0.9, farbe: 0xC62828, pfeil: true }
+  pfeil_eigen: { name: 'Bewegung eigene', breite: 0.9, farbe: 0x1F5FBF, pfeil: true, lage: true },
+  pfeil_feind: { name: 'Bewegung Feind', breite: 0.9, farbe: 0xC62828, pfeil: true, lage: true },
+  trenn: { name: 'Trennungslinie', breite: 0.45, farbe: 0x111111, strich: [2.2, 1.2], lage: true },
+  sicherung: { name: 'Sicherungslinie', breite: 0.5, farbe: 0x1F5FBF, strich: [1.6, 0.9], lage: true },
+  sperre: { name: 'Sperre', breite: 0.45, farbe: 0x118833, zack: true, lage: true },
+  raum_eigen: { name: 'Raum eigene', breite: 0.55, farbe: 0x1F5FBF, zu: true, lage: true },
+  raum_feind: { name: 'Raum Feind', breite: 0.55, farbe: 0xC62828, zu: true, lage: true },
+  ziel: { name: 'Angriffsziel', breite: 0.55, farbe: 0x111111, zu: true, strich: [1.6, 0.9], lage: true }
 };
 // Taktische Zeichen nach APP-6D (Land, Einheit); Größen nach Bundeswehr-Brauch: Trupp •, Gruppe ••, Zug •••, Kompanie I
 var SBX_ZEICHEN = [
   ['Inf-Gruppe', '13121100'], ['Inf-Zug', '14121100'], ['PzGren-Zug', '14121102'], ['Panzerzug', '14120500'],
   ['Aufkl-Trupp', '12121300'], ['Inf-Kompanie', '15121100']
 ];
-// Werkzeuge im Dock
+// Werkzeuge im Dock; Schalter (an/aus) sind mit * markiert
 var SBX_DOCK = [
   ['Formen', [['huegel', 'Hügel aufschütten'], ['senke', 'Senke graben'], ['glaetten', 'Glätten'], ['ebnen', 'Einebnen']]],
-  ['Gelände', [['wald', 'Wald'], ['wasser', 'Wasser, See'], ['ort', 'Ortschaft'], ['strasse', 'Straße'], ['weg', 'Weg'], ['fluss', 'Bach, Fluss'], ['radieren', 'Fläche entfernen']]],
-  ['Lage', [['zeichen', 'Taktisches Zeichen'], ['pfeil_eigen', 'Bewegung eigene'], ['pfeil_feind', 'Bewegung Feind'], ['entfernen', 'Zeichen, Linie entfernen']]],
-  ['Ausbildung', [['beob', 'Sichtbereich Beobachter']]]
+  ['Gelände', [['wald', 'Wald'], ['wasser', 'Wasser, See'], ['ort', 'Ortschaft'], ['strasse', 'Straße'], ['weg', 'Weg'], ['fluss', 'Bach, Fluss'], ['text', 'Beschriftung'], ['radieren', 'Fläche entfernen']]],
+  ['Lage', [['zeichen', 'Taktisches Zeichen'], ['pfeil_eigen', 'Bewegung eigene'], ['pfeil_feind', 'Bewegung Feind'], ['trenn', 'Trennungslinie'], ['sicherung', 'Sicherungslinie'], ['sperre', 'Sperre'],
+    ['raum_eigen', 'Raum eigene'], ['raum_feind', 'Raum Feind'], ['ziel', 'Angriffsziel'], ['bewegen', 'Auswählen, verschieben'], ['entfernen', 'Entfernen']]],
+  ['Ausbildung', [['beob', 'Beobachter, Sichtbereich'], ['sichtlinie', 'Sichtlinie prüfen'], ['messen', 'Entfernung messen']]],
+  ['Ansicht', [['*raster', 'Planquadrate, Nordpfeil'], ['*hoehenlinien', 'Höhenlinien'], ['*karte', 'Kartenbild'], ['*ueb', 'Überhöhung'], ['*sperre', 'Zoomen beim Zeichnen sperren']]]
 ];
 var SBX_HILFE = {
-  huegel: 'Gedrückt halten und wischen: Sand aufschütten. Zwei Finger drehen, zoomen und verschieben.',
+  huegel: 'Gedrückt halten und wischen: Sand aufschütten.',
   senke: 'Gedrückt halten und wischen: Sand abtragen.',
   glaetten: 'Über Kanten wischen, um sie weich zu machen.',
   ebnen: 'Beim ersten Antippen wird die Höhe gemerkt, Wischen ebnet auf diese Höhe ein.',
   wald: 'Über den Sand wischen, um Wald zu setzen.', wasser: 'Über den Sand wischen, um Wasser zu setzen.', ort: 'Über den Sand wischen, um Häuser zu setzen.',
   radieren: 'Über Wald, Wasser oder Ortschaft wischen, um sie zu entfernen.',
   strasse: 'Mit dem Finger die Straße ziehen.', weg: 'Mit dem Finger den Weg ziehen.', fluss: 'Mit dem Finger den Bach ziehen.',
-  pfeil_eigen: 'Mit dem Finger die Bewegung ziehen, die Spitze kommt ans Ende.', pfeil_feind: 'Mit dem Finger die Bewegung ziehen, die Spitze kommt ans Ende.',
-  zeichen: 'Zeichen wählen, dann auf den Sand tippen.', entfernen: 'Ein Zeichen, eine Linie oder einen Pfeil antippen, um es zu entfernen.',
-  beob: 'Auf den Standort des Beobachters tippen. Rot getönt ist, was er nicht sieht (Ziel stehend, 2 m); Wald und Häuser verdecken die Sicht.'
+  text: 'Auf den Sand tippen und den Text eingeben, etwa „Kahler Berg“. Das Kärtchen steht auf einer Nadel.',
+  pfeil_eigen: 'Die Bewegung mit dem Finger ziehen, die Spitze kommt ans Ende.', pfeil_feind: 'Die Bewegung mit dem Finger ziehen, die Spitze kommt ans Ende.',
+  trenn: 'Die Trennungslinie mit dem Finger ziehen.', sicherung: 'Die Sicherungslinie mit dem Finger ziehen.', sperre: 'Die Sperre mit dem Finger ziehen.',
+  raum_eigen: 'Den Raum mit dem Finger umfahren, er schließt sich von selbst.', raum_feind: 'Den Raum mit dem Finger umfahren, er schließt sich von selbst.', ziel: 'Das Ziel mit dem Finger umfahren, es schließt sich von selbst.',
+  zeichen: 'Zeichen wählen, dann auf den Sand tippen.',
+  bewegen: 'Zeichen, Kärtchen, Beobachter oder Linie antippen und ziehen. Gewählte Zeichen bekommen unten einen Namen.',
+  entfernen: 'Ein Zeichen, Kärtchen, eine Linie oder einen Beobachter antippen, um es zu entfernen.',
+  beob: 'Bis zu vier Beobachter setzen. Rot getönt ist, was keiner sieht (Ziel stehend, 2 m); Wald und Häuser verdecken die Sicht.',
+  sichtlinie: 'Erst den Beobachter, dann das Ziel antippen. Grün: Sicht frei, Rot: verdeckt.',
+  messen: 'Punkte nacheinander antippen. Angezeigt werden Strecke und Höhenunterschied.'
 };
+var SBX_FORMEN = { huegel: 1, senke: 1, glaetten: 1, ebnen: 1 };
+var SBX_PINSEL = { klein: 3, mittel: 6, gross: 11 };
 
 /* ===== Speicher ===== */
 function sbxLaden() {
   try {
     var d = JSON.parse(localStorage.getItem(SBX_KEY) || 'null');
-    if (d && Array.isArray(d.liste)) return d;
+    if (d && Array.isArray(d.liste)) { d.liste.forEach(sbxNormalisieren); return d; }
   } catch (e) { /* neu anlegen */ }
   return { liste: [] };
+}
+// Ältere Einträge und eingelesene Dateien auf den aktuellen Aufbau bringen
+function sbxNormalisieren(s) {
+  s.art = SBX_ARTEN[s.art] ? s.art : 'frei';
+  s.km = [1, 2, 4].indexOf(s.km) >= 0 ? s.km : 1;
+  s.basis = isFinite(s.basis) ? +s.basis : 0;
+  s.ueb = [1, 2, 3].indexOf(s.ueb) >= 0 ? s.ueb : 2;
+  var alle = Array.isArray(s.linien) ? s.linien.filter(function (l) { return l && SBX_LINIE[l.art] && Array.isArray(l.pts); }) : [];
+  if (!Array.isArray(s.phasen) || !s.phasen.length) {
+    s.phasen = [{ name: 'Phase 1', zeichen: Array.isArray(s.zeichen) ? s.zeichen : [], linien: alle.filter(function (l) { return SBX_LINIE[l.art].lage; }) }];
+  }
+  s.phasen.forEach(function (p, i) {
+    p.name = typeof p.name === 'string' && p.name ? p.name.slice(0, 40) : 'Phase ' + (i + 1);
+    p.zeichen = Array.isArray(p.zeichen) ? p.zeichen.filter(function (z) { return z && /^\d{20}$/.test(z.sidc) && isFinite(z.x) && isFinite(z.z); }) : [];
+    p.linien = Array.isArray(p.linien) ? p.linien.filter(function (l) { return l && SBX_LINIE[l.art] && Array.isArray(l.pts) && l.pts.length > 1; }) : [];
+  });
+  s.linien = alle.filter(function (l) { return !SBX_LINIE[l.art].lage; });
+  delete s.zeichen;
+  s.texte = Array.isArray(s.texte) ? s.texte.filter(function (t) { return t && typeof t.text === 'string' && isFinite(t.x) && isFinite(t.z); }) : [];
+  s.beob = Array.isArray(s.beob) ? s.beob : (s.beob && isFinite(s.beob.x) ? [s.beob] : []);
+  s.beob = s.beob.filter(function (b) { return b && isFinite(b.x) && isFinite(b.z); }).slice(0, 4);
+  s.phase = Math.max(0, Math.min(s.phasen.length - 1, s.phase | 0));
+  s.raster = s.raster !== false; s.hoehenlinien = !!s.hoehenlinien; s.karte = s.art === 'echt' && s.karte !== false;
+  s.name = typeof s.name === 'string' && s.name ? s.name.slice(0, 40) : 'Sandkasten';
+  return s;
 }
 var SBX = sbxLaden();
 function sbxSpeichern() {
@@ -72,37 +118,46 @@ function sbxAusB64(s, Typ, n) {
   try {
     var bin = atob(s), b = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
-    var t = new Typ(b.buffer, 0, Math.min(n, Math.floor(b.length / Typ.BYTES_PER_ELEMENT)));
-    out.set(t);
+    out.set(new Typ(b.buffer, 0, Math.min(n, Math.floor(b.length / Typ.BYTES_PER_ELEMENT))));
   } catch (e) { /* leer lassen */ }
   return out;
 }
+function sbxHoehenAlsDm(h) { var a = new Int16Array(h.length); for (var i = 0; i < h.length; i++) a[i] = Math.max(-32768, Math.min(32767, Math.round(h[i] * 10))); return a; }
+function sbxId(p) { return p + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
 
 /* ===== Gelände-Daten des offenen Sandkastens ===== */
-var SBX_P = SBX_N + 1;
-var sbxAkt = null;          // gespeicherter Eintrag
-var sbxH = null;            // Höhen in Metern, Float32Array (P×P)
-var sbxF = null;            // Flächen je Höhenpunkt, Uint8Array
-var sbxSicht = null;        // 1 = vom Beobachter nicht sichtbar
+var sbxAkt = null, sbxH = null, sbxF = null, sbxSicht = null;
 function sbxIdx(i, j) { return j * SBX_P + i; }
-// Szene-Koordinaten (0..W) zu Gitter
+function sbxPh() { return sbxAkt.phasen[sbxAkt.phase]; }
+function sbxMeterJe() { return (sbxAkt ? sbxAkt.km : 1) * 10; }           // Meter je Szene-Einheit
+function sbxY(m) { return (m - sbxAkt.basis) / sbxMeterJe() * sbxAkt.ueb; }
 function sbxHoehe(x, z) {
   var gx = Math.max(0, Math.min(SBX_N - 1e-6, x / SBX_W * SBX_N)), gz = Math.max(0, Math.min(SBX_N - 1e-6, z / SBX_W * SBX_N));
   var i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j;
   var a = sbxH[sbxIdx(i, j)], b = sbxH[sbxIdx(i + 1, j)], c = sbxH[sbxIdx(i, j + 1)], d = sbxH[sbxIdx(i + 1, j + 1)];
   return (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz;
 }
-function sbxY(m) { return m / 10 * SBX_UEB; }
-function sbxFlaecheBei(x, z) {
-  var i = Math.round(x / SBX_W * SBX_N), j = Math.round(z / SBX_W * SBX_N);
-  if (i < 0 || j < 0 || i > SBX_N || j > SBX_N) return 0;
-  return sbxF[sbxIdx(i, j)];
-}
-// gleichmäßiges Rauschen je Punkt für Sandkorn und Baumstellung
 function sbxZufall(i, j, k) { var s = Math.sin(i * 127.1 + j * 311.7 + (k || 0) * 74.7) * 43758.5453; return s - Math.floor(s); }
+function sbxMeter(e) { var m = e * sbxMeterJe(); return m < 1000 ? Math.round(m / 5) * 5 + ' m' : (Math.round(m / 10) / 100).toLocaleString('de-DE') + ' km'; }
+// Hülle für Sicht: Gelände plus Wald (15 m) und Häuser (8 m)
+// Bewuchs und Häuser innerhalb von 1,5 Kästchen um Beobachter und Ziel zählen nicht (Standort am Waldrand oder in einer Lichtung)
+function sbxHuelle(gx, gz, nahA, nahB) {
+  var f = nahA < 1.5 || nahB < 1.5 ? 0 : sbxF[sbxIdx(Math.round(gx), Math.round(gz))];
+  return sbxHoehe(gx * SBX_W / SBX_N, gz * SBX_W / SBX_N) + (f === 1 ? 15 : f === 3 ? 8 : 0);
+}
+// Sichtverbindung von a nach b (Szene-Koordinaten), Augen- und Zielhöhe 2 m; liefert den ersten verdeckten Anteil oder 1
+function sbxSichtFrei(ax, az, bx, bz) {
+  var ox = ax / SBX_W * SBX_N, oz = az / SBX_W * SBX_N, dx = bx / SBX_W * SBX_N - ox, dz = bz / SBX_W * SBX_N - oz, d = Math.hypot(dx, dz);
+  var auge = sbxHoehe(ax, az) + 2, ziel = sbxHoehe(bx, bz) + 2, n = Math.ceil(d * 2);
+  for (var s = 1; s < n - 1; s++) {
+    var t = s / n;
+    if (sbxHuelle(ox + dx * t, oz + dz * t, d * t, d * (1 - t)) > auge + (ziel - auge) * t) return t;
+  }
+  return 1;
+}
 
 /* ===== three.js Szene ===== */
-var sbxT = null;            // { renderer, scene, camera, gelaende, baeume, haeuser, daecher, linien, zeichen, beob, ... }
+var sbxT = null;
 var sbxKam = { theta: 0.6, phi: 0.95, r: 125, ziel: null };
 var sbxNeuZeichnen = true;
 function ladeThree() { return window.THREE ? Promise.resolve() : ladeSkript('vendor/three.min.js'); }
@@ -124,7 +179,6 @@ function sbxSzeneBauen() {
   sonne.shadow.bias = -0.0008;
   scene.add(sonne); scene.add(sonne.target);
 
-  // Gelände
   var geo = new T.PlaneGeometry(SBX_W, SBX_W, SBX_N, SBX_N);
   geo.rotateX(-Math.PI / 2); geo.translate(SBX_W / 2, 0, SBX_W / 2);
   geo.setAttribute('color', new T.BufferAttribute(new Float32Array(SBX_P * SBX_P * 3), 3));
@@ -132,7 +186,7 @@ function sbxSzeneBauen() {
   gelaende.receiveShadow = true; gelaende.castShadow = true;
   scene.add(gelaende);
 
-  // Holzkasten mit Boden
+  // Holzkasten auf dem Tisch
   var holz = new T.MeshLambertMaterial({ color: 0x8B5E34 });
   var dick = 2.4, hoch = 9, unten = -7;
   [[SBX_W / 2, -dick / 2, SBX_W + 2 * dick, dick], [SBX_W / 2, SBX_W + dick / 2, SBX_W + 2 * dick, dick], [-dick / 2, SBX_W / 2, dick, SBX_W], [SBX_W + dick / 2, SBX_W / 2, dick, SBX_W]].forEach(function (b) {
@@ -144,26 +198,22 @@ function sbxSzeneBauen() {
   var tisch = new T.Mesh(new T.PlaneGeometry(1200, 1200), new T.MeshLambertMaterial({ color: 0xB9B3A4 }));
   tisch.rotation.x = -Math.PI / 2; tisch.position.set(SBX_W / 2, unten - 1, SBX_W / 2); tisch.receiveShadow = true; scene.add(tisch);
 
-  // Bäume (grünes Sägemehl, kleine Büschel) und Häuser (Holzklötze mit Dach)
-  var max = SBX_P * SBX_P;
+  var max = SBX_P * SBX_P * 2;
   var baumGeo = new T.IcosahedronGeometry(0.75, 0); baumGeo.scale(1, 1.25, 1);
   var baeume = new T.InstancedMesh(baumGeo, new T.MeshLambertMaterial({ color: 0x4E7A3A, flatShading: true }), max);
   baeume.castShadow = true; baeume.receiveShadow = true; baeume.count = 0; scene.add(baeume);
   var hausGeo = new T.BoxGeometry(1.5, 1.1, 1.1); hausGeo.translate(0, 0.55, 0);
-  var haeuser = new T.InstancedMesh(hausGeo, new T.MeshLambertMaterial({ color: 0xE8DCC4 }), max);
+  var haeuser = new T.InstancedMesh(hausGeo, new T.MeshLambertMaterial({ color: 0xE8DCC4 }), SBX_P * SBX_P);
   haeuser.castShadow = true; haeuser.count = 0; scene.add(haeuser);
   var dachGeo = new T.CylinderGeometry(0, 0.95, 0.7, 4, 1); dachGeo.rotateY(Math.PI / 4); dachGeo.scale(1.15, 1, 0.85); dachGeo.translate(0, 1.45, 0);
-  var daecher = new T.InstancedMesh(dachGeo, new T.MeshLambertMaterial({ color: 0xA6452E, flatShading: true }), max);
+  var daecher = new T.InstancedMesh(dachGeo, new T.MeshLambertMaterial({ color: 0xA6452E, flatShading: true }), SBX_P * SBX_P);
   daecher.castShadow = true; daecher.count = 0; scene.add(daecher);
 
-  var linien = new T.Group(), zeichen = new T.Group(); scene.add(linien); scene.add(zeichen);
-  // Beobachter: kleine Figur mit Fernglas-Kopf
-  var beob = new T.Group();
-  var kp = new T.Mesh(new T.CylinderGeometry(0.35, 0.55, 2.2, 10), new T.MeshLambertMaterial({ color: 0x1F5FBF })); kp.position.y = 1.1;
-  var kopf = new T.Mesh(new T.SphereGeometry(0.5, 12, 10), new T.MeshLambertMaterial({ color: 0xF1D3B0 })); kopf.position.y = 2.6;
-  beob.add(kp); beob.add(kopf); beob.visible = false; kp.castShadow = true; kopf.castShadow = true; scene.add(beob);
-
-  sbxT = { T: T, renderer: r, scene: scene, cam: cam, gelaende: gelaende, baeume: baeume, haeuser: haeuser, daecher: daecher, linien: linien, zeichen: zeichen, beob: beob, ray: new T.Raycaster(), tex: {} };
+  var gruppe = function () { var g = new T.Group(); scene.add(g); return g; };
+  sbxT = { T: T, renderer: r, scene: scene, cam: cam, gelaende: gelaende, baeume: baeume, haeuser: haeuser, daecher: daecher, unten: unten,
+    linien: gruppe(), zeichen: gruppe(), texte: gruppe(), beob: gruppe(), raster: gruppe(), hoehen: gruppe(), hilfe: gruppe(), auswahl: gruppe(),
+    ray: new T.Raycaster(), tex: {} };
+  sbxRahmenBauen();
   sbxGroesse();
   window.addEventListener('resize', sbxGroesse);
   sbxEingabe(r.domElement);
@@ -173,6 +223,30 @@ function sbxSzeneBauen() {
     sbxPinselSchritt();
     if (sbxNeuZeichnen) { sbxNeuZeichnen = false; sbxKameraSetzen(); r.render(scene, cam); }
   })();
+}
+// Planquadrat-Beschriftung am Rahmen und Nordpfeil auf dem Tisch (bleiben, nur ein- und ausgeblendet)
+function sbxRahmenBauen() {
+  var T = sbxT.T, g = new T.Group(), y = sbxT.unten + 9.05;
+  for (var i = 0; i < 10; i++) {
+    var a = sbxFlachText('ABCDEFGHIJ'.charAt(i), 3.2); a.position.set((i + 0.5) * SBX_W / 10, y, -1.2); g.add(a);
+    var b = sbxFlachText(String(i + 1), 3.2); b.position.set(-1.2, y, (i + 0.5) * SBX_W / 10); g.add(b);
+  }
+  // Nordpfeil: flach auf dem Tisch vor der Nordseite, Spitze zeigt nach Norden (−z)
+  var c = document.createElement('canvas'); c.width = 128; c.height = 192;
+  var k = c.getContext('2d'); k.fillStyle = '#1A221C';
+  k.beginPath(); k.moveTo(64, 6); k.lineTo(112, 112); k.lineTo(64, 88); k.lineTo(16, 112); k.closePath(); k.fill();
+  k.font = 'bold 64px Carlito, Calibri, Arial, sans-serif'; k.textAlign = 'center'; k.fillText('N', 64, 180);
+  var tex = new T.CanvasTexture(c);
+  var pf = new T.Mesh(new T.PlaneGeometry(8, 12), new T.MeshBasicMaterial({ map: tex, transparent: true }));
+  pf.rotation.x = -Math.PI / 2; pf.position.set(SBX_W + 10, sbxT.unten - 0.95, -2); g.add(pf);
+  sbxT.rahmen = g; sbxT.scene.add(g);
+}
+function sbxFlachText(t, gr) {
+  var T = sbxT.T, c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  var k = c.getContext('2d'); k.fillStyle = '#FFF4DC'; k.font = 'bold 46px Carlito, Calibri, Arial, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(t, 32, 34);
+  var m = new T.Mesh(new T.PlaneGeometry(gr, gr), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true }));
+  m.rotation.x = -Math.PI / 2;
+  return m;
 }
 function sbxGroesse() {
   if (!sbxT) return;
@@ -184,25 +258,25 @@ function sbxGroesse() {
 }
 function sbxKameraSetzen() {
   var k = sbxKam, z = k.ziel || { x: SBX_W / 2, y: 0, z: SBX_W / 2 };
-  k.phi = Math.max(0.08, Math.min(1.45, k.phi)); k.r = Math.max(18, Math.min(260, k.r));
+  k.phi = Math.max(0.03, Math.min(1.45, k.phi)); k.r = Math.max(14, Math.min(260, k.r));
   var c = sbxT.cam;
   c.position.set(z.x + k.r * Math.sin(k.phi) * Math.sin(k.theta), z.y + k.r * Math.cos(k.phi), z.z + k.r * Math.sin(k.phi) * Math.cos(k.theta));
   c.lookAt(z.x, z.y, z.z);
 }
 function sbxAnsichtZuruecksetzen(vonOben) {
-  sbxKam = { theta: vonOben ? 0 : 0.6, phi: vonOben ? 0.08 : 0.95, r: vonOben ? 150 : 125, ziel: { x: SBX_W / 2, y: 0, z: SBX_W / 2 } };
+  sbxKam = { theta: vonOben ? 0 : 0.6, phi: vonOben ? 0.03 : 0.95, r: vonOben ? 150 : 125, ziel: { x: SBX_W / 2, y: 0, z: SBX_W / 2 } };
   sbxNeuZeichnen = true;
 }
 
 /* ===== Gelände zeichnen ===== */
-var SBX_FARBE = { sand: [0.86, 0.75, 0.56], wald: [0.33, 0.50, 0.25], wasser: [0.28, 0.52, 0.78], ort: [0.74, 0.70, 0.63], sicht: [0.86, 0.22, 0.18] };
+var SBX_FARBE = { sand: [0.86, 0.75, 0.56], wald: [0.33, 0.50, 0.25], wasser: [0.28, 0.52, 0.78], ort: [0.74, 0.70, 0.63], sicht: [0.86, 0.22, 0.18], karte: [1, 1, 1] };
 function sbxGelaendeAktualisieren() {
-  var g = sbxT.gelaende.geometry, pos = g.attributes.position, col = g.attributes.color;
+  var g = sbxT.gelaende.geometry, pos = g.attributes.position, col = g.attributes.color, karte = !!sbxT.gelaende.material.map;
   for (var j = 0; j < SBX_P; j++) for (var i = 0; i < SBX_P; i++) {
     var k = sbxIdx(i, j), h = sbxH[k];
     pos.setY(k, sbxY(h));
-    var f = sbxF[k], c = f === 1 ? SBX_FARBE.wald : f === 2 ? SBX_FARBE.wasser : f === 3 ? SBX_FARBE.ort : SBX_FARBE.sand;
-    var korn = (sbxZufall(i, j) - 0.5) * 0.07, hell = Math.max(-0.05, Math.min(0.06, h / 1500));
+    var f = sbxF[k], c = f === 1 ? SBX_FARBE.wald : f === 2 ? SBX_FARBE.wasser : f === 3 ? SBX_FARBE.ort : karte ? SBX_FARBE.karte : SBX_FARBE.sand;
+    var korn = karte ? 0 : (sbxZufall(i, j) - 0.5) * 0.07, hell = karte ? 0 : Math.max(-0.05, Math.min(0.06, (h - sbxAkt.basis) / 1500));
     var r = c[0] + korn + hell, gg = c[1] + korn + hell, b = c[2] + korn * 0.8 + hell;
     if (sbxSicht && sbxSicht[k]) { r = r * 0.5 + SBX_FARBE.sicht[0] * 0.5; gg = gg * 0.5 + SBX_FARBE.sicht[1] * 0.5; b = b * 0.5 + SBX_FARBE.sicht[2] * 0.5; }
     col.setXYZ(k, r, gg, b);
@@ -213,18 +287,18 @@ function sbxGelaendeAktualisieren() {
 }
 function sbxBewuchsAktualisieren() {
   var T = sbxT.T, m = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3(), achse = new T.Vector3(0, 1, 0);
-  var nb = 0, nh = 0;
+  var nb = 0, nh = 0, zelle = SBX_W / SBX_N;
   for (var j = 0; j < SBX_P; j++) for (var i = 0; i < SBX_P; i++) {
     var f = sbxF[sbxIdx(i, j)];
     if (f === 1) {
       for (var t = 0; t < 2; t++) {
-        var x = (i + (sbxZufall(i, j, t) - 0.5) * 0.9) * SBX_W / SBX_N, z = (j + (sbxZufall(j, i, t + 3) - 0.5) * 0.9) * SBX_W / SBX_N;
+        var x = (i + (sbxZufall(i, j, t) - 0.5) * 0.9) * zelle, z = (j + (sbxZufall(j, i, t + 3) - 0.5) * 0.9) * zelle;
         var gr = 0.8 + sbxZufall(i, j, t + 7) * 0.6;
         p.set(x, sbxY(sbxHoehe(x, z)) + 0.35 * gr, z); s.set(gr, gr, gr); q.setFromAxisAngle(achse, sbxZufall(i, j, t + 9) * 6.28);
         m.compose(p, q, s); sbxT.baeume.setMatrixAt(nb++, m);
       }
     } else if (f === 3 && (i + j) % 2 === 0) {
-      var hx = (i + (sbxZufall(i, j, 1) - 0.5) * 0.5) * SBX_W / SBX_N, hz = (j + (sbxZufall(j, i, 2) - 0.5) * 0.5) * SBX_W / SBX_N;
+      var hx = (i + (sbxZufall(i, j, 1) - 0.5) * 0.5) * zelle, hz = (j + (sbxZufall(j, i, 2) - 0.5) * 0.5) * zelle;
       var hy = Math.min(sbxY(sbxHoehe(hx - 0.6, hz)), sbxY(sbxHoehe(hx + 0.6, hz)), sbxY(sbxHoehe(hx, hz - 0.5)), sbxY(sbxHoehe(hx, hz + 0.5)));
       p.set(hx, hy, hz); s.set(1, 0.9 + sbxZufall(i, j, 4) * 0.4, 1); q.setFromAxisAngle(achse, Math.round(sbxZufall(i, j, 5) * 4) * Math.PI / 2 + (sbxZufall(i, j, 6) - 0.5) * 0.3);
       m.compose(p, q, s); sbxT.haeuser.setMatrixAt(nh, m); sbxT.daecher.setMatrixAt(nh, m); nh++;
@@ -234,25 +308,49 @@ function sbxBewuchsAktualisieren() {
   sbxT.baeume.instanceMatrix.needsUpdate = true; sbxT.haeuser.instanceMatrix.needsUpdate = true; sbxT.daecher.instanceMatrix.needsUpdate = true;
   sbxNeuZeichnen = true;
 }
-// Linie als Band auf dem Gelände, Pfeile mit Spitze
-function sbxBand(l) {
-  var T = sbxT.T, art = SBX_LINIE[l.art], pts = [], i;
-  for (i = 0; i < l.pts.length - 1; i++) {
-    var a = l.pts[i], b = l.pts[i + 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / 0.5));
-    for (var k = 0; k < n; k++) pts.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+function sbxLeeren(g) {
+  while (g.children.length) {
+    var c = g.children.pop();
+    c.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material && !o.material.userData.bleibt) { if (o.material.map && !o.material.map.userData.bleibt) o.material.map.dispose(); o.material.dispose(); } });
   }
-  pts.push(l.pts[l.pts.length - 1]);
+}
+// Polylinie verdichten (Schritt in Szene-Einheiten)
+function sbxDicht(pts, schritt) {
+  var out = [];
+  for (var i = 0; i < pts.length - 1; i++) {
+    var a = pts[i], b = pts[i + 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / schritt));
+    for (var k = 0; k < n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+// Linie als Band auf dem Gelände: gestrichelt, gezackt (Sperre), geschlossen (Raum) oder mit Pfeilspitze
+function sbxBand(l) {
+  var T = sbxT.T, art = SBX_LINIE[l.art], pts = l.pts.slice(), i;
   if (pts.length < 2) return null;
+  if (art.zu) pts.push(pts[0]);
+  if (art.zack) {
+    var d1 = sbxDicht(pts, 1.1), z = [];
+    for (i = 0; i < d1.length; i++) {
+      var p0 = d1[Math.max(0, i - 1)], p1 = d1[Math.min(d1.length - 1, i + 1)], tx = p1[0] - p0[0], tz = p1[1] - p0[1], tl = Math.hypot(tx, tz) || 1, o = (i % 2 ? 1 : -1) * 0.7;
+      z.push(i === 0 || i === d1.length - 1 ? d1[i] : [d1[i][0] - tz / tl * o, d1[i][1] + tx / tl * o]);
+    }
+    pts = z;
+  }
+  pts = sbxDicht(pts, 0.5);
   var spitze = art.pfeil ? 2.6 : 0, laenge = 0;
   for (i = 1; i < pts.length; i++) laenge += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-  // Band endet vor der Spitze
   if (spitze) { var rest = spitze; while (pts.length > 2 && rest > 0) { var e = pts[pts.length - 1], v = pts[pts.length - 2], dd = Math.hypot(e[0] - v[0], e[1] - v[1]); if (dd > rest) { pts[pts.length - 1] = [e[0] + (v[0] - e[0]) * rest / dd, e[1] + (v[1] - e[1]) * rest / dd]; rest = 0; } else { pts.pop(); rest -= dd; } } }
-  var pos = [], idx = [], w = art.breite / 2, heb = art.pfeil ? 0.35 : 0.14;
+  var pos = [], idx = [], w = art.breite / 2, heb = art.lage ? 0.35 : 0.14, lauf = 0;
   for (i = 0; i < pts.length; i++) {
-    var p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)], tx = p1[0] - p0[0], tz = p1[1] - p0[1], tl = Math.hypot(tx, tz) || 1;
-    var nx = -tz / tl * w, nz = tx / tl * w, x = pts[i][0], z = pts[i][1];
-    pos.push(x + nx, sbxY(sbxHoehe(x + nx, z + nz)) + heb, z + nz, x - nx, sbxY(sbxHoehe(x - nx, z - nz)) + heb, z - nz);
-    if (i > 0) { var o = (i - 1) * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+    var q0 = pts[Math.max(0, i - 1)], q1 = pts[Math.min(pts.length - 1, i + 1)], qx = q1[0] - q0[0], qz = q1[1] - q0[1], ql = Math.hypot(qx, qz) || 1;
+    var nx = -qz / ql * w, nz = qx / ql * w, x = pts[i][0], zz = pts[i][1];
+    pos.push(x + nx, sbxY(sbxHoehe(x + nx, zz + nz)) + heb, zz + nz, x - nx, sbxY(sbxHoehe(x - nx, zz - nz)) + heb, zz - nz);
+    if (i > 0) {
+      var seg = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]), mitte = lauf + seg / 2; lauf += seg;
+      if (art.strich && mitte % (art.strich[0] + art.strich[1]) > art.strich[0]) continue;
+      var o2 = (i - 1) * 2; idx.push(o2, o2 + 1, o2 + 2, o2 + 1, o2 + 3, o2 + 2);
+    }
   }
   if (spitze && laenge > 1) {
     var ende = l.pts[l.pts.length - 1], letzter = pts[pts.length - 1], rx = ende[0] - letzter[0], rz = ende[1] - letzter[1], rl = Math.hypot(rx, rz) || 1;
@@ -269,71 +367,168 @@ function sbxBand(l) {
   return mesh;
 }
 function sbxLinienAktualisieren() {
-  var g = sbxT.linien;
-  while (g.children.length) { var c = g.children.pop(); c.geometry.dispose(); c.material.dispose(); }
-  sbxAkt.linien.forEach(function (l) { var m = sbxBand(l); if (m) g.add(m); });
+  var g = sbxT.linien; sbxLeeren(g);
+  sbxAkt.linien.concat(sbxPh().linien).forEach(function (l) { var m = sbxBand(l); if (m) g.add(m); });
   sbxNeuZeichnen = true;
 }
-// Taktisches Zeichen als Fähnchen auf einer Nadel
+// Textur eines Zeichens, optional mit Namen darunter
 function sbxZeichenTextur(z) {
-  var key = z.sidc + JSON.stringify(z.opt || {});
+  var key = z.sidc + JSON.stringify(z.opt || {}) + '|' + (z.name || '');
   if (sbxT.tex[key]) return sbxT.tex[key];
-  var sym = msSymbolAus({ sidc: z.sidc, opt: Object.assign({ standard: 'APP6' }, z.opt || {}) }, 90), can = sym.asCanvas(2);
-  var tex = new sbxT.T.CanvasTexture(can); tex.anisotropy = 4;
+  var sym = msSymbolAus({ sidc: z.sidc, opt: Object.assign({ standard: 'APP6' }, z.opt || {}) }, 90), sc = sym.asCanvas(2), can = sc;
+  if (z.name) {
+    can = document.createElement('canvas');
+    var k = can.getContext('2d'), fh = 44;
+    k.font = 'bold ' + fh + 'px Carlito, Calibri, Arial, sans-serif';
+    var tw = k.measureText(z.name).width + 24;
+    can.width = Math.max(sc.width, tw); can.height = sc.height + fh + 16;
+    k.drawImage(sc, (can.width - sc.width) / 2, 0);
+    k.fillStyle = 'rgba(255,255,255,.92)'; k.fillRect((can.width - tw) / 2, sc.height + 2, tw, fh + 12);
+    k.fillStyle = '#111'; k.font = 'bold ' + fh + 'px Carlito, Calibri, Arial, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle';
+    k.fillText(z.name, can.width / 2, sc.height + 8 + fh / 2);
+  }
+  var tex = new sbxT.T.CanvasTexture(can); tex.anisotropy = 4; tex.userData.bleibt = true;
   if ('colorSpace' in tex) tex.colorSpace = sbxT.T.SRGBColorSpace; else tex.encoding = sbxT.T.sRGBEncoding;
-  sbxT.tex[key] = { tex: tex, seite: can.width / can.height };
+  sbxT.tex[key] = { tex: tex, seite: can.width / can.height, breite: z.name ? can.width / sc.width : 1 };
   return sbxT.tex[key];
 }
-function sbxZeichenAktualisieren() {
-  var T = sbxT.T, g = sbxT.zeichen;
-  while (g.children.length) { var c = g.children.pop(); c.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== sbxT.nadelMat) o.material.dispose(); }); }
-  if (!window.ms) return;
+function sbxKaertchenTextur(text) {
+  var key = 'txt|' + text;
+  if (sbxT.tex[key]) return sbxT.tex[key];
+  var c = document.createElement('canvas'), k = c.getContext('2d'), fh = 48;
+  k.font = 'bold ' + fh + 'px Carlito, Calibri, Arial, sans-serif';
+  c.width = Math.ceil(k.measureText(text).width) + 36; c.height = fh + 28;
+  k.fillStyle = '#FFFDF6'; k.strokeStyle = '#1A221C'; k.lineWidth = 4;
+  k.fillRect(2, 2, c.width - 4, c.height - 4); k.strokeRect(2, 2, c.width - 4, c.height - 4);
+  k.fillStyle = '#1A221C'; k.font = 'bold ' + fh + 'px Carlito, Calibri, Arial, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle';
+  k.fillText(text, c.width / 2, c.height / 2 + 2);
+  var tex = new sbxT.T.CanvasTexture(c); tex.anisotropy = 4; tex.userData.bleibt = true;
+  if ('colorSpace' in tex) tex.colorSpace = sbxT.T.SRGBColorSpace; else tex.encoding = sbxT.T.sRGBEncoding;
+  sbxT.tex[key] = { tex: tex, seite: c.width / c.height };
+  return sbxT.tex[key];
+}
+function sbxNadel(hoch) {
+  var T = sbxT.T;
   sbxT.nadelMat = sbxT.nadelMat || new T.MeshLambertMaterial({ color: 0x3A3A36 });
-  sbxAkt.zeichen.forEach(function (z) {
-    var t = sbxZeichenTextur(z), grp = new T.Group(), y = sbxY(sbxHoehe(z.x, z.z)), hoch = 4.2;
-    var nadel = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, hoch, 6), sbxT.nadelMat); nadel.position.set(0, hoch / 2, 0); nadel.castShadow = true;
-    var sp = new T.Sprite(new T.SpriteMaterial({ map: t.tex, depthTest: true }));
-    var b = 5.2; sp.scale.set(b, b / t.seite, 1); sp.center.set(0.5, 0); sp.position.set(0, hoch, 0);
-    grp.add(nadel); grp.add(sp); grp.position.set(z.x, y, z.z); grp.userData.id = z.id;
+  sbxT.nadelMat.userData.bleibt = true;
+  var n = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, hoch, 6), sbxT.nadelMat); n.position.y = hoch / 2; n.castShadow = true;
+  return n;
+}
+function sbxSprite(t, breite, hoch) {
+  var sp = new sbxT.T.Sprite(new sbxT.T.SpriteMaterial({ map: t.tex, depthTest: true }));
+  sp.scale.set(breite, breite / t.seite, 1); sp.center.set(0.5, 0); sp.position.set(0, hoch, 0);
+  return sp;
+}
+function sbxZeichenAktualisieren() {
+  var T = sbxT.T, g = sbxT.zeichen; sbxLeeren(g);
+  if (!window.ms) return;
+  sbxPh().zeichen.forEach(function (z) {
+    var t = sbxZeichenTextur(z), grp = new T.Group(), hoch = 4.2;
+    grp.add(sbxNadel(hoch)); grp.add(sbxSprite(t, 5.2 * t.breite, hoch));
+    grp.position.set(z.x, sbxY(sbxHoehe(z.x, z.z)), z.z); grp.userData.id = z.id;
     g.add(grp);
   });
   sbxNeuZeichnen = true;
 }
-function sbxBeobAktualisieren() {
-  var b = sbxAkt.beob;
-  sbxT.beob.visible = !!b;
-  if (b) sbxT.beob.position.set(b.x, sbxY(sbxHoehe(b.x, b.z)), b.z);
-  sbxSichtBerechnen();
+function sbxTexteAktualisieren() {
+  var T = sbxT.T, g = sbxT.texte; sbxLeeren(g);
+  sbxAkt.texte.forEach(function (t) {
+    var tx = sbxKaertchenTextur(t.text), grp = new T.Group(), hoch = 2.8;
+    grp.add(sbxNadel(hoch)); grp.add(sbxSprite(tx, Math.min(14, 1.25 * tx.seite), hoch));
+    grp.position.set(t.x, sbxY(sbxHoehe(t.x, t.z)), t.z); grp.userData.id = t.id;
+    g.add(grp);
+  });
+  sbxNeuZeichnen = true;
 }
-// Sichtbereich: Augenhöhe 2 m über Grund, Ziel stehend 2 m über Grund; Wald verdeckt 15 m, Häuser 8 m
+function sbxBeobAktualisieren(ohneSicht) {
+  var T = sbxT.T, g = sbxT.beob; sbxLeeren(g);
+  sbxAkt.beob.forEach(function (b) {
+    var grp = new T.Group();
+    var kp = new T.Mesh(new T.CylinderGeometry(0.35, 0.55, 2.2, 10), new T.MeshLambertMaterial({ color: 0x1F5FBF })); kp.position.y = 1.1; kp.castShadow = true;
+    var kopf = new T.Mesh(new T.SphereGeometry(0.5, 12, 10), new T.MeshLambertMaterial({ color: 0xF1D3B0 })); kopf.position.y = 2.6; kopf.castShadow = true;
+    grp.add(kp); grp.add(kopf); grp.position.set(b.x, sbxY(sbxHoehe(b.x, b.z)), b.z);
+    g.add(grp);
+  });
+  sbxNeuZeichnen = true;
+  if (!ohneSicht) sbxSichtBerechnen();
+}
+// Sichtbereich aller Beobachter: rot ist, was keiner sieht
 function sbxSichtBerechnen() {
-  var b = sbxAkt && sbxAkt.beob;
-  if (!b) { sbxSicht = null; return; }
-  var auge = sbxHoehe(b.x, b.z) + 2, ox = b.x / SBX_W * SBX_N, oz = b.z / SBX_W * SBX_N;
-  sbxSicht = new Uint8Array(SBX_P * SBX_P);
-  var huelle = function (gx, gz) {
-    var i = Math.round(gx), j = Math.round(gz), f = sbxF[sbxIdx(i, j)];
-    return sbxHoehe(gx * SBX_W / SBX_N, gz * SBX_W / SBX_N) + (f === 1 ? 15 : f === 3 ? 8 : 0);
-  };
-  for (var j = 0; j < SBX_P; j++) for (var i = 0; i < SBX_P; i++) {
-    var dx = i - ox, dz = j - oz, d = Math.hypot(dx, dz);
-    if (d < 1.5) continue;
-    var ziel = sbxH[sbxIdx(i, j)] + 2, n = Math.ceil(d * 2), frei = true;
-    for (var s = 1; s < n - 1; s++) {
-      var t = s / n, sichtlinie = auge + (ziel - auge) * t;
-      if (huelle(ox + dx * t, oz + dz * t) > sichtlinie) { frei = false; break; }
+  var bl = sbxAkt && sbxAkt.beob;
+  if (!bl || !bl.length) { sbxSicht = null; return; }
+  sbxSicht = new Uint8Array(SBX_P * SBX_P).fill(1);
+  bl.forEach(function (b) {
+    var auge = sbxHoehe(b.x, b.z) + 2, ox = b.x / SBX_W * SBX_N, oz = b.z / SBX_W * SBX_N;
+    for (var j = 0; j < SBX_P; j++) for (var i = 0; i < SBX_P; i++) {
+      var k = sbxIdx(i, j); if (!sbxSicht[k]) continue;
+      var dx = i - ox, dz = j - oz, d = Math.hypot(dx, dz);
+      if (d < 1.5) { sbxSicht[k] = 0; continue; }
+      var ziel = sbxH[k] + 2, n = Math.ceil(d * 2), frei = true;
+      for (var s = 1; s < n - 1; s++) {
+        var t = s / n;
+        if (sbxHuelle(ox + dx * t, oz + dz * t, d * t, d * (1 - t)) > auge + (ziel - auge) * t) { frei = false; break; }
+      }
+      if (frei) sbxSicht[k] = 0;
     }
-    if (!frei) sbxSicht[sbxIdx(i, j)] = 1;
+  });
+}
+// Planquadrate als Linien über das Gelände
+function sbxRasterAktualisieren() {
+  var T = sbxT.T, g = sbxT.raster; sbxLeeren(g);
+  sbxT.rahmen.visible = sbxAkt.raster;
+  if (!sbxAkt.raster) { sbxNeuZeichnen = true; return; }
+  var pos = [];
+  for (var n = 1; n < 10; n++) {
+    var c = n * SBX_W / 10;
+    for (var s = 0; s < SBX_W; s += 0.5) {
+      pos.push(c, sbxY(sbxHoehe(c, s)) + 0.08, s, c, sbxY(sbxHoehe(c, s + 0.5)) + 0.08, s + 0.5);
+      pos.push(s, sbxY(sbxHoehe(s, c)) + 0.08, c, s + 0.5, sbxY(sbxHoehe(s + 0.5, c)) + 0.08, c);
+    }
   }
+  var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.add(new T.LineSegments(geo, new T.LineBasicMaterial({ color: 0x1A221C, transparent: true, opacity: 0.4 })));
+  sbxNeuZeichnen = true;
+}
+// Höhenlinien (Marching Squares), Abstand je nach Relief; jede fünfte kräftiger
+function sbxHoehenAbstand() {
+  var lo = Infinity, hi = -Infinity; for (var i = 0; i < sbxH.length; i++) { if (sbxH[i] < lo) lo = sbxH[i]; if (sbxH[i] > hi) hi = sbxH[i]; }
+  var r = hi - lo; return r <= 60 ? 5 : r <= 150 ? 10 : r <= 400 ? 20 : 50;
+}
+function sbxHoehenlinienAktualisieren() {
+  var T = sbxT.T, g = sbxT.hoehen; sbxLeeren(g);
+  if (!sbxAkt.hoehenlinien) { sbxNeuZeichnen = true; return; }
+  var ab = sbxHoehenAbstand(), duenn = [], dick = [], zelle = SBX_W / SBX_N;
+  var lo = Infinity, hi = -Infinity; for (var q = 0; q < sbxH.length; q++) { lo = Math.min(lo, sbxH[q]); hi = Math.max(hi, sbxH[q]); }
+  for (var lv = Math.ceil(lo / ab) * ab; lv <= hi; lv += ab) {
+    var ziel = Math.round(lv / ab) % 5 === 0 ? dick : duenn, y = sbxY(lv) + 0.07;
+    for (var j = 0; j < SBX_N; j++) for (var i = 0; i < SBX_N; i++) {
+      var a = sbxH[sbxIdx(i, j)], b = sbxH[sbxIdx(i + 1, j)], c = sbxH[sbxIdx(i + 1, j + 1)], d = sbxH[sbxIdx(i, j + 1)];
+      var pk = [];
+      var kante = function (h1, h2, x1, z1, x2, z2) { if ((h1 < lv) !== (h2 < lv)) { var t = (lv - h1) / (h2 - h1); pk.push([(x1 + (x2 - x1) * t) * zelle, (z1 + (z2 - z1) * t) * zelle]); } };
+      kante(a, b, i, j, i + 1, j); kante(b, c, i + 1, j, i + 1, j + 1); kante(c, d, i + 1, j + 1, i, j + 1); kante(d, a, i, j + 1, i, j);
+      for (var p = 0; p + 1 < pk.length; p += 2) ziel.push(pk[p][0], y, pk[p][1], pk[p + 1][0], y, pk[p + 1][1]);
+    }
+  }
+  [[duenn, 0.45], [dick, 0.85]].forEach(function (x) {
+    if (!x[0].length) return;
+    var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(x[0], 3));
+    g.add(new T.LineSegments(geo, new T.LineBasicMaterial({ color: 0x6B3E1E, transparent: true, opacity: x[1] })));
+  });
+  sbxNeuZeichnen = true;
 }
 function sbxAllesAktualisieren() {
-  sbxSichtBerechnen(); sbxGelaendeAktualisieren(); sbxBewuchsAktualisieren(); sbxLinienAktualisieren(); sbxZeichenAktualisieren(); sbxBeobAktualisieren(); sbxGelaendeAktualisieren();
+  sbxSichtBerechnen(); sbxGelaendeAktualisieren(); sbxBewuchsAktualisieren(); sbxLinienAktualisieren(); sbxZeichenAktualisieren();
+  sbxTexteAktualisieren(); sbxBeobAktualisieren(); sbxGelaendeAktualisieren(); sbxRasterAktualisieren(); sbxHoehenlinienAktualisieren(); sbxAuswahlZeigen();
+}
+// Nach dem Formen: alles, was auf dem Gelände liegt, neu auflegen
+function sbxNachFormen() {
+  sbxSichtBerechnen(); sbxGelaendeAktualisieren(); sbxBewuchsAktualisieren(); sbxLinienAktualisieren(); sbxZeichenAktualisieren();
+  sbxTexteAktualisieren(); sbxBeobAktualisieren(); sbxGelaendeAktualisieren(); sbxRasterAktualisieren(); sbxHoehenlinienAktualisieren();
 }
 
 /* ===== Eingabe: Werkzeug, Drehen, Zoomen ===== */
-var sbxWerkzeug = null, sbxZeichenWahl = null, sbxFeind = false, sbxPinsel = 'mittel';
-var SBX_PINSEL = { klein: 3, mittel: 6, gross: 11 };
-var sbxZeiger = {}, sbxStrich = null, sbxGeste = null;
+var sbxWerkzeug = null, sbxZeichenWahl = null, sbxFeind = false, sbxPinsel = 'mittel', sbxSperre = false;
+var sbxZeiger = {}, sbxStrich = null, sbxGeste = null, sbxAuswahl = null, sbxTextNeu = null, sbxPunkte = [];
 function sbxTreffer(cx, cy) {
   var el = sbxT.renderer.domElement, r = el.getBoundingClientRect(), T = sbxT.T;
   sbxT.ray.setFromCamera(new T.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), sbxT.cam);
@@ -343,8 +538,11 @@ function sbxTreffer(cx, cy) {
 function sbxEingabe(el) {
   el.addEventListener('pointerdown', function (ev) {
     el.setPointerCapture(ev.pointerId);
-    sbxZeiger[ev.pointerId] = { x: ev.clientX, y: ev.clientY, taste: ev.button };
     var ids = Object.keys(sbxZeiger);
+    // Zweiter Finger während eines Strichs: bei gesperrtem Zoom oder nach einer Weile als versehentlich ignorieren
+    if (ids.length === 1 && sbxStrich && (sbxSperre || performance.now() - sbxStrich.start > 350)) return;
+    sbxZeiger[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+    ids = Object.keys(sbxZeiger);
     if (ids.length === 2) { sbxStrichAbbrechen(); sbxGeste = null; return; }
     if (ids.length > 2) return;
     if (ev.button === 2 || !sbxWerkzeug) { sbxGeste = { art: 'drehen' }; return; }
@@ -360,8 +558,7 @@ function sbxEingabe(el) {
       var d = Math.hypot(a.x - b.x, a.y - b.y), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, w = Math.atan2(b.y - a.y, b.x - a.x);
       if (vorD > 0 && d > 0) sbxKam.r *= vorD / d;
       var dw = w - vorW; if (dw > Math.PI) dw -= 2 * Math.PI; if (dw < -Math.PI) dw += 2 * Math.PI;
-      sbxKam.theta -= dw;
-      sbxKam.phi -= (m.y - vorM.y) * 0.006;
+      sbxKam.theta -= dw; sbxKam.phi -= (m.y - vorM.y) * 0.006;
       sbxVerschieben(m.x - vorM.x, 0);
       sbxNeuZeichnen = true; return;
     }
@@ -379,7 +576,6 @@ function sbxEingabe(el) {
   el.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
   el.addEventListener('wheel', function (ev) { ev.preventDefault(); sbxKam.r *= Math.exp(ev.deltaY * 0.0012); sbxNeuZeichnen = true; }, { passive: false });
 }
-// Verschieben in Bildschirmrichtung auf der Tischebene
 function sbxVerschieben(dx, dy) {
   var k = sbxKam, f = k.r * 0.0016;
   k.ziel = k.ziel || { x: SBX_W / 2, y: 0, z: SBX_W / 2 };
@@ -390,45 +586,55 @@ function sbxVerschieben(dx, dy) {
 
 /* Rückgängig: Zustand vor jedem Schritt */
 var sbxVerlauf = [];
+function sbxZustand() {
+  return { h: sbxH.slice(), f: sbxF.slice(), s: JSON.stringify({ linien: sbxAkt.linien, phasen: sbxAkt.phasen, phase: sbxAkt.phase, texte: sbxAkt.texte, beob: sbxAkt.beob }) };
+}
 function sbxMerken() {
-  sbxVerlauf.push({ h: sbxH.slice(), f: sbxF.slice(), linien: JSON.stringify(sbxAkt.linien), zeichen: JSON.stringify(sbxAkt.zeichen), beob: JSON.stringify(sbxAkt.beob || null) });
+  sbxVerlauf.push(sbxZustand());
   if (sbxVerlauf.length > 25) sbxVerlauf.shift();
   $('sbx-zurueck').disabled = false;
 }
 function sbxRueckgaengig() {
   var v = sbxVerlauf.pop(); if (!v) return;
-  sbxH.set(v.h); sbxF.set(v.f); sbxAkt.linien = JSON.parse(v.linien); sbxAkt.zeichen = JSON.parse(v.zeichen); sbxAkt.beob = JSON.parse(v.beob);
+  sbxH.set(v.h); sbxF.set(v.f);
+  var s = JSON.parse(v.s); ['linien', 'phasen', 'phase', 'texte', 'beob'].forEach(function (k) { sbxAkt[k] = s[k]; });
   $('sbx-zurueck').disabled = !sbxVerlauf.length;
-  sbxAllesAktualisieren(); sbxSichern();
+  sbxAuswahl = null;
+  sbxAllesAktualisieren(); sbxPhaseZeigen(); sbxUntenZeigen(); sbxSichern();
 }
 
-var SBX_FORMEN = { huegel: 1, senke: 1, glaetten: 1, ebnen: 1 };
-var SBX_MALEN = { wald: 1, wasser: 2, ort: 3, radieren: 0 };
+/* ===== Werkzeuge ===== */
 function sbxStrichStart(cx, cy) {
   var p = sbxTreffer(cx, cy), w = sbxWerkzeug;
+  if (w === 'bewegen') { sbxGreifen(cx, cy, p); return; }
   if (!p) { sbxGeste = { art: 'drehen' }; return; }
   if (SBX_FORMEN[w] || w in SBX_MALEN) {
     sbxMerken();
-    sbxStrich = { art: w, p: p, ebene: sbxHoehe(p.x, p.z), zuletzt: 0 };
+    sbxStrich = { art: w, p: p, ebene: sbxHoehe(p.x, p.z), zuletzt: 0, start: performance.now() };
     if (w in SBX_MALEN) sbxMalen(p);
     return;
   }
-  if (SBX_LINIE[w]) { sbxStrich = { art: w, pts: [[p.x, p.z]] }; return; }
+  if (SBX_LINIE[w]) { sbxStrich = { art: w, pts: [[p.x, p.z]], start: performance.now() }; return; }
   if (w === 'zeichen') {
     if (!sbxZeichenWahl) { sbxMeldung('Zuerst unten ein Zeichen wählen.'); return; }
     sbxMerken();
-    sbxAkt.zeichen.push({ id: 'z' + Date.now().toString(36), sidc: sbxZeichenWahl.sidc, opt: sbxZeichenWahl.opt || {}, x: p.x, z: p.z });
+    sbxPh().zeichen.push({ id: sbxId('z'), sidc: sbxZeichenWahl.sidc, opt: sbxZeichenWahl.opt || {}, x: p.x, z: p.z });
     sbxZeichenAktualisieren(); sbxSichern(); return;
   }
+  if (w === 'text') { sbxTextNeu = { x: p.x, z: p.z }; sbxUntenZeigen(); var f = $('sbx-text-feld'); if (f) f.focus(); return; }
   if (w === 'entfernen') { sbxEntfernen(cx, cy, p); return; }
   if (w === 'beob') {
-    sbxMerken(); sbxAkt.beob = { x: p.x, z: p.z };
-    sbxBeobAktualisieren(); sbxGelaendeAktualisieren(); sbxSichern();
+    if (sbxAkt.beob.length >= 4) { sbxMeldung('Höchstens vier Beobachter. Einen mit „Entfernen“ wegnehmen.'); return; }
+    sbxMerken(); sbxAkt.beob.push({ x: p.x, z: p.z });
+    sbxBeobAktualisieren(); sbxGelaendeAktualisieren(); sbxSichern(); sbxUntenZeigen();
     var anteil = 0; for (var i = 0; i < sbxSicht.length; i++) anteil += sbxSicht[i];
-    sbxMeldung('Sichtbar: etwa ' + Math.round(100 - anteil / sbxSicht.length * 100) + ' % der Fläche.');
+    sbxMeldung('Einsehbar: etwa ' + Math.round(100 - anteil / sbxSicht.length * 100) + ' % der Fläche.');
+    return;
   }
+  if (w === 'sichtlinie' || w === 'messen') { sbxPunktSetzen(p); }
 }
 function sbxStrichWeiter(cx, cy) {
+  if (sbxStrich.greif) { sbxZiehen(cx, cy); return; }
   var p = sbxTreffer(cx, cy); if (!p) return;
   if (sbxStrich.pts) {
     var l = sbxStrich.pts[sbxStrich.pts.length - 1];
@@ -440,46 +646,48 @@ function sbxStrichWeiter(cx, cy) {
 }
 function sbxStrichVorschau() {
   var alt = sbxT.vorschau; if (alt) { sbxT.scene.remove(alt); alt.geometry.dispose(); alt.material.dispose(); }
-  sbxT.vorschau = sbxStrich && sbxStrich.pts.length > 1 ? sbxBand({ art: sbxStrich.art, pts: sbxStrich.pts }) : null;
+  sbxT.vorschau = sbxStrich && sbxStrich.pts && sbxStrich.pts.length > 1 ? sbxBand({ art: sbxStrich.art, pts: sbxStrich.pts }) : null;
   if (sbxT.vorschau) sbxT.scene.add(sbxT.vorschau);
   sbxNeuZeichnen = true;
 }
 function sbxStrichEnde() {
   var s = sbxStrich; sbxStrich = null;
+  if (s.greif) { if (s.bewegt) { if (s.greif.art === 'beob') { sbxSichtBerechnen(); sbxGelaendeAktualisieren(); } sbxSichern(); } else if (s.gemerkt) sbxVerlauf.pop(); sbxUntenZeigen(); return; }
   if (s.pts) {
     var v = sbxT.vorschau; sbxT.vorschau = null; if (v) { sbxT.scene.remove(v); v.geometry.dispose(); v.material.dispose(); }
     var lang = 0; for (var i = 1; i < s.pts.length; i++) lang += Math.hypot(s.pts[i][0] - s.pts[i - 1][0], s.pts[i][1] - s.pts[i - 1][1]);
     if (lang < 2) { sbxMeldung('Etwas länger ziehen.'); return; }
     sbxMerken();
-    sbxAkt.linien.push({ id: 'l' + Date.now().toString(36), art: s.art, pts: s.pts.map(function (p) { return [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]; }) });
+    var l = { id: sbxId('l'), art: s.art, pts: s.pts.map(function (p) { return [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]; }) };
+    (SBX_LINIE[s.art].lage ? sbxPh().linien : sbxAkt.linien).push(l);
     sbxLinienAktualisieren(); sbxSichern(); return;
   }
-  sbxSichtBerechnen(); sbxGelaendeAktualisieren(); sbxBewuchsAktualisieren(); sbxLinienAktualisieren(); sbxZeichenAktualisieren(); sbxBeobAktualisieren(); sbxGelaendeAktualisieren();
-  sbxSichern();
+  sbxNachFormen(); sbxSichern();
 }
 function sbxStrichAbbrechen() {
   if (!sbxStrich) return;
-  var hatte = !sbxStrich.pts; sbxStrich = null;
-  if (sbxT.vorschau) sbxStrichVorschau();
-  if (hatte) sbxRueckgaengig();
+  var s = sbxStrich; sbxStrich = null;
+  if (s.pts) { sbxStrichVorschau(); return; }
+  if (s.greif) { if (s.gemerkt) sbxRueckgaengig(); return; }
+  sbxRueckgaengig();
 }
-// Formen läuft in jedem Bild, solange der Finger liegt
 function sbxPinselSchritt() {
   var s = sbxStrich; if (!s || !SBX_FORMEN[s.art]) return;
   var jetzt = performance.now(); if (jetzt - s.zuletzt < 30) return; s.zuletzt = jetzt;
   var rad = SBX_PINSEL[sbxPinsel] / SBX_W * SBX_N, cx = s.p.x / SBX_W * SBX_N, cz = s.p.z / SBX_W * SBX_N;
   var i0 = Math.max(0, Math.floor(cx - rad)), i1 = Math.min(SBX_N, Math.ceil(cx + rad)), j0 = Math.max(0, Math.floor(cz - rad)), j1 = Math.min(SBX_N, Math.ceil(cz + rad));
-  var alt = s.art === 'glaetten' ? sbxH.slice() : null;
+  var alt = s.art === 'glaetten' ? sbxH.slice() : null, schritt = 1.6 * sbxAkt.km;
+  var lo = sbxAkt.basis - 30 * sbxAkt.km, hi = sbxAkt.basis + 400 * sbxAkt.km;
   for (var j = j0; j <= j1; j++) for (var i = i0; i <= i1; i++) {
     var d = Math.hypot(i - cx, j - cz) / rad; if (d >= 1) continue;
     var w = 0.5 + 0.5 * Math.cos(d * Math.PI), k = sbxIdx(i, j);
-    if (s.art === 'huegel') sbxH[k] += 1.6 * w;
-    else if (s.art === 'senke') sbxH[k] -= 1.6 * w;
+    if (s.art === 'huegel') sbxH[k] += schritt * w;
+    else if (s.art === 'senke') sbxH[k] -= schritt * w;
     else if (s.art === 'ebnen') sbxH[k] += (s.ebene - sbxH[k]) * 0.25 * w;
     else if (s.art === 'glaetten' && i > 0 && j > 0 && i < SBX_N && j < SBX_N) {
       var m = (alt[k - 1] + alt[k + 1] + alt[k - SBX_P] + alt[k + SBX_P]) / 4; sbxH[k] += (m - sbxH[k]) * 0.5 * w;
     }
-    sbxH[k] = Math.max(SBX_HMIN, Math.min(SBX_HMAX, sbxH[k]));
+    sbxH[k] = Math.max(lo, Math.min(hi, sbxH[k]));
   }
   sbxGelaendeAktualisieren();
 }
@@ -492,45 +700,157 @@ function sbxMalen(p) {
   var jetzt = performance.now();
   if (!sbxStrich.bewuchs || jetzt - sbxStrich.bewuchs > 120) { sbxStrich.bewuchs = jetzt; sbxBewuchsAktualisieren(); }
 }
-// Zeichen oder Linie nahe am getippten Punkt entfernen
-function sbxEntfernen(cx, cy, p) {
-  var T = sbxT.T, el = sbxT.renderer.domElement, r = el.getBoundingClientRect(), best = null, bestD = 28;
-  sbxAkt.zeichen.forEach(function (z) {
-    [0, 2, 4.2, 5.5].forEach(function (h) {
-      var v = new T.Vector3(z.x, sbxY(sbxHoehe(z.x, z.z)) + h, z.z).project(sbxT.cam);
+// Objekt unter dem Finger suchen: Zeichen, Kärtchen, Beobachter (am Bildschirm), sonst Linien (im Gelände)
+function sbxSuchen(cx, cy, p) {
+  var T = sbxT.T, el = sbxT.renderer.domElement, r = el.getBoundingClientRect(), best = null, bestD = 30;
+  var pruef = function (art, o, hoehen) {
+    hoehen.forEach(function (h) {
+      var v = new T.Vector3(o.x, sbxY(sbxHoehe(o.x, o.z)) + h, o.z).project(sbxT.cam);
       var d = Math.hypot((v.x + 1) / 2 * r.width + r.left - cx, (1 - v.y) / 2 * r.height + r.top - cy);
-      if (d < bestD) { bestD = d; best = { art: 'zeichen', id: z.id }; }
+      if (d < bestD) { bestD = d; best = { art: art, id: o.id, o: o }; }
     });
-  });
+  };
+  sbxPh().zeichen.forEach(function (z) { pruef('zeichen', z, [0, 2, 4.2, 5.5, 6.8]); });
+  sbxAkt.texte.forEach(function (t) { pruef('text', t, [0, 1.5, 2.8, 3.6]); });
+  sbxAkt.beob.forEach(function (b) { pruef('beob', b, [0, 1.5, 2.6]); });
   if (!best && p) {
     var grenz = 2.2;
-    sbxAkt.linien.forEach(function (l) {
-      for (var i = 0; i < l.pts.length - 1; i++) {
-        var a = l.pts[i], b = l.pts[i + 1], vx = b[0] - a[0], vz = b[1] - a[1], ll = vx * vx + vz * vz || 1;
+    sbxPh().linien.concat(sbxAkt.linien).forEach(function (l) {
+      var pts = SBX_LINIE[l.art].zu ? l.pts.concat([l.pts[0]]) : l.pts;
+      for (var i = 0; i < pts.length - 1; i++) {
+        var a = pts[i], b = pts[i + 1], vx = b[0] - a[0], vz = b[1] - a[1], ll = vx * vx + vz * vz || 1;
         var t = Math.max(0, Math.min(1, ((p.x - a[0]) * vx + (p.z - a[1]) * vz) / ll)), d = Math.hypot(a[0] + vx * t - p.x, a[1] + vz * t - p.z);
-        if (d < grenz) { grenz = d; best = { art: 'linie', id: l.id }; }
+        if (d < grenz) { grenz = d; best = { art: 'linie', id: l.id, o: l }; }
       }
     });
   }
-  if (!best && sbxAkt.beob && p && Math.hypot(sbxAkt.beob.x - p.x, sbxAkt.beob.z - p.z) < 3) best = { art: 'beob' };
-  if (!best) { sbxMeldung('Hier ist nichts zum Entfernen.'); return; }
-  sbxMerken();
-  if (best.art === 'zeichen') { sbxAkt.zeichen = sbxAkt.zeichen.filter(function (z) { return z.id !== best.id; }); sbxZeichenAktualisieren(); }
-  else if (best.art === 'linie') { sbxAkt.linien = sbxAkt.linien.filter(function (l) { return l.id !== best.id; }); sbxLinienAktualisieren(); }
-  else { sbxAkt.beob = null; sbxBeobAktualisieren(); sbxGelaendeAktualisieren(); }
-  sbxSichern();
+  return best;
 }
+function sbxEntfernen(cx, cy, p) {
+  var best = sbxSuchen(cx, cy, p);
+  if (!best) { sbxMeldung('Hier ist nichts zum Entfernen.'); return; }
+  sbxMerken(); sbxLoeschen(best);
+}
+function sbxLoeschen(best) {
+  var ph = sbxPh(), weg = function (a) { return a.filter(function (x) { return x !== best.o; }); };
+  if (best.art === 'zeichen') { ph.zeichen = weg(ph.zeichen); sbxZeichenAktualisieren(); }
+  else if (best.art === 'text') { sbxAkt.texte = weg(sbxAkt.texte); sbxTexteAktualisieren(); }
+  else if (best.art === 'beob') { sbxAkt.beob = weg(sbxAkt.beob); sbxBeobAktualisieren(); sbxGelaendeAktualisieren(); }
+  else { ph.linien = weg(ph.linien); sbxAkt.linien = weg(sbxAkt.linien); sbxLinienAktualisieren(); }
+  sbxAuswahl = null; sbxAuswahlZeigen(); sbxSichern(); sbxUntenZeigen();
+}
+// Auswählen und verschieben
+function sbxGreifen(cx, cy, p) {
+  var best = sbxSuchen(cx, cy, p);
+  sbxAuswahl = best; sbxAuswahlZeigen(); sbxUntenZeigen();
+  if (!best) { if (!p) sbxGeste = { art: 'drehen' }; return; }
+  sbxMerken();
+  sbxStrich = { greif: best, letzter: p, start: performance.now(), gemerkt: true };
+}
+function sbxZiehen(cx, cy) {
+  var s = sbxStrich, p = sbxTreffer(cx, cy); if (!p || !s.letzter) { s.letzter = p; return; }
+  var dx = p.x - s.letzter.x, dz = p.z - s.letzter.z; s.letzter = p;
+  if (Math.abs(dx) + Math.abs(dz) < 1e-4) return;
+  s.bewegt = true;
+  var o = s.greif.o, klemm = function (v) { return Math.max(0.2, Math.min(SBX_W - 0.2, v)); };
+  if (s.greif.art === 'linie') { o.pts = o.pts.map(function (q) { return [klemm(q[0] + dx), klemm(q[1] + dz)]; }); sbxLinienAktualisieren(); }
+  else {
+    o.x = klemm(o.x + dx); o.z = klemm(o.z + dz);
+    if (s.greif.art === 'zeichen') sbxZeichenAktualisieren(); else if (s.greif.art === 'text') sbxTexteAktualisieren(); else sbxBeobAktualisieren(true);
+  }
+  sbxAuswahlZeigen();
+}
+function sbxAuswahlZeigen() {
+  var T = sbxT.T, g = sbxT.auswahl; sbxLeeren(g);
+  var a = sbxAuswahl;
+  if (a && a.art !== 'linie') {
+    var ring = new T.Mesh(new T.TorusGeometry(1.6, 0.18, 8, 32), new T.MeshBasicMaterial({ color: 0xFFC400 }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(a.o.x, sbxY(sbxHoehe(a.o.x, a.o.z)) + 0.3, a.o.z); g.add(ring);
+  } else if (a) {
+    var m = sbxBand({ art: a.o.art, pts: a.o.pts });
+    if (m) { m.material.color.set(0xFFC400); m.position.y = 0.05; g.add(m); }
+  }
+  sbxNeuZeichnen = true;
+}
+// Sichtlinie und Messen: Punkte setzen, Hilfslinien zeichnen
+function sbxPunktSetzen(p) {
+  if (sbxWerkzeug === 'sichtlinie' && sbxPunkte.length >= 2) sbxPunkte = [];
+  sbxPunkte.push([p.x, p.z]);
+  sbxHilfeZeichnen(); sbxUntenZeigen();
+}
+function sbxHilfeZeichnen() {
+  var T = sbxT.T, g = sbxT.hilfe; sbxLeeren(g);
+  var pts = sbxPunkte; if (!pts.length) { sbxNeuZeichnen = true; return; }
+  var y = function (q, h) { return sbxY(sbxHoehe(q[0], q[1]) + (h || 0)); };
+  pts.forEach(function (q) {
+    var k = new T.Mesh(new T.SphereGeometry(0.55, 12, 10), new T.MeshLambertMaterial({ color: 0xFFC400 }));
+    k.position.set(q[0], y(q, sbxWerkzeug === 'sichtlinie' ? 2 : 0) + 0.4, q[1]); g.add(k);
+  });
+  var linie = function (a, b, farbe, ha, hb) {
+    var geo = new T.BufferGeometry().setFromPoints([new T.Vector3(a[0], y(a, ha) + 0.4, a[1]), new T.Vector3(b[0], y(b, hb) + 0.4, b[1])]);
+    g.add(new T.Line(geo, new T.LineBasicMaterial({ color: farbe })));
+  };
+  if (sbxWerkzeug === 'sichtlinie' && pts.length === 2) {
+    var a = pts[0], b = pts[1], t = sbxSichtFrei(a[0], a[1], b[0], b[1]), dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (t >= 1) { linie(a, b, 0x1E9E3A, 2, 2); sbxMeldung('Sicht frei · ' + sbxMeter(dist)); }
+    else {
+      var aug = sbxHoehe(a[0], a[1]) + 2, zie = sbxHoehe(b[0], b[1]) + 2, m = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      var mh = aug + (zie - aug) * t - sbxHoehe(m[0], m[1]);
+      linie(a, m, 0x1E9E3A, 2, mh); linie(m, b, 0xC62828, mh, 2);
+      var gi = Math.round(m[0] / SBX_W * SBX_N), gj = Math.round(m[1] / SBX_W * SBX_N), fl = sbxF[sbxIdx(gi, gj)];
+      sbxMeldung('Sicht verdeckt nach ' + sbxMeter(dist * t) + (fl === 1 ? ' (Wald)' : fl === 3 ? ' (Häuser)' : ' (Gelände)') + ' · Ziel in ' + sbxMeter(dist));
+    }
+  } else if (sbxWerkzeug === 'messen' && pts.length > 1) {
+    var sum = 0;
+    for (var i = 1; i < pts.length; i++) {
+      var s = sbxDicht([pts[i - 1], pts[i]], 0.5), geo = new T.BufferGeometry().setFromPoints(s.map(function (q) { return new T.Vector3(q[0], y(q) + 0.4, q[1]); }));
+      g.add(new T.Line(geo, new T.LineBasicMaterial({ color: 0xFFC400 })));
+      sum += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    }
+    var dh = Math.round(sbxHoehe(pts[pts.length - 1][0], pts[pts.length - 1][1]) - sbxHoehe(pts[0][0], pts[0][1]));
+    sbxMeldung('Strecke ' + sbxMeter(sum) + ' · Höhenunterschied ' + (dh > 0 ? '+' : '') + dh + ' m');
+  } else sbxMeldung(sbxWerkzeug === 'sichtlinie' ? 'Jetzt das Ziel antippen.' : 'Nächsten Punkt antippen.');
+  sbxNeuZeichnen = true;
+}
+
+/* ===== Phasen ===== */
+function sbxPhaseZeigen() {
+  var el = $('sbx-phase'), n = sbxAkt.phasen.length, p = sbxPh();
+  el.innerHTML = '<button type="button" class="sbx-ph-knopf" data-sbx-ph="-1" aria-label="Vorherige Phase"' + (sbxAkt.phase ? '' : ' disabled') + '>‹</button>' +
+    '<button type="button" class="sbx-ph-name" data-sbx-ph-auf aria-label="Phasen bearbeiten"><small>Phase ' + (sbxAkt.phase + 1) + '/' + n + '</small> ' + esc(p.name) + '</button>' +
+    '<button type="button" class="sbx-ph-knopf" data-sbx-ph="1" aria-label="Nächste Phase"' + (sbxAkt.phase < n - 1 ? '' : ' disabled') + '>›</button>';
+}
+function sbxPhaseWechseln(i) {
+  i = Math.max(0, Math.min(sbxAkt.phasen.length - 1, i));
+  if (i === sbxAkt.phase) return;
+  sbxAkt.phase = i; sbxAuswahl = null;
+  sbxLinienAktualisieren(); sbxZeichenAktualisieren(); sbxAuswahlZeigen(); sbxPhaseZeigen(); sbxSichern();
+  sbxMeldung('Phase ' + (i + 1) + ': ' + sbxPh().name);
+}
+
+/* ===== Ansicht-Schalter ===== */
+function sbxSchalter(k) {
+  if (k === 'raster') { sbxAkt.raster = !sbxAkt.raster; sbxRasterAktualisieren(); sbxMeldung(sbxAkt.raster ? 'Planquadrate an: je ' + sbxMeter(SBX_W / 10) : 'Planquadrate aus'); }
+  else if (k === 'hoehenlinien') { sbxAkt.hoehenlinien = !sbxAkt.hoehenlinien; sbxHoehenlinienAktualisieren(); sbxMeldung(sbxAkt.hoehenlinien ? 'Höhenlinien alle ' + sbxHoehenAbstand() + ' m, jede fünfte kräftiger' : 'Höhenlinien aus'); }
+  else if (k === 'ueb') { sbxAkt.ueb = sbxAkt.ueb % 3 + 1; sbxNachFormen(); sbxAuswahlZeigen(); sbxHilfeZeichnen(); sbxMeldung('Überhöhung ' + sbxAkt.ueb + '-fach'); }
+  else if (k === 'sperre') { sbxSperre = !sbxSperre; sbxMeldung(sbxSperre ? 'Zoomen beim Zeichnen gesperrt: zwei Finger brechen keinen Strich ab' : 'Zoomen beim Zeichnen wieder frei'); }
+  else if (k === 'karte') {
+    if (sbxAkt.art !== 'echt') { sbxMeldung('Das Kartenbild gibt es nur bei echtem Gelände.'); return; }
+    sbxAkt.karte = !sbxAkt.karte; sbxKarteAnwenden();
+  }
+  sbxSichern(); sbxUntenZeigen();
+}
+function sbxSchalterAn(k) { return k === 'raster' ? sbxAkt.raster : k === 'hoehenlinien' ? sbxAkt.hoehenlinien : k === 'sperre' ? sbxSperre : k === 'karte' ? sbxAkt.art === 'echt' && sbxAkt.karte : false; }
 
 /* ===== Bedienleiste ===== */
 var sbxFach = null, sbxMeldungUhr = null;
 function sbxMeldung(t) {
   var m = $('sbx-meldung'); m.textContent = t; m.hidden = !t;
-  clearTimeout(sbxMeldungUhr); if (t) sbxMeldungUhr = setTimeout(function () { m.hidden = true; }, 3500);
+  clearTimeout(sbxMeldungUhr); if (t) sbxMeldungUhr = setTimeout(function () { m.hidden = true; }, 4500);
 }
-// Kleine Bilder für die Werkzeuge (Strichzeichnung, 40 × 27)
 var SBX_BILD = {
   huegel: '<path d="M2 24 C10 24 12 8 20 8 S30 24 38 24" fill="#E9DCC0" stroke="#7A6440"/>',
-  senke: '<path d="M2 8 C10 8 12 22 20 22 S30 8 38 8" fill="none" stroke="#7A6440"/><path d="M2 8 C10 8 12 22 20 22 S30 8 38 8 V26 H2 Z" fill="#E9DCC0" stroke="none"/>',
+  senke: '<path d="M2 8 C10 8 12 22 20 22 S30 8 38 8 V26 H2 Z" fill="#E9DCC0" stroke="none"/><path d="M2 8 C10 8 12 22 20 22 S30 8 38 8" fill="none" stroke="#7A6440"/>',
   glaetten: '<path d="M2 20 L8 14 L12 19 L18 11 L22 18 L28 12 L32 18 L38 15" fill="none" stroke="#B9A57E"/><path d="M2 20 C12 15 26 15 38 17" fill="none" stroke="#7A6440"/>',
   ebnen: '<path d="M2 22 L10 12 L16 18 L22 9 L30 22" fill="none" stroke="#B9A57E" stroke-dasharray="2 2"/><path d="M2 17 H38" stroke="#7A6440"/>',
   wald: '<g fill="#4E7A3A"><circle cx="10" cy="14" r="5"/><circle cx="20" cy="11" r="6"/><circle cx="30" cy="15" r="5"/><circle cx="16" cy="19" r="5"/><circle cx="25" cy="20" r="5"/></g>',
@@ -539,40 +859,66 @@ var SBX_BILD = {
   strasse: '<path d="M3 22 C14 22 20 8 37 6" fill="none" stroke="#6E6C66" stroke-width="5" stroke-linecap="round"/>',
   weg: '<path d="M3 22 C14 22 20 8 37 6" fill="none" stroke="#B48A58" stroke-width="3" stroke-linecap="round"/>',
   fluss: '<path d="M3 8 C12 8 14 20 22 20 S32 10 37 12" fill="none" stroke="#3F78B6" stroke-width="4.5" stroke-linecap="round"/>',
+  text: '<path d="M20 26 V14" stroke="#3A3A36"/><rect x="5" y="4" width="30" height="11" fill="#FFFDF6" stroke="#1A221C"/><path d="M9 9.5 H31" stroke="#1A221C" stroke-width="2"/>',
   radieren: '<path d="M8 20 L20 8 L30 18 L22 24 H12 Z" fill="#F4C7C3" stroke="#B3261E"/><path d="M14 14 L24 22" stroke="#B3261E"/>',
   zeichen: '<path d="M12 25 V6" stroke="#3A3A36"/><rect x="12" y="4" width="18" height="12" fill="#80E0FF" stroke="#000"/><path d="M12 4 L30 16 M30 4 L12 16" stroke="#000"/>',
   pfeil_eigen: '<path d="M4 20 C14 20 20 12 28 10" fill="none" stroke="#1F5FBF" stroke-width="3.5" stroke-linecap="round"/><path d="M26 4 L36 9 L28 16 Z" fill="#1F5FBF"/>',
   pfeil_feind: '<path d="M4 20 C14 20 20 12 28 10" fill="none" stroke="#C62828" stroke-width="3.5" stroke-linecap="round"/><path d="M26 4 L36 9 L28 16 Z" fill="#C62828"/>',
+  trenn: '<path d="M3 20 C14 18 24 10 37 8" fill="none" stroke="#111" stroke-width="2.4" stroke-dasharray="6 3"/>',
+  sicherung: '<path d="M3 20 C14 18 24 10 37 8" fill="none" stroke="#1F5FBF" stroke-width="2.4" stroke-dasharray="5 3"/>',
+  sperre: '<path d="M3 18 L7 12 L11 18 L15 12 L19 18 L23 12 L27 18 L31 12 L35 18" fill="none" stroke="#118833" stroke-width="2.2"/>',
+  raum_eigen: '<path d="M6 8 C14 2 30 4 34 12 C37 20 24 25 12 22 C4 20 2 12 6 8 Z" fill="rgba(31,95,191,.12)" stroke="#1F5FBF" stroke-width="2.2"/>',
+  raum_feind: '<path d="M6 8 C14 2 30 4 34 12 C37 20 24 25 12 22 C4 20 2 12 6 8 Z" fill="rgba(198,40,40,.12)" stroke="#C62828" stroke-width="2.2"/>',
+  ziel: '<path d="M6 8 C14 2 30 4 34 12 C37 20 24 25 12 22 C4 20 2 12 6 8 Z" fill="none" stroke="#111" stroke-width="2.2" stroke-dasharray="5 3"/>',
+  bewegen: '<path d="M20 3 V24 M9 13.5 H31" stroke="#1A221C" stroke-width="1.8"/><path d="M16 7 L20 3 L24 7 M16 20 L20 24 L24 20 M13 9.5 L9 13.5 L13 17.5 M27 9.5 L31 13.5 L27 17.5" fill="none" stroke="#1A221C" stroke-width="1.8"/>',
   entfernen: '<path d="M12 6 L28 22 M28 6 L12 22" stroke="#B3261E" stroke-width="3" stroke-linecap="round"/>',
   beob: '<path d="M8 22 L38 4 M8 22 L38 24" stroke="#B3261E" stroke-dasharray="2 2"/><circle cx="8" cy="18" r="3" fill="#F1D3B0" stroke="#000"/><path d="M8 21 V26" stroke="#1F5FBF" stroke-width="3"/>',
-  karte: '<path d="M3 6 L13 3 L27 7 L37 4 V22 L27 25 L13 21 L3 24 Z" fill="#F4F0E6" stroke="#58635B"/><path d="M8 18 C14 10 22 18 32 9" fill="none" stroke="#7A6440"/>'
+  sichtlinie: '<path d="M6 20 L22 10" stroke="#1E9E3A" stroke-width="2.4"/><path d="M22 10 L36 2" stroke="#C62828" stroke-width="2.4" stroke-dasharray="3 2"/><path d="M14 24 C18 14 26 14 30 24 Z" fill="#E9DCC0" stroke="#7A6440"/><circle cx="6" cy="20" r="2.5" fill="#FFC400" stroke="#000"/>',
+  messen: '<path d="M4 20 L36 8" stroke="#1A221C" stroke-width="1.8"/><path d="M8 18.5 l-1-3 M14 16.3 l-1-3 M20 14 l-1-3 M26 11.7 l-1-3 M32 9.4 l-1-3" stroke="#1A221C" stroke-width="1.4"/><circle cx="4" cy="20" r="2.5" fill="#FFC400" stroke="#000"/><circle cx="36" cy="8" r="2.5" fill="#FFC400" stroke="#000"/>',
+  raster: '<path d="M4 4 H36 V24 H4 Z M14.7 4 V24 M25.3 4 V24 M4 10.7 H36 M4 17.3 H36" fill="#F4F0E6" stroke="#58635B" stroke-width="1.2"/><path d="M33 2 L36 8 L30 8 Z" fill="#1A221C"/>',
+  hoehenlinien: '<path d="M4 22 C8 12 16 6 22 6 S34 12 36 22" fill="none" stroke="#6B3E1E" stroke-width="1.5"/><path d="M10 22 C12 15 17 11 21 11 S30 15 31 22" fill="none" stroke="#6B3E1E" stroke-width="1"/><path d="M16 22 C17 18 19 16 21 16 S25 18 26 22" fill="none" stroke="#6B3E1E" stroke-width="1"/>',
+  karte: '<path d="M3 6 L13 3 L27 7 L37 4 V22 L27 25 L13 21 L3 24 Z" fill="#F4F0E6" stroke="#58635B"/><path d="M8 18 C14 10 22 18 32 9" fill="none" stroke="#7A6440"/>',
+  ueb: '<path d="M4 24 C12 24 14 14 20 14 S28 24 36 24" fill="none" stroke="#B9A57E"/><path d="M4 24 C12 24 14 4 20 4 S28 24 36 24" fill="#E9DCC0" stroke="#7A6440"/><path d="M20 22 V8 M17 11 L20 8 L23 11" stroke="#1A221C" stroke-width="1.4"/>',
+  sperre_k: '<rect x="11" y="11" width="18" height="13" rx="2" fill="#F4F0E6" stroke="#1A221C"/><path d="M15 11 V8 a5 5 0 0 1 10 0 V11" fill="none" stroke="#1A221C" stroke-width="1.8"/>',
+  echt: '<path d="M3 6 L13 3 L27 7 L37 4 V22 L27 25 L13 21 L3 24 Z" fill="#F4F0E6" stroke="#58635B"/><path d="M6 20 C10 14 14 12 18 14 S26 8 34 10" fill="none" stroke="#6B3E1E"/><path d="M9 21 C13 17 16 16 19 17 S26 13 32 14" fill="none" stroke="#6B3E1E" stroke-width="1"/>'
 };
 function sbxIc(name) { return '<svg class="sk-ic" viewBox="0 0 40 27" aria-hidden="true" fill="none" stroke-width="1.6" stroke-linejoin="round">' + (SBX_BILD[name] || '') + '</svg>'; }
+function sbxWzName(w) { var n = ''; SBX_DOCK.forEach(function (g) { g[1].forEach(function (x) { if (x[0] === w) n = x[1]; }); }); return n; }
 function sbxUntenZeigen() {
-  var u = $('sbx-unten-karte');
-  if (sbxWerkzeug) {
-    var name = '', w = sbxWerkzeug;
-    SBX_DOCK.forEach(function (g) { g[1].forEach(function (x) { if (x[0] === w) name = x[1]; }); });
-    var h = '<div class="sk-v-kopf"><div><b>' + esc(name) + '</b><small>' + esc(SBX_HILFE[w] || '') + '</small></div><button type="button" class="sk-v-x" data-sbx-fertig aria-label="Werkzeug schließen">✕</button></div>';
+  var u = $('sbx-unten-karte'), w = sbxWerkzeug, h;
+  if (sbxPhasenOffen) { u.innerHTML = sbxPhasenKarte(); u.hidden = false; $('sbx-dock').hidden = true; $('sbx-fach').hidden = true; return; }
+  if (w) {
+    h = '<div class="sk-v-kopf">' + sbxIc(w) + '<div><b>' + esc(sbxWzName(w)) + '</b><small>' + esc(SBX_HILFE[w] || '') + '</small></div><button type="button" class="sk-v-x" data-sbx-fertig aria-label="Werkzeug schließen">✕</button></div>';
     if (SBX_FORMEN[w] || w in SBX_MALEN) {
       h += '<div class="seg sbx-seg">' + ['klein', 'mittel', 'gross'].map(function (k) {
         return '<label><input type="radio" name="sbx-pinsel" value="' + k + '"' + (k === sbxPinsel ? ' checked' : '') + '><span>' + { klein: 'Klein', mittel: 'Mittel', gross: 'Groß' }[k] + '</span></label>';
       }).join('') + '</div>';
     }
     if (w === 'zeichen') h += sbxZeichenFach();
-    if (w === 'beob' && sbxAkt.beob) h += '<div class="sk-v-knoepfe"><button type="button" class="sk-v-knopf" data-sbx-beob-weg>Sichtbereich ausblenden</button></div>';
+    if (w === 'text' && sbxTextNeu) h += '<input type="text" class="sk-v-name" id="sbx-text-feld" maxlength="30" autocomplete="off" enterkeyhint="done" placeholder="z. B. Kahler Berg"><div class="sk-v-knoepfe"><button type="button" class="sk-v-knopf" data-sbx-text-abbr>Abbrechen</button><button type="button" class="sk-v-knopf primaer" data-sbx-text-ok>Setzen</button></div>';
+    if (w === 'bewegen' && sbxAuswahl) {
+      var a = sbxAuswahl, nm = a.art === 'zeichen' ? a.o.name || '' : a.art === 'text' ? a.o.text : '';
+      if (a.art === 'zeichen' || a.art === 'text') h += '<input type="text" class="sk-v-name" id="sbx-name-feld" maxlength="30" autocomplete="off" enterkeyhint="done" placeholder="' + (a.art === 'zeichen' ? 'Name, z. B. 1./371' : 'Text') + '" value="' + esc(nm) + '">';
+      else h += '<p class="sk-v-fach-hinweis">' + esc(a.art === 'linie' ? SBX_LINIE[a.o.art].name + ' gewählt. Ziehen verschiebt die ganze Linie.' : 'Beobachter gewählt. Ziehen verschiebt ihn.') + '</p>';
+      h += '<div class="sk-v-knoepfe"><button type="button" class="sk-v-knopf gefahr" data-sbx-auswahl-weg>Löschen</button>' + (a.art === 'zeichen' || a.art === 'text' ? '<button type="button" class="sk-v-knopf primaer" data-sbx-name-ok>Name übernehmen</button>' : '') + '</div>';
+    }
+    if (w === 'beob' && sbxAkt.beob.length) h += '<div class="sk-v-knoepfe"><button type="button" class="sk-v-knopf" data-sbx-beob-weg>Alle Beobachter entfernen</button></div>';
+    if ((w === 'messen' || w === 'sichtlinie') && sbxPunkte.length) h += '<div class="sk-v-knoepfe"><button type="button" class="sk-v-knopf" data-sbx-punkte-weg>Neu beginnen</button></div>';
     u.innerHTML = h; u.hidden = false; $('sbx-dock').hidden = true; $('sbx-fach').hidden = true;
     return;
   }
   u.hidden = true; $('sbx-dock').hidden = false;
   $('sbx-dock').innerHTML = SBX_DOCK.map(function (g, i) {
-    return '<button type="button" class="sk-v-wahl" data-sbx-fach="' + i + '" aria-pressed="' + (sbxFach === i) + '">' + sbxIc(g[1][0][0]) + '<span>' + esc(g[0]) + '</span></button>';
+    var bild = g[1][0][0].replace('*', '');
+    return '<button type="button" class="sk-v-wahl" data-sbx-fach="' + i + '" aria-pressed="' + (sbxFach === i) + '">' + sbxIc(bild) + '<span>' + esc(g[0]) + '</span></button>';
   }).join('');
   var f = $('sbx-fach');
   if (sbxFach === null) { f.hidden = true; return; }
   f.hidden = false;
-  f.innerHTML = SBX_DOCK[sbxFach][1].map(function (x) {
-    return '<button type="button" class="sk-v-wahl" data-sbx-wz="' + x[0] + '">' + sbxIc(x[0]) + '<span>' + esc(x[1]) + '</span></button>';
+  f.innerHTML = SBX_DOCK[sbxFach][1].filter(function (x) { return x[0] !== '*karte' || sbxAkt.art === 'echt'; }).map(function (x) {
+    var schalter = x[0].charAt(0) === '*', k = x[0].replace('*', ''), name = x[1];
+    if (k === 'ueb') name += ' ' + sbxAkt.ueb + '×';
+    return '<button type="button" class="sk-v-wahl' + (schalter ? ' sbx-schalter' : '') + '" ' + (schalter ? 'data-sbx-schalter="' + k + '" aria-pressed="' + sbxSchalterAn(k) + '"' : 'data-sbx-wz="' + k + '"') + '>' + sbxIc(schalter && k === 'sperre' ? 'sperre_k' : k) + '<span>' + esc(name) + '</span></button>';
   }).join('');
 }
 function sbxZeichenFach() {
@@ -588,19 +934,68 @@ function sbxZeichenFach() {
   }).join('') + (meine.length ? '' : '<p class="sk-v-fach-hinweis">Unter „Taktische Zeichen“ gespeicherte „Meine Zeichen“ erscheinen hier ebenfalls.</p>') + '</div>';
   return h;
 }
+var sbxPhasenOffen = false;
+function sbxPhasenKarte() {
+  var h = '<div class="sk-v-kopf"><div><b>Phasen</b><small>Jede Phase hat ihre eigenen Zeichen, Pfeile, Linien und Räume. Gelände und Beschriftungen gelten für alle.</small></div><button type="button" class="sk-v-x" data-sbx-ph-zu aria-label="Phasen schließen">✕</button></div>';
+  h += '<div class="sbx-ph-liste">' + sbxAkt.phasen.map(function (p, i) {
+    return '<button type="button" class="sk-v-wahl" data-sbx-ph-geh="' + i + '" aria-pressed="' + (i === sbxAkt.phase) + '"><span>' + (i + 1) + '. ' + esc(p.name) + '</span><small>' + p.zeichen.length + ' Zeichen · ' + p.linien.length + ' Linien</small></button>';
+  }).join('') + '</div>';
+  h += '<input type="text" class="sk-v-name" id="sbx-ph-name" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="Name der Phase" value="' + esc(sbxPh().name) + '">';
+  h += '<div class="sk-v-knoepfe"><button type="button" class="sk-v-knopf gefahr" data-sbx-ph-weg' + (sbxAkt.phasen.length > 1 ? '' : ' disabled') + '>Phase löschen</button><button type="button" class="sk-v-knopf" data-sbx-ph-name-ok>Umbenennen</button><button type="button" class="sk-v-knopf primaer" data-sbx-ph-neu>+ Neue Phase</button></div>';
+  return h;
+}
+
+/* ===== Vorlagen ===== */
+function sbxBuckel(h, cx, cz, hoch, br) {
+  for (var j = 0; j < SBX_P; j++) for (var i = 0; i < SBX_P; i++) { var d = ((i - cx) * (i - cx) + (j - cz) * (j - cz)) / (br * br); h[sbxIdx(i, j)] += hoch * Math.exp(-d); }
+}
+function sbxFuellen(f, wert, test) { for (var j = 0; j < SBX_P; j++) for (var i = 0; i < SBX_P; i++) if (test(i, j)) f[sbxIdx(i, j)] = wert; }
+function sbxG(i) { return i * SBX_W / SBX_N; }   // Gitter → Szene
+function sbxVorlage(s, v, h, f) {
+  var i, j;
+  for (j = 0; j < SBX_P; j++) for (i = 0; i < SBX_P; i++) h[sbxIdx(i, j)] = 10 + Math.sin(i * 0.11) * 0.3 + Math.cos(j * 0.09 + 1) * 0.3;
+  if (v === 'huegel') {
+    sbxBuckel(h, 28, 26, 48, 13); sbxBuckel(h, 66, 20, 34, 11); sbxBuckel(h, 74, 66, 52, 15); sbxBuckel(h, 30, 74, 26, 12); sbxBuckel(h, 50, 46, 12, 9);
+    sbxFuellen(f, 1, function (a, b) { return h[sbxIdx(a, b)] > 36 && sbxZufall(a >> 2, b >> 2, 5) > 0.15; });
+    sbxFuellen(f, 3, function (a, b) { var d = Math.hypot(a - 50, b - 82); return d < 7 && sbxZufall(a, b, 2) > 0.2; });
+    s.linien.push({ id: sbxId('l'), art: 'strasse', pts: [[0, sbxG(80)], [sbxG(30), sbxG(86)], [sbxG(50), sbxG(82)], [sbxG(70), sbxG(90)], [SBX_W, sbxG(92)]] });
+    s.linien.push({ id: sbxId('l'), art: 'weg', pts: [[sbxG(50), sbxG(80)], [sbxG(48), sbxG(60)], [sbxG(52), sbxG(44)], [sbxG(46), sbxG(20)], [sbxG(44), 0]] });
+    s.texte.push({ id: sbxId('t'), x: sbxG(28), z: sbxG(26), text: 'Kahler Berg' }, { id: sbxId('t'), x: sbxG(74), z: sbxG(66), text: 'Ostwald' });
+  } else if (v === 'tal') {
+    var mitte = function (b) { return 48 + 12 * Math.sin(b / 16); };
+    for (j = 0; j < SBX_P; j++) for (i = 0; i < SBX_P; i++) { var d = (i - mitte(j)) / 24; h[sbxIdx(i, j)] = 10 + 55 * (1 - Math.exp(-d * d)) + 6 * Math.sin(j / 9) * Math.min(1, Math.abs(d)); }
+    sbxFuellen(f, 1, function (a, b) { var d = Math.abs(a - mitte(b)); return d > 16 && sbxZufall(a >> 3, b >> 3, 1) > 0.3; });
+    sbxFuellen(f, 3, function (a, b) { return Math.hypot(a - (mitte(b) + 7), b - 60) < 6 && sbxZufall(a, b, 4) > 0.25; });
+    var fl = [], st = [];
+    for (j = 0; j <= SBX_N; j += 4) { fl.push([sbxG(mitte(j)), sbxG(j)]); st.push([sbxG(mitte(j) + 7), sbxG(j)]); }
+    s.linien.push({ id: sbxId('l'), art: 'fluss', pts: fl }, { id: sbxId('l'), art: 'strasse', pts: st });
+    for (j = 0; j < SBX_P; j++) for (i = 0; i < SBX_P; i++) if (Math.abs(i - mitte(j)) < 1.5) h[sbxIdx(i, j)] -= 1.5;
+    s.texte.push({ id: sbxId('t'), x: sbxG(mitte(60) + 9), z: sbxG(66), text: 'Talheim' }, { id: sbxId('t'), x: sbxG(mitte(20) - 30), z: sbxG(20), text: 'Westhang' });
+  } else if (v === 'ort') {
+    for (j = 0; j < SBX_P; j++) for (i = 0; i < SBX_P; i++) h[sbxIdx(i, j)] += (SBX_N - j) * 0.18;
+    sbxBuckel(h, 78, 30, 22, 14);
+    sbxFuellen(f, 3, function (a, b) { return a > 34 && a < 62 && b > 46 && b < 72 && !(Math.abs(a - 48) < 1.5 || Math.abs(b - 58) < 1.5) && sbxZufall(a, b, 3) > 0.15; });
+    sbxFuellen(f, 1, function (a, b) { return b < 18 + 4 * Math.sin(a / 7) || (a > 70 && b < 40 && sbxZufall(a >> 2, b >> 2, 6) > 0.2); });
+    sbxFuellen(f, 2, function (a, b) { return Math.hypot((a - 20) / 1.6, b - 78) < 5; });
+    s.linien.push({ id: sbxId('l'), art: 'strasse', pts: [[sbxG(48), SBX_W], [sbxG(48), sbxG(58)], [sbxG(50), sbxG(30)], [sbxG(46), 0]] });
+    s.linien.push({ id: sbxId('l'), art: 'strasse', pts: [[0, sbxG(60)], [sbxG(48), sbxG(58)], [SBX_W, sbxG(54)]] });
+    s.linien.push({ id: sbxId('l'), art: 'weg', pts: [[sbxG(62), sbxG(66)], [sbxG(80), sbxG(70)], [sbxG(92), sbxG(84)]] });
+    s.texte.push({ id: sbxId('t'), x: sbxG(48), z: sbxG(76), text: 'Neudorf' }, { id: sbxId('t'), x: sbxG(78), z: sbxG(30), text: 'Windkuppe' });
+  }
+}
 
 /* ===== Ablage, Öffnen, Schließen ===== */
-function sbxNeu(art) {
-  var h = new Float32Array(SBX_P * SBX_P);
-  // leicht unebener Sand
-  for (var j = 0; j < SBX_P; j++) for (var i = 0; i < SBX_P; i++) h[sbxIdx(i, j)] = 10 + Math.sin(i * 0.11) * 0.3 + Math.cos(j * 0.09 + 1) * 0.3;
-  var nr = SBX.liste.length + 1;
-  var s = { id: 'sbx' + Date.now().toString(36), name: 'Sandkasten ' + nr, art: art, datum: new Date().toISOString(), linien: [], zeichen: [], beob: null, f: '' };
-  s.h = sbxB64(sbxHoehenAlsDm(h));
+function sbxNeu(art, vorlage, daten) {
+  var h = new Float32Array(SBX_P * SBX_P), f = new Uint8Array(SBX_P * SBX_P);
+  var s = { id: sbxId('sbx'), name: '', art: art, datum: new Date().toISOString(), km: 1, basis: 0, ueb: 2, linien: [], texte: [], beob: [], phasen: [{ name: 'Phase 1', zeichen: [], linien: [] }], phase: 0, raster: true, hoehenlinien: false };
+  if (daten) { h = daten.h; s.km = daten.km; s.basis = daten.basis; s.geo = daten.geo; s.karte = true; s.hoehenlinien = true; s.name = daten.name; }
+  else sbxVorlage(s, vorlage || 'eben', h, f);
+  s.name = s.name || (vorlage && vorlage !== 'eben' ? SBX_VORLAGEN[vorlage][0] : 'Sandkasten ' + (SBX.liste.length + 1));
+  s.h = sbxB64(sbxHoehenAlsDm(h)); s.f = sbxB64(f);
+  sbxNormalisieren(s);
   SBX.liste.unshift(s); sbxSpeichern();
   return s;
 }
-function sbxHoehenAlsDm(h) { var a = new Int16Array(h.length); for (var i = 0; i < h.length; i++) a[i] = Math.round(h[i] * 10); return a; }
 function sbxSichern() {
   if (!sbxAkt) return;
   sbxAkt.h = sbxB64(sbxHoehenAlsDm(sbxH)); sbxAkt.f = sbxB64(sbxF); sbxAkt.datum = new Date().toISOString();
@@ -608,19 +1003,22 @@ function sbxSichern() {
 }
 function sbxOeffnen(id) {
   var s = SBX.liste.filter(function (x) { return x.id === id; })[0]; if (!s) return;
-  $('sbx-laden').hidden = false;
+  $('sbx-laden').hidden = false; $('sbx-meldung-ablage').textContent = '';
   Promise.all([ladeThree(), ladeMilsymbol().catch(function () {})]).then(function () {
     $('sbx-laden').hidden = true;
-    sbxAkt = s; s.linien = s.linien || []; s.zeichen = s.zeichen || [];
+    sbxAkt = sbxNormalisieren(s);
     var dm = sbxAusB64(s.h, Int16Array, SBX_P * SBX_P); sbxH = new Float32Array(dm.length); for (var i = 0; i < dm.length; i++) sbxH[i] = dm[i] / 10;
     sbxF = sbxAusB64(s.f, Uint8Array, SBX_P * SBX_P);
     sbxVerlauf = []; $('sbx-zurueck').disabled = true;
-    sbxWerkzeug = null; sbxFach = null;
+    sbxWerkzeug = null; sbxFach = null; sbxAuswahl = null; sbxPunkte = []; sbxPhasenOffen = false; sbxTextNeu = null;
     $('sbx-voll').hidden = false; document.documentElement.classList.add('sk-voll');
-    $('sbx-titel').textContent = s.name + ' · 1 × 1 km';
+    $('sbx-titel').textContent = s.name + ' · ' + s.km + ' × ' + s.km + ' km';
+    $('sbx-quelle').hidden = s.art !== 'echt';
     if (!sbxT) sbxSzeneBauen(); else sbxGroesse();
+    sbxT.gelaende.material.map = null; sbxT.gelaende.material.needsUpdate = true;
     sbxAnsichtZuruecksetzen(false);
-    sbxAllesAktualisieren(); sbxUntenZeigen();
+    sbxAllesAktualisieren(); sbxLeeren(sbxT.hilfe); sbxPhaseZeigen(); sbxUntenZeigen();
+    if (s.art === 'echt') sbxKarteAnwenden();
     if (location.hash !== '#sandkasten') history.replaceState(null, '', '#sandkasten');
     sbxMeldung('Ein Finger dreht, zwei Finger zoomen und verschieben.');
   }, function () {
@@ -647,43 +1045,203 @@ function sbxSchliessen() {
 }
 function sbxDatum(iso) { try { return new Date(iso).toLocaleDateString('de-DE'); } catch (e) { return ''; } }
 function sbxAblageZeigen() {
-  $('sbx-ablage').hidden = false; $('sbx-arten').hidden = true;
+  $('sbx-ablage').hidden = false; $('sbx-arten').hidden = true; $('sbx-echt').hidden = true;
   $('sbx-anz').textContent = SBX.liste.length ? '(' + SBX.liste.length + ')' : '';
   $('sbx-leer').hidden = SBX.liste.length > 0;
   $('sbx-liste').innerHTML = SBX.liste.map(function (s) {
-    var n = (s.zeichen || []).length;
+    var n = s.phasen.reduce(function (a, p) { return a + p.zeichen.length; }, 0);
     return '<div class="sk-eintrag"><button type="button" class="sk-oeffnen" data-sbx-auf="' + s.id + '" aria-label="Sandkasten öffnen: ' + esc(s.name) + '">' +
       (s.bild ? '<img class="sk-mini sbx-mini" src="' + s.bild + '" alt="">' : '<span class="sk-mini sbx-mini sbx-mini-leer" aria-hidden="true"></span>') +
-      '<span class="sk-eintrag-text"><b>' + esc(s.name) + '</b><small>' + esc(SBX_ARTEN[s.art] ? SBX_ARTEN[s.art].name : '') + ' · 1 × 1 km</small><small>' +
-      esc(sbxDatum(s.datum)) + ' · ' + n + (n === 1 ? ' Zeichen' : ' Zeichen') + '</small></span></button>' +
-      '<div class="sk-eintrag-knoepfe"><button type="button" class="knopf sekundaer" data-sbx-name="' + s.id + '">Umbenennen</button><button type="button" class="knopf sekundaer" data-sbx-weg="' + s.id + '">Löschen</button></div></div>';
+      '<span class="sk-eintrag-text"><b>' + esc(s.name) + '</b><small>' + esc(SBX_ARTEN[s.art].name) + ' · ' + s.km + ' × ' + s.km + ' km</small><small>' +
+      esc(sbxDatum(s.datum)) + ' · ' + s.phasen.length + (s.phasen.length === 1 ? ' Phase' : ' Phasen') + ' · ' + n + ' Zeichen</small></span></button>' +
+      '<div class="sk-eintrag-knoepfe"><button type="button" class="knopf sekundaer" data-sbx-name="' + s.id + '">Umbenennen</button><button type="button" class="knopf sekundaer" data-sbx-teilen="' + s.id + '">Teilen</button><button type="button" class="knopf sekundaer" data-sbx-weg="' + s.id + '">Löschen</button></div></div>';
   }).join('');
 }
-function sbxArtenZeigen() {
-  $('sbx-ablage').hidden = true; $('sbx-arten').hidden = false;
+var sbxArtSchritt = null;
+function sbxArtenZeigen(art) {
+  sbxArtSchritt = art || null;
+  $('sbx-ablage').hidden = true; $('sbx-arten').hidden = false; $('sbx-echt').hidden = true;
+  if (art === 'frei') {
+    $('sbx-arten-titel').textContent = 'Womit möchtest du anfangen?';
+    $('sbx-arten-liste').innerHTML = Object.keys(SBX_VORLAGEN).map(function (k) {
+      return '<button type="button" class="sk-art" data-sbx-vorlage="' + k + '">' + sbxIc({ eben: 'ebnen', huegel: 'huegel', tal: 'fluss', ort: 'ort' }[k]) + '<span><b>' + esc(SBX_VORLAGEN[k][0]) + '</b><small>' + esc(SBX_VORLAGEN[k][1]) + '</small></span></button>';
+    }).join('');
+    return;
+  }
+  $('sbx-arten-titel').textContent = 'Wie soll das Gelände entstehen?';
   $('sbx-arten-liste').innerHTML = Object.keys(SBX_ARTEN).map(function (k) {
     var a = SBX_ARTEN[k];
-    return '<button type="button" class="sk-art" data-sbx-art="' + k + '"' + (a.bald ? ' disabled' : '') + '>' + sbxIc(k === 'frei' ? 'huegel' : 'karte') + '<span><b>' + esc(a.name) + (a.bald ? ' <em>folgt</em>' : '') + '</b><small>' + esc(a.text) + '</small></span></button>';
+    return '<button type="button" class="sk-art" data-sbx-art="' + k + '">' + sbxIc(k === 'frei' ? 'huegel' : 'echt') + '<span><b>' + esc(a.name) + '</b><small>' + esc(a.text) + '</small></span></button>';
   }).join('');
 }
-function zeigeSandkasten() { if ($('sbx-voll').hidden) sbxAblageZeigen(); }
+function zeigeSandkasten() { if ($('sbx-voll').hidden && $('sbx-echt').hidden) sbxAblageZeigen(); }
 
-$('sbx-neu').addEventListener('click', sbxArtenZeigen);
-$('sbx-arten-zurueck').addEventListener('click', sbxAblageZeigen);
+/* ===== Teilen als Datei, Datei öffnen ===== */
+function sbxDateiname(s) {
+  return (s.name || 'sandkasten').toLowerCase().replace(/[äöüß]/g, function (c) { return { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' }[c]; }).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'sandkasten';
+}
+function sbxTeilen(s) {
+  var daten = JSON.parse(JSON.stringify(s)); delete daten.bild;
+  var text = JSON.stringify({ meinkamerad: 'sandkasten', version: 1, sandkasten: daten });
+  var name = sbxDateiname(s) + '.sandkasten.json', blob = new Blob([text], { type: 'application/json' });
+  var datei = null;
+  try { datei = new File([blob], name, { type: 'application/json' }); } catch (e) { /* ältere Browser */ }
+  if (datei && navigator.canShare && navigator.canShare({ files: [datei] })) {
+    navigator.share({ files: [datei], title: s.name }).catch(function () { /* abgebrochen */ });
+  } else msLaden(blob, name);
+}
+function sbxEinlesen(datei) {
+  var r = new FileReader();
+  r.onload = function () {
+    var m = $('sbx-meldung-ablage');
+    try {
+      var d = JSON.parse(r.result), s = d && d.meinkamerad === 'sandkasten' ? d.sandkasten : null;
+      if (!s || typeof s.h !== 'string') throw new Error('kein Sandkasten');
+      s.id = sbxId('sbx'); s.datum = new Date().toISOString(); delete s.bild;
+      sbxNormalisieren(s);
+      SBX.liste.unshift(s);
+      if (!sbxSpeichern()) { SBX.liste.shift(); m.textContent = 'Speicher voll: Die Datei konnte nicht übernommen werden.'; return; }
+      sbxAblageZeigen(); m.textContent = '„' + s.name + '“ übernommen.';
+    } catch (e) { m.textContent = 'Diese Datei ist kein Sandkasten von MeinKamerad.'; }
+  };
+  r.readAsText(datei);
+}
+
+/* ===== Echtes Gelände ===== */
+var SBX_HOEHEN_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+var SBX_KARTE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+var sbxEchtKarte = null, sbxEchtRahmen = null, sbxEchtKm = 1;
+function sbxKachelXY(lat, lon, z) {
+  var n = Math.pow(2, z), x = (lon + 180) / 360 * n, r = lat * Math.PI / 180;
+  return { x: x, y: (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n };
+}
+function sbxBox(lat, lon, km) {
+  var dLat = km * 500 / 111320, dLon = km * 500 / (111320 * Math.cos(lat * Math.PI / 180));
+  return { n: lat + dLat, s: lat - dLat, w: lon - dLon, o: lon + dLon };
+}
+function sbxBildLaden(url) {
+  return new Promise(function (ok, fehler) {
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function () { ok(im); }; im.onerror = function () { fehler(new Error(url)); };
+    im.src = url;
+  });
+}
+// Kacheln für den Ausschnitt in ein Bild zusammensetzen: liefert Leinwand und Umrechnung lat/lon → Pixel
+function sbxKachelnLaden(vorlage, box, z) {
+  var a = sbxKachelXY(box.n, box.w, z), b = sbxKachelXY(box.s, box.o, z);
+  var x0 = Math.floor(a.x), x1 = Math.floor(b.x), y0 = Math.floor(a.y), y1 = Math.floor(b.y), jobs = [];
+  var c = document.createElement('canvas'); c.width = (x1 - x0 + 1) * 256; c.height = (y1 - y0 + 1) * 256;
+  var k = c.getContext('2d');
+  for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) (function (x, y) {
+    jobs.push(sbxBildLaden(vorlage.replace('{z}', z).replace('{x}', x).replace('{y}', y)).then(function (im) { k.drawImage(im, (x - x0) * 256, (y - y0) * 256); }));
+  })(x, y);
+  return Promise.all(jobs).then(function () {
+    return { canvas: c, px: function (lat, lon) { var p = sbxKachelXY(lat, lon, z); return { x: (p.x - x0) * 256, y: (p.y - y0) * 256 }; } };
+  });
+}
+function sbxHoehenZoom(km) { return km === 1 ? 14 : km === 2 ? 13 : 12; }
+function sbxEchtLaden(lat, lon, km) {
+  var box = sbxBox(lat, lon, km), z = sbxHoehenZoom(km);
+  return sbxKachelnLaden(SBX_HOEHEN_URL, box, z).then(function (t) {
+    var w = t.canvas.width, d = t.canvas.getContext('2d').getImageData(0, 0, w, t.canvas.height).data;
+    var hoehe = function (px, py) {
+      px = Math.max(0, Math.min(w - 1, px)); py = Math.max(0, Math.min(t.canvas.height - 1, py));
+      var o = (Math.round(py) * w + Math.round(px)) * 4; return d[o] * 256 + d[o + 1] + d[o + 2] / 256 - 32768;
+    };
+    var h = new Float32Array(SBX_P * SBX_P), lo = Infinity;
+    for (var j = 0; j < SBX_P; j++) for (var i = 0; i < SBX_P; i++) {
+      var la = box.n + (box.s - box.n) * j / SBX_N, lo2 = box.w + (box.o - box.w) * i / SBX_N, p = t.px(la, lo2);
+      var fx = p.x - Math.floor(p.x), fy = p.y - Math.floor(p.y), x = Math.floor(p.x), y = Math.floor(p.y);
+      var v = (hoehe(x, y) * (1 - fx) + hoehe(x + 1, y) * fx) * (1 - fy) + (hoehe(x, y + 1) * (1 - fx) + hoehe(x + 1, y + 1) * fx) * fy;
+      if (!isFinite(v) || v < -500) v = 0;
+      h[sbxIdx(i, j)] = v; lo = Math.min(lo, v);
+    }
+    return { h: h, basis: Math.floor(lo) - 5 * km };
+  });
+}
+function sbxKarteAnwenden() {
+  var mat = sbxT.gelaende.material, s = sbxAkt;
+  if (!s.karte || !s.geo) { if (mat.map) { mat.map = null; mat.needsUpdate = true; } sbxGelaendeAktualisieren(); return; }
+  var box = sbxBox(s.geo.lat, s.geo.lon, s.km), z = sbxHoehenZoom(s.km) + 2;
+  sbxMeldung('Kartenbild wird geladen …');
+  sbxKachelnLaden(SBX_KARTE_URL, box, z).then(function (t) {
+    if (sbxAkt !== s || !s.karte) return;
+    var a = t.px(box.n, box.w), b = t.px(box.s, box.o), c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+    c.getContext('2d').drawImage(t.canvas, a.x, a.y, b.x - a.x, b.y - a.y, 0, 0, 1024, 1024);
+    var tex = new sbxT.T.CanvasTexture(c); tex.anisotropy = 8;
+    if ('colorSpace' in tex) tex.colorSpace = sbxT.T.SRGBColorSpace; else tex.encoding = sbxT.T.sRGBEncoding;
+    if (mat.map) mat.map.dispose();
+    mat.map = tex; mat.needsUpdate = true; sbxGelaendeAktualisieren();
+    sbxMeldung('Kartenbild: © OpenStreetMap-Mitwirkende');
+  }, function () { sbxMeldung('Kartenbild konnte nicht geladen werden. Bitte die Verbindung prüfen.'); });
+}
+function sbxEchtZeigen() {
+  $('sbx-ablage').hidden = true; $('sbx-arten').hidden = true; $('sbx-echt').hidden = false; $('sbx-echt-meldung').textContent = '';
+  ladeLeaflet().then(function () {
+    if (!sbxEchtKarte) {
+      sbxEchtKarte = L.map('sbx-echt-karte', { zoomControl: true, attributionControl: true });
+      sbxEchtKarte.attributionControl.setPrefix('');
+      L.tileLayer(LAGE_KARTEN.topo.url, { maxZoom: LAGE_KARTEN.topo.max, subdomains: 'abc', attribution: LAGE_KARTEN.topo.quelle }).addTo(sbxEchtKarte);
+      sbxEchtKarte.setView([50.3, 7.6], 12);
+      sbxEchtKarte.on('move', sbxEchtRahmenSetzen);
+    } else sbxEchtKarte.invalidateSize();
+    sbxEchtRahmenSetzen();
+  }, function () { $('sbx-echt-meldung').textContent = 'Die Karte konnte nicht geladen werden. Bitte die Verbindung prüfen.'; });
+}
+function sbxEchtRahmenSetzen() {
+  if (!sbxEchtKarte) return;
+  var c = sbxEchtKarte.getCenter(), b = sbxBox(c.lat, c.lng, sbxEchtKm), gr = [[b.s, b.w], [b.n, b.o]];
+  if (!sbxEchtRahmen) sbxEchtRahmen = L.rectangle(gr, { color: '#B3261E', weight: 3, fill: true, fillOpacity: 0.08, interactive: false }).addTo(sbxEchtKarte);
+  else sbxEchtRahmen.setBounds(gr);
+}
+
+/* ===== Ereignisse ===== */
+$('sbx-neu').addEventListener('click', function () { sbxArtenZeigen(); });
+$('sbx-arten-zurueck').addEventListener('click', function () { if (sbxArtSchritt) sbxArtenZeigen(); else sbxAblageZeigen(); });
 $('sbx-arten-liste').addEventListener('click', function (ev) {
-  var b = ev.target.closest('button[data-sbx-art]'); if (!b || b.disabled) return;
-  var s = sbxNeu(b.getAttribute('data-sbx-art')); sbxAblageZeigen(); sbxOeffnen(s.id);
+  var b = ev.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-sbx-art')) { var a = b.getAttribute('data-sbx-art'); if (a === 'frei') sbxArtenZeigen('frei'); else sbxEchtZeigen(); return; }
+  if (b.hasAttribute('data-sbx-vorlage')) { var s = sbxNeu('frei', b.getAttribute('data-sbx-vorlage')); sbxAblageZeigen(); sbxOeffnen(s.id); }
 });
+$('sbx-datei').addEventListener('click', function () { $('sbx-datei-wahl').click(); });
+$('sbx-datei-wahl').addEventListener('change', function () { var d = this.files && this.files[0]; if (d) sbxEinlesen(d); this.value = ''; });
 $('sbx-liste').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b) return;
   if (b.hasAttribute('data-sbx-auf')) { sbxOeffnen(b.getAttribute('data-sbx-auf')); return; }
-  var id = b.getAttribute('data-sbx-name') || b.getAttribute('data-sbx-weg'), s = SBX.liste.filter(function (x) { return x.id === id; })[0];
+  var id = b.getAttribute('data-sbx-name') || b.getAttribute('data-sbx-weg') || b.getAttribute('data-sbx-teilen'), s = SBX.liste.filter(function (x) { return x.id === id; })[0];
   if (!s) return;
+  if (b.hasAttribute('data-sbx-teilen')) { sbxTeilen(s); return; }
   if (b.hasAttribute('data-sbx-name')) {
     inlineAbfrage(b.parentNode, { text: 'Neuer Name', wert: s.name, ok: 'Speichern', fertig: function (t) { t = (t || '').trim(); if (t) { s.name = t.slice(0, 40); sbxSpeichern(); } sbxAblageZeigen(); } });
   } else {
     inlineAbfrage(b.parentNode, { text: '„' + s.name + '“ wirklich löschen?', ok: 'Löschen', gefahr: true, fertig: function () { SBX.liste = SBX.liste.filter(function (x) { return x.id !== id; }); sbxSpeichern(); sbxAblageZeigen(); } });
   }
+});
+$('sbx-echt-km').addEventListener('change', function (ev) { sbxEchtKm = +ev.target.value; sbxEchtRahmenSetzen(); });
+$('sbx-echt-zurueck').addEventListener('click', function () { sbxArtenZeigen(); });
+$('sbx-echt-hier').addEventListener('click', function () {
+  if (!navigator.geolocation) { $('sbx-echt-meldung').textContent = 'Der Standort ist in diesem Browser nicht verfügbar.'; return; }
+  navigator.geolocation.getCurrentPosition(function (p) { sbxEchtKarte.setView([p.coords.latitude, p.coords.longitude], 14); },
+    function () { $('sbx-echt-meldung').textContent = 'Der Standort konnte nicht ermittelt werden.'; }, { timeout: 10000 });
+});
+$('sbx-echt-suche').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  var q = $('sbx-echt-ort').value.trim(), m = $('sbx-echt-meldung'); if (!q || !sbxEchtKarte) return;
+  m.textContent = 'Suche …';
+  fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=de&q=' + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d || !d.length) { m.textContent = 'Kein Ort gefunden.'; return; }
+    m.textContent = d[0].display_name.split(',').slice(0, 3).join(','); sbxEchtKarte.setView([+d[0].lat, +d[0].lon], 14);
+  }, function () { m.textContent = 'Die Suche ist gerade nicht erreichbar.'; });
+});
+$('sbx-echt-laden').addEventListener('click', function () {
+  var c = sbxEchtKarte && sbxEchtKarte.getCenter(), m = $('sbx-echt-meldung'), knopf = this; if (!c) return;
+  knopf.disabled = true; m.textContent = 'Höhendaten werden geladen …';
+  sbxEchtLaden(c.lat, c.lng, sbxEchtKm).then(function (e) {
+    knopf.disabled = false;
+    var ort = $('sbx-echt-ort').value.trim();
+    var s = sbxNeu('echt', null, { h: e.h, basis: e.basis, km: sbxEchtKm, geo: { lat: Math.round(c.lat * 1e5) / 1e5, lon: Math.round(c.lng * 1e5) / 1e5 }, name: ort ? ort.slice(0, 36) : 'Echtes Gelände' });
+    sbxAblageZeigen(); sbxOeffnen(s.id);
+  }, function () { knopf.disabled = false; m.textContent = 'Die Höhendaten konnten nicht geladen werden. Bitte die Verbindung prüfen.'; });
 });
 $('sbx-zu').addEventListener('click', function () { sbxSchliessen(); if (location.hash !== '#sandkasten') location.hash = '#sandkasten'; });
 $('sbx-zurueck').addEventListener('click', sbxRueckgaengig);
@@ -696,26 +1254,80 @@ $('sbx-bild').addEventListener('click', function () {
   sbxKameraSetzen(); sbxT.renderer.render(sbxT.scene, sbxT.cam);
   sbxT.renderer.domElement.toBlob(function (blob) {
     if (!blob) return;
-    var n = (sbxAkt ? sbxAkt.name : 'sandkasten').toLowerCase().replace(/[äöüß]/g, function (c) { return { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' }[c]; }).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    msLaden(blob, (n || 'sandkasten') + '.png');
+    msLaden(blob, sbxDateiname(sbxAkt || {}) + '-phase-' + (sbxAkt ? sbxAkt.phase + 1 : 1) + '.png');
     sbxMeldung('Bild gespeichert');
   }, 'image/png');
+});
+$('sbx-phase').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-sbx-ph')) sbxPhaseWechseln(sbxAkt.phase + +b.getAttribute('data-sbx-ph'));
+  else { sbxPhasenOffen = !sbxPhasenOffen; sbxUntenZeigen(); }
 });
 $('sbx-dock').addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-sbx-fach]'); if (!b) return;
   var i = +b.getAttribute('data-sbx-fach'); sbxFach = sbxFach === i ? null : i; sbxUntenZeigen();
 });
 $('sbx-fach').addEventListener('click', function (ev) {
+  var s = ev.target.closest('[data-sbx-schalter]'); if (s) { sbxSchalter(s.getAttribute('data-sbx-schalter')); return; }
   var b = ev.target.closest('[data-sbx-wz]'); if (!b) return;
-  sbxWerkzeug = b.getAttribute('data-sbx-wz');
-  if (sbxWerkzeug === 'zeichen' && !sbxZeichenWahl) sbxZeichenWahl = null;
+  sbxWerkzeug = b.getAttribute('data-sbx-wz'); sbxAuswahl = null; sbxPunkte = []; sbxTextNeu = null;
+  sbxAuswahlZeigen(); sbxLeeren(sbxT.hilfe); sbxNeuZeichnen = true;
   sbxUntenZeigen();
 });
+function sbxTextSetzen() {
+  var f = $('sbx-text-feld'), t = f ? f.value.trim().slice(0, 30) : '';
+  if (!t || !sbxTextNeu) { if (f) f.focus(); return; }
+  sbxMerken(); sbxAkt.texte.push({ id: sbxId('t'), x: sbxTextNeu.x, z: sbxTextNeu.z, text: t });
+  sbxTextNeu = null; sbxTexteAktualisieren(); sbxSichern(); sbxUntenZeigen();
+}
+function sbxNameSetzen() {
+  var a = sbxAuswahl, f = $('sbx-name-feld'); if (!a || !f) return;
+  var t = f.value.trim().slice(0, 30);
+  if (a.art === 'text' && !t) { f.focus(); return; }
+  sbxMerken();
+  if (a.art === 'text') { a.o.text = t; sbxTexteAktualisieren(); } else { if (t) a.o.name = t; else delete a.o.name; sbxZeichenAktualisieren(); }
+  sbxSichern(); sbxMeldung('Übernommen');
+}
+function sbxPhaseName() {
+  var f = $('sbx-ph-name'), t = f ? f.value.trim().slice(0, 40) : '';
+  if (!t) return;
+  sbxMerken(); sbxPh().name = t; sbxPhaseZeigen(); sbxSichern(); sbxUntenZeigen();
+}
 $('sbx-unten-karte').addEventListener('click', function (ev) {
-  if (ev.target.closest('[data-sbx-fertig]')) { sbxWerkzeug = null; sbxStrich = null; sbxUntenZeigen(); return; }
-  if (ev.target.closest('[data-sbx-beob-weg]')) { sbxMerken(); sbxAkt.beob = null; sbxBeobAktualisieren(); sbxGelaendeAktualisieren(); sbxSichern(); sbxUntenZeigen(); return; }
-  var z = ev.target.closest('[data-sbx-z]');
+  var b = ev.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-sbx-fertig')) { sbxWerkzeug = null; sbxStrich = null; sbxAuswahl = null; sbxPunkte = []; sbxTextNeu = null; sbxAuswahlZeigen(); sbxLeeren(sbxT.hilfe); sbxNeuZeichnen = true; sbxUntenZeigen(); return; }
+  if (b.hasAttribute('data-sbx-beob-weg')) { sbxMerken(); sbxAkt.beob = []; sbxBeobAktualisieren(); sbxGelaendeAktualisieren(); sbxSichern(); sbxUntenZeigen(); return; }
+  if (b.hasAttribute('data-sbx-punkte-weg')) { sbxPunkte = []; sbxHilfeZeichnen(); sbxUntenZeigen(); return; }
+  if (b.hasAttribute('data-sbx-text-ok')) { sbxTextSetzen(); return; }
+  if (b.hasAttribute('data-sbx-text-abbr')) { sbxTextNeu = null; sbxUntenZeigen(); return; }
+  if (b.hasAttribute('data-sbx-name-ok')) { sbxNameSetzen(); return; }
+  if (b.hasAttribute('data-sbx-auswahl-weg')) { if (sbxAuswahl) { sbxMerken(); sbxLoeschen(sbxAuswahl); } return; }
+  if (b.hasAttribute('data-sbx-ph-zu')) { sbxPhasenOffen = false; sbxUntenZeigen(); return; }
+  if (b.hasAttribute('data-sbx-ph-geh')) { sbxPhaseWechseln(+b.getAttribute('data-sbx-ph-geh')); sbxUntenZeigen(); return; }
+  if (b.hasAttribute('data-sbx-ph-name-ok')) { sbxPhaseName(); return; }
+  if (b.hasAttribute('data-sbx-ph-neu')) {
+    sbxMerken();
+    var neu = JSON.parse(JSON.stringify(sbxPh())); neu.name = 'Phase ' + (sbxAkt.phasen.length + 1);
+    neu.zeichen.forEach(function (z) { z.id = sbxId('z'); }); neu.linien.forEach(function (l) { l.id = sbxId('l'); });
+    sbxAkt.phasen.splice(sbxAkt.phase + 1, 0, neu); sbxAkt.phase++;
+    sbxLinienAktualisieren(); sbxZeichenAktualisieren(); sbxPhaseZeigen(); sbxSichern(); sbxUntenZeigen();
+    sbxMeldung('Neue Phase mit der Lage aus der vorigen. Jetzt Zeichen verschieben oder ergänzen.');
+    return;
+  }
+  if (b.hasAttribute('data-sbx-ph-weg')) {
+    if (sbxAkt.phasen.length < 2) return;
+    sbxMerken(); sbxAkt.phasen.splice(sbxAkt.phase, 1); sbxAkt.phase = Math.max(0, sbxAkt.phase - 1);
+    sbxLinienAktualisieren(); sbxZeichenAktualisieren(); sbxPhaseZeigen(); sbxSichern(); sbxUntenZeigen();
+    return;
+  }
+  var z = b.closest('[data-sbx-z]');
   if (z) { sbxZeichenWahl = sbxT.zeichenListe[+z.getAttribute('data-sbx-z')]; sbxUntenZeigen(); sbxMeldung('Jetzt auf den Sand tippen.'); }
+});
+$('sbx-unten-karte').addEventListener('keydown', function (ev) {
+  if (ev.key !== 'Enter') return;
+  if (ev.target.id === 'sbx-text-feld') { ev.preventDefault(); sbxTextSetzen(); }
+  else if (ev.target.id === 'sbx-name-feld') { ev.preventDefault(); sbxNameSetzen(); }
+  else if (ev.target.id === 'sbx-ph-name') { ev.preventDefault(); sbxPhaseName(); }
 });
 $('sbx-unten-karte').addEventListener('change', function (ev) {
   if (ev.target.name === 'sbx-pinsel') sbxPinsel = ev.target.value;
