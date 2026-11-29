@@ -25,6 +25,7 @@ var SBX_LINIE = {
   strasse: { name: 'Straße', breite: 1.1, farbe: 0x6E6C66 },
   weg: { name: 'Weg', breite: 0.6, farbe: 0xB48A58 },
   fluss: { name: 'Bach, Fluss', breite: 1.5, farbe: 0x3F78B6 },
+  bahn: { name: 'Bahnlinie', breite: 0.6, farbe: 0x222222, strich: [1.2, 1.2] },
   pfeil_eigen: { name: 'Bewegung eigene', breite: 0.9, farbe: 0x1F5FBF, pfeil: true, lage: true },
   pfeil_feind: { name: 'Bewegung Feind', breite: 0.9, farbe: 0xC62828, pfeil: true, lage: true },
   trenn: { name: 'Trennungslinie', breite: 0.45, farbe: 0x111111, strich: [2.2, 1.2], lage: true },
@@ -42,7 +43,7 @@ var SBX_ZEICHEN = [
 // Werkzeuge im Dock; Schalter (an/aus) sind mit * markiert
 var SBX_DOCK = [
   ['Formen', [['huegel', 'Hügel aufschütten'], ['senke', 'Senke graben'], ['glaetten', 'Glätten'], ['ebnen', 'Einebnen']]],
-  ['Gelände', [['wald', 'Wald'], ['wasser', 'Wasser, See'], ['ort', 'Ortschaft'], ['strasse', 'Straße'], ['weg', 'Weg'], ['fluss', 'Bach, Fluss'], ['text', 'Beschriftung'], ['radieren', 'Fläche entfernen']]],
+  ['Gelände', [['wald', 'Wald'], ['wasser', 'Wasser, See'], ['ort', 'Ortschaft'], ['strasse', 'Straße'], ['weg', 'Weg'], ['fluss', 'Bach, Fluss'], ['bahn', 'Bahnlinie'], ['text', 'Beschriftung'], ['radieren', 'Fläche entfernen']]],
   ['Lage', [['zeichen', 'Taktisches Zeichen'], ['pfeil_eigen', 'Bewegung eigene'], ['pfeil_feind', 'Bewegung Feind'], ['trenn', 'Trennungslinie'], ['sicherung', 'Sicherungslinie'], ['sperre', 'Sperre'],
     ['raum_eigen', 'Raum eigene'], ['raum_feind', 'Raum Feind'], ['ziel', 'Angriffsziel'], ['bewegen', 'Auswählen, verschieben'], ['entfernen', 'Entfernen']]],
   ['Ausbildung', [['beob', 'Beobachter, Sichtbereich'], ['sichtlinie', 'Sichtlinie prüfen'], ['messen', 'Entfernung messen']]],
@@ -55,7 +56,7 @@ var SBX_HILFE = {
   ebnen: 'Beim ersten Antippen wird die Höhe gemerkt, Wischen ebnet auf diese Höhe ein.',
   wald: 'Über den Sand wischen, um Wald zu setzen.', wasser: 'Über den Sand wischen, um Wasser zu setzen.', ort: 'Über den Sand wischen, um Häuser zu setzen.',
   radieren: 'Über Wald, Wasser oder Ortschaft wischen, um sie zu entfernen.',
-  strasse: 'Mit dem Finger die Straße ziehen.', weg: 'Mit dem Finger den Weg ziehen.', fluss: 'Mit dem Finger den Bach ziehen.',
+  strasse: 'Mit dem Finger die Straße ziehen.', bahn: 'Mit dem Finger die Bahnlinie ziehen.', weg: 'Mit dem Finger den Weg ziehen.', fluss: 'Mit dem Finger den Bach ziehen.',
   text: 'Auf den Sand tippen und den Text eingeben, etwa „Kahler Berg“. Das Kärtchen steht auf einer Nadel.',
   pfeil_eigen: 'Die Bewegung mit dem Finger ziehen, die Spitze kommt ans Ende.', pfeil_feind: 'Die Bewegung mit dem Finger ziehen, die Spitze kommt ans Ende.',
   trenn: 'Die Trennungslinie mit dem Finger ziehen.', sicherung: 'Die Sicherungslinie mit dem Finger ziehen.', sperre: 'Die Sperre mit dem Finger ziehen.',
@@ -95,6 +96,7 @@ function sbxNormalisieren(s) {
   });
   s.linien = alle.filter(function (l) { return !SBX_LINIE[l.art].lage; });
   delete s.zeichen;
+  s.gebaeude = Array.isArray(s.gebaeude) ? s.gebaeude.filter(function (g) { return Array.isArray(g) && g.length === 5 && g.every(isFinite); }) : [];
   s.texte = Array.isArray(s.texte) ? s.texte.filter(function (t) { return t && typeof t.text === 'string' && isFinite(t.x) && isFinite(t.z); }) : [];
   s.beob = Array.isArray(s.beob) ? s.beob : (s.beob && isFinite(s.beob.x) ? [s.beob] : []);
   s.beob = s.beob.filter(function (b) { return b && isFinite(b.x) && isFinite(b.z); }).slice(0, 4);
@@ -243,8 +245,8 @@ function sbxSzeneBauen() {
   var mitFarben = function () { return new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }); };
   var nadel = new T.InstancedMesh(sbxNadelbaum(T), mitFarben(), max);
   var laub = new T.InstancedMesh(sbxLaubbaum(T), mitFarben(), max);
-  var haeuser = new T.InstancedMesh(sbxHauskoerper(T), new T.MeshLambertMaterial({ color: 0xFFFFFF }), max);
-  var daecher = new T.InstancedMesh(sbxSatteldach(T), new T.MeshLambertMaterial({ color: 0xFFFFFF, flatShading: true, side: T.DoubleSide }), max);
+  var haeuser = new T.InstancedMesh(sbxHauskoerper(T), new T.MeshLambertMaterial({ color: 0xFFFFFF }), max + 4000);
+  var daecher = new T.InstancedMesh(sbxSatteldach(T), new T.MeshLambertMaterial({ color: 0xFFFFFF, flatShading: true, side: T.DoubleSide }), max + 4000);
   [nadel, laub, haeuser, daecher].forEach(function (m) { m.setColorAt(0, new T.Color(0xFFFFFF)); m.castShadow = true; m.receiveShadow = true; m.count = 0; scene.add(m); });
 
   var gruppe = function () { var g = new T.Group(); scene.add(g); return g; };
@@ -326,18 +328,30 @@ function sbxGelaendeAktualisieren() {
 var SBX_DACH = [0xA9442C, 0x8E3B27, 0x6E4A3A, 0x4A4D52, 0xB5523A];
 function sbxBewuchsAktualisieren() {
   var T = sbxT.T, m = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3(), achse = new T.Vector3(0, 1, 0), farbe = new T.Color();
-  var nn = 0, nl = 0, nh = 0, zelle = SBX_W / SBX_N;
+  var nn = 0, nl = 0, nh = 0, zelle = SBX_W / SBX_N, belegt = new Uint8Array(SBX_P * SBX_P), hoeheJe = 1 / Math.sqrt(sbxAkt.km);
+  // Aus der Karte übernommene Gebäude an ihrer echten Stelle, mit Länge, Breite und Ausrichtung
+  sbxAkt.gebaeude.forEach(function (g, n) {
+    var gi = Math.round(g[0] / zelle), gj = Math.round(g[1] / zelle);
+    for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) { var ii = gi + a, jj = gj + b; if (ii >= 0 && jj >= 0 && ii <= SBX_N && jj <= SBX_N) belegt[sbxIdx(ii, jj)] = 1; }
+    var hy = Math.min(sbxY(sbxHoehe(g[0] - g[2] / 2, g[1])), sbxY(sbxHoehe(g[0] + g[2] / 2, g[1])), sbxY(sbxHoehe(g[0], g[1]))) - 0.05;
+    var hoch = Math.max(0.35, Math.min(1.3, (g[2] + g[3]) / 2.6)) * hoeheJe;
+    p.set(g[0], hy, g[1]); s.set(g[2] / 1.4, hoch, g[3] / 0.9); q.setFromAxisAngle(achse, -g[4]);
+    m.compose(p, q, s); sbxT.haeuser.setMatrixAt(nh, m); sbxT.daecher.setMatrixAt(nh, m);
+    var w = 0.93 + sbxZufall(n, 1, 19) * 0.07; sbxT.haeuser.setColorAt(nh, farbe.setRGB(w, w * 0.97, w * 0.9));
+    sbxT.daecher.setColorAt(nh, farbe.setHex(SBX_DACH[Math.floor(sbxZufall(n, 2, 20) * SBX_DACH.length)]));
+    nh++;
+  });
   for (var j = 0; j < SBX_P; j++) for (var i = 0; i < SBX_P; i++) {
     var f = sbxF[sbxIdx(i, j)];
     if (f === 1) {
       // ein Baum je Kästchen, leicht versetzt; Nadel- und Laubbaum in Gruppen gemischt
       var x = (i + (sbxZufall(i, j, 1) - 0.5) * 0.8) * zelle, z = (j + (sbxZufall(j, i, 2) - 0.5) * 0.8) * zelle;
-      var gr = 0.75 + sbxZufall(i, j, 3) * 0.55, istNadel = sbxZufall(i >> 2, j >> 2, 4) * 0.7 + sbxZufall(i, j, 5) * 0.3 > 0.45;
+      var gr = (0.75 + sbxZufall(i, j, 3) * 0.55) * hoeheJe, istNadel = sbxZufall(i >> 2, j >> 2, 4) * 0.7 + sbxZufall(i, j, 5) * 0.3 > 0.45;
       p.set(x, sbxY(sbxHoehe(x, z)) - 0.05, z); s.set(gr, gr * (0.9 + sbxZufall(i, j, 6) * 0.3), gr); q.setFromAxisAngle(achse, sbxZufall(i, j, 7) * 6.28);
       m.compose(p, q, s);
       var t = 0.85 + sbxZufall(i, j, 8) * 0.3; farbe.setRGB(t, t, t * (0.9 + sbxZufall(i, j, 9) * 0.15));
       if (istNadel) { sbxT.nadel.setMatrixAt(nn, m); sbxT.nadel.setColorAt(nn++, farbe); } else { sbxT.laub.setMatrixAt(nl, m); sbxT.laub.setColorAt(nl++, farbe); }
-    } else if (f === 3 && i % 3 === 0 && j % 3 === 0 && sbxZufall(i, j, 10) > 0.12) {
+    } else if (f === 3 && i % 3 === 0 && j % 3 === 0 && !belegt[sbxIdx(i, j)] && sbxZufall(i, j, 10) > 0.12 && nh < SBX_P * SBX_P) {
       // Häuser locker im Raster von etwa 30 m, mit Gärten dazwischen
       var hx = (i + 0.5 + (sbxZufall(i, j, 11) - 0.5) * 1.2) * zelle, hz = (j + 0.5 + (sbxZufall(j, i, 12) - 0.5) * 1.2) * zelle;
       var hy = Math.min(sbxY(sbxHoehe(hx - 0.7, hz)), sbxY(sbxHoehe(hx + 0.7, hz)), sbxY(sbxHoehe(hx, hz - 0.5)), sbxY(sbxHoehe(hx, hz + 0.5))) - 0.05;
@@ -633,7 +647,7 @@ function sbxVerschieben(dx, dy) {
 /* Rückgängig: Zustand vor jedem Schritt */
 var sbxVerlauf = [];
 function sbxZustand() {
-  return { h: sbxH.slice(), f: sbxF.slice(), s: JSON.stringify({ linien: sbxAkt.linien, phasen: sbxAkt.phasen, phase: sbxAkt.phase, texte: sbxAkt.texte, beob: sbxAkt.beob }) };
+  return { h: sbxH.slice(), f: sbxF.slice(), s: JSON.stringify({ linien: sbxAkt.linien, phasen: sbxAkt.phasen, phase: sbxAkt.phase, texte: sbxAkt.texte, beob: sbxAkt.beob, gebaeude: sbxAkt.gebaeude }) };
 }
 function sbxMerken() {
   sbxVerlauf.push(sbxZustand());
@@ -643,7 +657,7 @@ function sbxMerken() {
 function sbxRueckgaengig() {
   var v = sbxVerlauf.pop(); if (!v) return;
   sbxH.set(v.h); sbxF.set(v.f);
-  var s = JSON.parse(v.s); ['linien', 'phasen', 'phase', 'texte', 'beob'].forEach(function (k) { sbxAkt[k] = s[k]; });
+  var s = JSON.parse(v.s); ['linien', 'phasen', 'phase', 'texte', 'beob', 'gebaeude'].forEach(function (k) { sbxAkt[k] = s[k] || []; });
   $('sbx-zurueck').disabled = !sbxVerlauf.length;
   sbxAuswahl = null;
   sbxAllesAktualisieren(); sbxPhaseZeigen(); sbxUntenZeigen(); sbxSichern();
@@ -742,6 +756,11 @@ function sbxMalen(p) {
   for (var j = Math.max(0, Math.floor(cz - rad)); j <= Math.min(SBX_N, Math.ceil(cz + rad)); j++)
     for (var i = Math.max(0, Math.floor(cx - rad)); i <= Math.min(SBX_N, Math.ceil(cx + rad)); i++)
       if (Math.hypot(i - cx, j - cz) <= rad) sbxF[sbxIdx(i, j)] = wert;
+  if (wert === 0 && sbxAkt.gebaeude.length) {
+    var r2 = rad * SBX_W / SBX_N, vor = sbxAkt.gebaeude.length;
+    sbxAkt.gebaeude = sbxAkt.gebaeude.filter(function (g) { return Math.hypot(g[0] - p.x, g[1] - p.z) > r2; });
+    if (sbxAkt.gebaeude.length !== vor) sbxStrich.bewuchs = 0;
+  }
   sbxGelaendeAktualisieren();
   var jetzt = performance.now();
   if (!sbxStrich.bewuchs || jetzt - sbxStrich.bewuchs > 120) { sbxStrich.bewuchs = jetzt; sbxBewuchsAktualisieren(); }
@@ -906,6 +925,7 @@ var SBX_BILD = {
   weg: '<path d="M3 22 C14 22 20 8 37 6" fill="none" stroke="#B48A58" stroke-width="3" stroke-linecap="round"/>',
   fluss: '<path d="M3 8 C12 8 14 20 22 20 S32 10 37 12" fill="none" stroke="#3F78B6" stroke-width="4.5" stroke-linecap="round"/>',
   text: '<path d="M20 26 V14" stroke="#3A3A36"/><rect x="5" y="4" width="30" height="11" fill="#FFFDF6" stroke="#1A221C"/><path d="M9 9.5 H31" stroke="#1A221C" stroke-width="2"/>',
+  bahn: '<path d="M3 22 C14 22 20 8 37 6" fill="none" stroke="#222" stroke-width="3.5"/><path d="M3 22 C14 22 20 8 37 6" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="4 4"/>',
   radieren: '<path d="M8 20 L20 8 L30 18 L22 24 H12 Z" fill="#F4C7C3" stroke="#B3261E"/><path d="M14 14 L24 22" stroke="#B3261E"/>',
   zeichen: '<path d="M12 25 V6" stroke="#3A3A36"/><rect x="12" y="4" width="18" height="12" fill="#80E0FF" stroke="#000"/><path d="M12 4 L30 16 M30 4 L12 16" stroke="#000"/>',
   pfeil_eigen: '<path d="M4 20 C14 20 20 12 28 10" fill="none" stroke="#1F5FBF" stroke-width="3.5" stroke-linecap="round"/><path d="M26 4 L36 9 L28 16 Z" fill="#1F5FBF"/>',
@@ -1034,7 +1054,10 @@ function sbxVorlage(s, v, h, f) {
 function sbxNeu(art, vorlage, daten) {
   var h = new Float32Array(SBX_P * SBX_P), f = new Uint8Array(SBX_P * SBX_P);
   var s = { id: sbxId('sbx'), name: '', art: art, datum: new Date().toISOString(), km: 1, basis: 0, ueb: 2, linien: [], texte: [], beob: [], phasen: [{ name: 'Phase 1', zeichen: [], linien: [] }], phase: 0, raster: true, hoehenlinien: false };
-  if (daten) { h = daten.h; s.km = daten.km; s.basis = daten.basis; s.geo = daten.geo; s.karte = true; s.hoehenlinien = true; s.name = daten.name; }
+  if (daten) {
+    h = daten.h; s.km = daten.km; s.basis = daten.basis; s.geo = daten.geo; s.karte = true; s.hoehenlinien = true; s.name = daten.name;
+    if (daten.osm) { f = daten.osm.f; s.linien = daten.osm.linien; s.gebaeude = daten.osm.gebaeude; s.texte = daten.osm.texte; s.karte = false; }
+  }
   else sbxVorlage(s, vorlage || 'eben', h, f);
   s.name = s.name || (vorlage && vorlage !== 'eben' ? SBX_VORLAGEN[vorlage][0] : 'Sandkasten ' + (SBX.liste.length + 1));
   s.h = sbxB64(sbxHoehenAlsDm(h)); s.f = sbxB64(f);
@@ -1221,6 +1244,146 @@ function sbxKarteAnwenden() {
     sbxMeldung('Kartenbild: © OpenStreetMap-Mitwirkende');
   }, function () { sbxMeldung('Kartenbild konnte nicht geladen werden. Bitte die Verbindung prüfen.'); });
 }
+/* ===== Karteninhalte aus OpenStreetMap (Overpass) übernehmen ===== */
+var SBX_OVERPASS = 'https://overpass-api.de/api/interpreter';
+var SBX_STRASSE = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|service)$/;
+var SBX_WEG = /^(track|path|footway|bridleway|cycleway)$/;
+function sbxOsmAbfrage(b, opt) {
+  var bb = '(' + [b.s, b.w, b.n, b.o].map(function (v) { return v.toFixed(5); }).join(',') + ')', t = [];
+  if (opt.strassen) t.push('way["highway"]' + bb + ';');
+  if (opt.bahn) t.push('way["railway"~"^(rail|light_rail|narrow_gauge)$"]' + bb + ';');
+  if (opt.wasser) t.push('way["waterway"~"^(river|stream|canal|ditch|drain)$"]' + bb + ';', 'way["natural"="water"]' + bb + ';', 'relation["natural"="water"]' + bb + ';', 'way["landuse"="reservoir"]' + bb + ';');
+  if (opt.wald) t.push('way["landuse"="forest"]' + bb + ';', 'way["natural"="wood"]' + bb + ';', 'relation["landuse"="forest"]' + bb + ';', 'relation["natural"="wood"]' + bb + ';');
+  var q = '[out:json][timeout:40];' + (t.length ? '(' + t.join('') + ');out geom;' : '');
+  if (opt.gebaeude) q += 'way["building"]' + bb + ';out geom 4000;';
+  if (opt.namen) q += '(node["place"~"^(city|town|village|hamlet|suburb|isolated_dwelling|locality)$"]["name"]' + bb + ';node["natural"="peak"]["name"]' + bb + ';);out;';
+  return q;
+}
+function sbxOsmLaden(box, km, opt) {
+  return fetch(SBX_OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(sbxOsmAbfrage(box, opt)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
+    .then(function (r) { if (!r.ok) throw new Error('Overpass ' + r.status); return r.json(); })
+    .then(function (d) { return sbxOsmUmsetzen(d.elements || [], box, km); });
+}
+// Liniensegment am Kasten abschneiden (Liang-Barsky), Ergebnis in Teilstücken
+function sbxKappen(pts) {
+  var teile = [], akt = [];
+  var rein = function (a, b) {
+    var t0 = 0, t1 = 1, dx = b[0] - a[0], dz = b[1] - a[1], pq = [[-dx, a[0]], [dx, SBX_W - a[0]], [-dz, a[1]], [dz, SBX_W - a[1]]];
+    for (var i = 0; i < 4; i++) {
+      var pp = pq[i][0], qq = pq[i][1];
+      if (pp === 0) { if (qq < 0) return null; continue; }
+      var r = qq / pp;
+      if (pp < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; }
+    }
+    return [[a[0] + dx * t0, a[1] + dz * t0], [a[0] + dx * t1, a[1] + dz * t1], t1 < 1];
+  };
+  for (var i = 0; i < pts.length - 1; i++) {
+    var c = rein(pts[i], pts[i + 1]);
+    if (!c) { if (akt.length > 1) teile.push(akt); akt = []; continue; }
+    if (!akt.length) akt.push(c[0]);
+    akt.push(c[1]);
+    if (c[2]) { teile.push(akt); akt = []; }
+  }
+  if (akt.length > 1) teile.push(akt);
+  // Punkte ausdünnen: Abstand mindestens 0,4 Einheiten
+  return teile.map(function (t) {
+    var o = [t[0]];
+    for (var k = 1; k < t.length; k++) { var l = o[o.length - 1]; if (k === t.length - 1 || Math.hypot(t[k][0] - l[0], t[k][1] - l[1]) > 0.4) o.push(t[k]); }
+    return o.map(function (q) { return [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]; });
+  }).filter(function (t) { return t.length > 1; });
+}
+// Wege einer Relation zu geschlossenen Ringen zusammensetzen
+function sbxRinge(wege) {
+  var ringe = [], offen = wege.map(function (w) { return w.slice(); }).filter(function (w) { return w.length > 1; });
+  var gleich = function (a, b) { return Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6; };
+  while (offen.length) {
+    var r = offen.shift(), weiter = true;
+    while (!gleich(r[0], r[r.length - 1]) && weiter) {
+      weiter = false;
+      for (var i = 0; i < offen.length; i++) {
+        var w = offen[i], ende = r[r.length - 1];
+        if (gleich(w[0], ende)) r = r.concat(w.slice(1));
+        else if (gleich(w[w.length - 1], ende)) r = r.concat(w.slice(0, -1).reverse());
+        else continue;
+        offen.splice(i, 1); weiter = true; break;
+      }
+    }
+    if (r.length > 3) ringe.push(r);
+  }
+  return ringe;
+}
+function sbxInPoly(x, z, poly) {
+  var drin = false;
+  for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    var a = poly[i], b = poly[j];
+    if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) drin = !drin;
+  }
+  return drin;
+}
+// Fläche auf die Höhenpunkte malen (Löcher werden wieder freigestellt)
+function sbxPolyMalen(f, aussen, innen, wert) {
+  aussen.forEach(function (poly) {
+    var x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    poly.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); });
+    var zelle = SBX_W / SBX_N;
+    for (var j = Math.max(0, Math.floor(z0 / zelle)); j <= Math.min(SBX_N, Math.ceil(z1 / zelle)); j++)
+      for (var i = Math.max(0, Math.floor(x0 / zelle)); i <= Math.min(SBX_N, Math.ceil(x1 / zelle)); i++) {
+        var x = i * zelle, z = j * zelle;
+        if (sbxInPoly(x, z, poly) && !innen.some(function (h) { return sbxInPoly(x, z, h); })) f[sbxIdx(i, j)] = wert;
+      }
+  });
+}
+function sbxOsmUmsetzen(el, box, km) {
+  var f = new Uint8Array(SBX_P * SBX_P), linien = [], gebaeude = [], texte = [];
+  var xy = function (g) { return [(g.lon - box.w) / (box.o - box.w) * SBX_W, (box.n - g.lat) / (box.n - box.s) * SBX_W]; };
+  var flaechen = { 1: [], 2: [] };
+  var flaecheArt = function (t) { return t.landuse === 'forest' || t.natural === 'wood' ? 1 : t.natural === 'water' || t.landuse === 'reservoir' ? 2 : 0; };
+  el.forEach(function (e) {
+    var t = e.tags || {};
+    if (e.type === 'way' && e.geometry) {
+      var pts = e.geometry.map(xy), art = flaecheArt(t);
+      if (t.building) {
+        if (pts.length < 4) return;
+        // Ausrichtung an der längsten Kante, Länge und Breite über die Projektion der Eckpunkte
+        var lang = 0, wnk = 0, cx = 0, cz = 0;
+        for (var i = 0; i < pts.length - 1; i++) {
+          var dx = pts[i + 1][0] - pts[i][0], dz = pts[i + 1][1] - pts[i][1], l = Math.hypot(dx, dz);
+          if (l > lang) { lang = l; wnk = Math.atan2(dz, dx); }
+          cx += pts[i][0]; cz += pts[i][1];
+        }
+        cx /= pts.length - 1; cz /= pts.length - 1;
+        if (cx < 0 || cz < 0 || cx > SBX_W || cz > SBX_W) return;
+        var ux = Math.cos(wnk), uz = Math.sin(wnk), lo = Infinity, hi = -Infinity, lo2 = Infinity, hi2 = -Infinity;
+        pts.forEach(function (q) { var a = (q[0] - cx) * ux + (q[1] - cz) * uz, b = -(q[0] - cx) * uz + (q[1] - cz) * ux; lo = Math.min(lo, a); hi = Math.max(hi, a); lo2 = Math.min(lo2, b); hi2 = Math.max(hi2, b); });
+        var L = hi - lo, B = hi2 - lo2;
+        if (L * B * km * km * 100 < 25) return;   // kleiner als 25 m²: Schuppen, Garage
+        gebaeude.push([cx, cz, L, B, wnk].map(function (v) { return Math.round(v * 100) / 100; }));
+        return;
+      }
+      if (art && pts.length > 3 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) { flaechen[art].push({ aussen: [pts], innen: [] }); return; }
+      var lart = t.highway ? (SBX_STRASSE.test(t.highway) ? 'strasse' : SBX_WEG.test(t.highway) && (km < 4 || t.highway === 'track') ? 'weg' : null)
+        : t.railway ? 'bahn' : t.waterway ? 'fluss' : null;
+      if (!lart || (t.highway === 'service' && km > 1)) return;
+      sbxKappen(pts).forEach(function (teil) { linien.push({ id: sbxId('l'), art: lart, pts: teil }); });
+    } else if (e.type === 'relation' && e.members) {
+      var a2 = flaecheArt(t); if (!a2) return;
+      var aus = e.members.filter(function (m) { return m.role !== 'inner' && m.geometry; }).map(function (m) { return m.geometry.map(xy); });
+      var inn = e.members.filter(function (m) { return m.role === 'inner' && m.geometry; }).map(function (m) { return m.geometry.map(xy); });
+      flaechen[a2].push({ aussen: sbxRinge(aus), innen: sbxRinge(inn) });
+    } else if (e.type === 'node' && t.name) {
+      var q = xy(e); if (q[0] < 2 || q[1] < 2 || q[0] > SBX_W - 2 || q[1] > SBX_W - 2) return;
+      var text = t.natural === 'peak' ? t.name + (t.ele ? ' (' + Math.round(parseFloat(t.ele)) + ')' : '') : t.name;
+      texte.push({ id: sbxId('t'), x: Math.round(q[0] * 10) / 10, z: Math.round(q[1] * 10) / 10, text: text.slice(0, 30), rang: t.place === 'city' || t.place === 'town' ? 0 : t.place === 'village' ? 1 : t.natural === 'peak' ? 2 : 3 });
+    }
+  });
+  flaechen[1].forEach(function (x) { sbxPolyMalen(f, x.aussen, x.innen, 1); });
+  flaechen[2].forEach(function (x) { sbxPolyMalen(f, x.aussen, x.innen, 2); });
+  // Gebäude verdecken beim Sichtbereich wie Häuser
+  gebaeude.forEach(function (g) { var i = Math.round(g[0] / SBX_W * SBX_N), j = Math.round(g[1] / SBX_W * SBX_N); if (f[sbxIdx(i, j)] !== 2) f[sbxIdx(i, j)] = 3; });
+  texte.sort(function (a, b) { return a.rang - b.rang; });
+  texte = texte.slice(0, 14).map(function (t) { delete t.rang; return t; });
+  return { f: f, linien: linien.slice(0, 1500), gebaeude: gebaeude.slice(0, 4000), texte: texte };
+}
 function sbxEchtZeigen() {
   $('sbx-ablage').hidden = true; $('sbx-arten').hidden = true; $('sbx-echt').hidden = false; $('sbx-echt-meldung').textContent = '';
   ladeLeaflet().then(function () {
@@ -1282,11 +1445,20 @@ $('sbx-echt-suche').addEventListener('submit', function (ev) {
 $('sbx-echt-laden').addEventListener('click', function () {
   var c = sbxEchtKarte && sbxEchtKarte.getCenter(), m = $('sbx-echt-meldung'), knopf = this; if (!c) return;
   knopf.disabled = true; m.textContent = 'Höhendaten werden geladen …';
-  sbxEchtLaden(c.lat, c.lng, sbxEchtKm).then(function (e) {
-    knopf.disabled = false;
+  var opt = {}, irgendwas = false;
+  ['strassen', 'bahn', 'wald', 'wasser', 'gebaeude', 'namen'].forEach(function (k) { opt[k] = $('sbx-osm-' + k).checked; irgendwas = irgendwas || opt[k]; });
+  var km = sbxEchtKm, box = sbxBox(c.lat, c.lng, km), hinweis = '';
+  sbxEchtLaden(c.lat, c.lng, km).then(function (e) {
+    if (!irgendwas) return { e: e, osm: null };
+    m.textContent = 'Straßen, Wald, Gewässer und Gebäude werden übernommen …';
+    return sbxOsmLaden(box, km, opt).then(function (osm) { return { e: e, osm: osm }; }, function () {
+      hinweis = 'Karteninhalte waren gerade nicht erreichbar, geladen wurde nur das Höhenrelief.'; return { e: e, osm: null };
+    });
+  }).then(function (r) {
+    knopf.disabled = false; m.textContent = hinweis;
     var ort = $('sbx-echt-ort').value.trim();
-    var s = sbxNeu('echt', null, { h: e.h, basis: e.basis, km: sbxEchtKm, geo: { lat: Math.round(c.lat * 1e5) / 1e5, lon: Math.round(c.lng * 1e5) / 1e5 }, name: ort ? ort.slice(0, 36) : 'Echtes Gelände' });
-    sbxAblageZeigen(); sbxOeffnen(s.id);
+    var s = sbxNeu('echt', null, { h: r.e.h, basis: r.e.basis, km: km, geo: { lat: Math.round(c.lat * 1e5) / 1e5, lon: Math.round(c.lng * 1e5) / 1e5 }, name: ort ? ort.slice(0, 36) : 'Echtes Gelände', osm: r.osm });
+    sbxAblageZeigen(); if (hinweis) $('sbx-meldung-ablage').textContent = hinweis; sbxOeffnen(s.id);
   }, function () { knopf.disabled = false; m.textContent = 'Die Höhendaten konnten nicht geladen werden. Bitte die Verbindung prüfen.'; });
 });
 $('sbx-zu').addEventListener('click', function () { sbxSchliessen(); if (location.hash !== '#sandkasten') location.hash = '#sandkasten'; });
