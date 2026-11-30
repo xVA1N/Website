@@ -21,13 +21,18 @@ const { chromium } = require('playwright');
   pruef(r.liste[0][0] === 'hfw' && r.liste[0][1] === '2028-01-01', 'Hauptfeldwebel nach 8 Jahren Dienstzeit: ' + r.liste[0][1]);
   r = await rechne({ laufbahn: 'fw', dg: 'ofw', eintritt: '2020-01-01', seit: '2024-01-01', bezug: { fw: '2023-01-01' }, flieg: true });
   pruef(r.liste[0][1] === '2026-01-01', 'Hauptfeldwebel fliegendes Personal nach 6 Jahren: ' + r.liste[0][1]);
-  // Oberstabsfeldwebel: 16 Jahre nach Fw und 6 nach Hfw
+  // Oberfeldwebel: 5 Jahre Dienstzeit (A-1340/49), nicht schon ein Jahr nach dem Feldwebel
+  r = await rechne({ laufbahn: 'fw', dg: 'fw', eintritt: '2020-01-01', seit: '2023-01-01' });
+  pruef(r.liste[0][0] === 'ofw' && r.liste[0][1] === '2025-01-01' && /A-1340\/49/.test(await p.evaluate(() => bfRechnen({ laufbahn: 'fw', dg: 'fw', eintritt: '2020-01-01', seit: '2023-01-01' }).liste[0].grund)), 'Oberfeldwebel nach 5 Jahren Dienstzeit: ' + r.liste[0][1]);
+  r = await rechne({ laufbahn: 'fw', dg: 'fw', eintritt: '2020-01-01', seit: '2023-01-01', flieg: true });
+  pruef(r.liste[0][1] === '2024-07-01', 'Oberfeldwebel fliegendes Personal nach 4½ Jahren: ' + r.liste[0][1]);
+  // Oberstabsfeldwebel: 19 Jahre nach Fw und 6 nach Hfw
   r = await rechne({ laufbahn: 'fw', dg: 'stfw', eintritt: '2005-01-01', seit: '2019-01-01', bezug: { fw: '2008-01-01', hfw: '2017-06-01' } });
-  pruef(r.liste[0][0] === 'ostfw' && r.liste[0][1] === '2024-01-01', 'Oberstabsfeldwebel 16 Jahre nach Feldwebel: ' + r.liste[0][1]);
+  pruef(r.liste[0][0] === 'ostfw' && r.liste[0][1] === '2027-01-01', 'Oberstabsfeldwebel 19 Jahre nach Feldwebel (A-1340/49): ' + r.liste[0][1]);
   // Offiziere: Leutnant nach 36 Monaten, Hauptmann 5 Jahre nach Leutnant, Oberst 15 Jahre
   r = await rechne({ laufbahn: 'offz', dg: 'soldat', eintritt: '2024-07-01' });
   const o = Object.fromEntries(r.liste);
-  pruef(o.fj === '2025-07-01' && o.faehnrich === '2026-04-01' && o.ofaehnrich === '2027-01-01' && o.lt === '2027-07-01' && o.olt === '2028-07-01' && o.hptm === '2032-07-01' && o.maj === '2036-07-01' && o.oberstlt === '2037-07-01' && o.oberst === '2042-07-01', 'Offiziere §§ 24, 26: ' + JSON.stringify(o));
+  pruef(o.fj === '2025-07-01' && o.faehnrich === '2026-04-01' && o.ofaehnrich === '2027-01-01' && o.lt === '2027-07-01' && o.olt === '2030-01-01' && o.hptm === '2033-01-01' && o.maj === '2037-07-01' && o.oberstlt === '2040-07-01' && o.oberst === '2044-07-01', 'Offiziere § 24 SLV und Nr. 227 A-1340/49: ' + JSON.stringify(o));
   // Militärfachlicher Dienst: Stabshauptmann 15 Jahre nach Lt und 6 nach Hptm
   r = await rechne({ laufbahn: 'milfd', dg: 'hptm', eintritt: '2000-01-01', seit: '2015-01-01', bezug: { lt: '2010-01-01' } });
   pruef(r.liste[0][0] === 'sthptm' && r.liste[0][1] === '2025-01-01', 'Stabshauptmann § 46: ' + r.liste[0][1]);
@@ -39,7 +44,7 @@ const { chromium } = require('playwright');
   await p.fill('#bf-eintritt', '2020-07-01'); await p.dispatchEvent('#bf-eintritt', 'change');
   await p.fill('#bf-seit', '2023-07-01'); await p.dispatchEvent('#bf-seit', 'change');
   const kopf = await p.textContent('.bf-naechste');
-  pruef(/Oberleutnant/.test(kopf) && /01\.07\.2024/.test(kopf), 'Anzeige nächste Beförderung: ' + kopf.replace(/\s+/g, ' '));
+  pruef(/Oberleutnant/.test(kopf) && /01\.01\.2026/.test(kopf), 'Anzeige nächste Beförderung (2½ Jahre nach Leutnant): ' + kopf.replace(/\s+/g, ' '));
   await p.screenshot({ path: process.argv[2] + '/befoerderung.png', fullPage: true });
   await p.click('#tsk input[value="marine"]', { force: true }); await p.waitForTimeout(200);
   pruef(/Oberleutnant zur See/.test(await p.textContent('.bf-naechste')) && /Kapitänleutnant/.test(await p.textContent('.bf-liste')), 'Marine-Dienstgrade');
