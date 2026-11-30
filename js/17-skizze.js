@@ -23,6 +23,8 @@ var SK_WERKZEUGE = [
     ['pzf', 'Panzerfaust', 'punkt'], ['pzabw', 'PzAbw-Lenkflugkörper', 'punkt'], ['gruppe', 'Gruppe ••', 'punkt'], ['trupp', 'Trupp •', 'punkt'], ['beob', 'Beobachtungsposten', 'punkt']]],
   ['Feuer', [['hsr', 'Hauptschussrichtung', 'linie', 2], ['feuer', 'Feuerbereich', 'linie', 3], ['ziel', 'Zielpunkt mit Entfernung', 'linie', 2]]],
   ['Sperren', [['draht', 'Drahtsperre', 'linie'], ['minen', 'Minensperre', 'flaeche'], ['graben', 'Graben', 'linie']]],
+  // Entfernungsskizze: eigener Standort mit Entfernungsbögen, Geländepunkte mit selbst gerechneter Entfernung
+  ['Entfernung', [['standort', 'Eigener Standort', 'punkt'], ['epunkt', 'Geländepunkt mit Entfernung', 'punkt']]],
   // Panoramaskizze: Ansicht des Geländes von der eigenen Stellung aus, Linien weich geschwungen
   ['Panorama', [['horizont', 'Horizont', 'linie'], ['gelaendelinie', 'Geländelinie', 'linie'], ['waldkulisse', 'Waldrand (Laub)', 'linie'], ['nadelkulisse', 'Waldrand (Nadel)', 'linie'],
     ['hecke', 'Hecke', 'linie'], ['grenze', 'Feuerbereichsgrenze', 'linie', 2], ['haus', 'Haus', 'punkt'], ['kirchturm', 'Kirche', 'punkt'], ['bruecke_ansicht', 'Brücke', 'punkt'], ['gpunkt', 'Geländepunkt', 'punkt']]]
@@ -49,7 +51,9 @@ var SK_ARTEN = {
     dock: [['Linien', 'strasse', 'fach'], ['Flächen', 'nadelwald', 'fach'], ['Zeichen', 'kirche', 'fach'], ['Marschweg', 'marsch', 'wz']] },
   stellung: { name: 'Stellungsskizze', kurz: 'Stellungsskizze', text: 'Schützen und Waffen als NATO-Zeichen, Hauptschussrichtung, Feuerbereich, Zielpunkte und Sperren.',
     dock: [['Stellung', 'schuetze', 'fach'], ['Feuer', 'feuer', 'fach'], ['Gelände', 'nadelwald', 'fach', ['strasse', 'weg', 'fluss', 'boeschung', 'zaun', 'ort', 'nadelwald', 'laubwald', 'mischwald', 'see', 'sumpf', 'gebaeude', 'gehoeft', 'bruecke', 'baum', 'nadelbaum', 'laubbaum', 'gebuesch', 'kuppe', 'hochsitz', 'turm', 'strommast', 'text', 'nord']], ['Sperren', 'draht', 'fach']] },
-  entfernung: { name: 'Entfernungsskizze', kurz: 'Entfernungsskizze', text: 'Eigener Standort und Zielpunkte mit Entfernungen.', bald: true },
+  entfernung: { name: 'Entfernungsskizze', kurz: 'Entfernungsskizze', text: 'Eigener Standort mit Entfernungsbögen, Geländepunkte mit Entfernung, Hauptschussrichtung und Feuerbereich.',
+    dock: [['Entfernung', 'standort', 'fach'], ['Feuer', 'feuer', 'fach', ['hsr', 'feuer', 'grenze']],
+      ['Gelände', 'nadelwald', 'fach', ['strasse', 'weg', 'fluss', 'boeschung', 'zaun', 'ort', 'nadelwald', 'laubwald', 'mischwald', 'see', 'sumpf', 'gebaeude', 'gehoeft', 'bruecke', 'baum', 'nadelbaum', 'laubbaum', 'gebuesch', 'kuppe', 'hochsitz', 'turm', 'strommast', 'windrad', 'kirche', 'text', 'nord']]] },
   panorama: { name: 'Panoramaskizze', kurz: 'Panoramaskizze', text: 'Ansicht des Geländes von der eigenen Stellung aus, mit Geländepunkten und Entfernungen.',
     dock: [['Linien', 'gelaendelinie', 'fach', ['horizont', 'gelaendelinie', 'waldkulisse', 'nadelkulisse', 'hecke', 'strasse', 'weg', 'fluss', 'boeschung', 'strom', 'zaun', 'grenze']],
       ['Objekte', 'haus', 'fach', ['haus', 'kirchturm', 'bruecke_ansicht', 'fabrik', 'turm', 'sendemast', 'windrad', 'strommast', 'hochsitz', 'wegkreuz', 'baum', 'nadelbaum', 'laubbaum', 'gebuesch', 'text', 'nord']], ['Geländepunkt', 'gpunkt', 'wz']] }
@@ -57,7 +61,7 @@ var SK_ARTEN = {
 function skArt(s) { return SK_ARTEN[s && s.art] && !SK_ARTEN[s.art].bald ? s.art : 'gelaende'; }
 function skNeu(name, art) {
   var heute = new Date();
-  return { id: 's' + Date.now(), art: art || 'gelaende', name: name, massstab: art === 'panorama' ? 0 : 25000, zaehlung: 'teil', datum: heute.toISOString().slice(0, 10), unterschrift: '', erlaeuterung: '',
+  return { id: 's' + Date.now(), art: art || 'gelaende', name: name, massstab: art === 'panorama' ? 0 : art === 'entfernung' ? 10000 : 25000, zaehlung: 'teil', datum: heute.toISOString().slice(0, 10), unterschrift: '', erlaeuterung: '',
     elemente: [{ id: 'e' + Date.now(), art: 'nord', pts: [[SK_GX + 148, SK_GY + 18]], winkel: 0 }] };
 }
 function skLaden() {
@@ -335,6 +339,8 @@ function skElementSvg(s, e, mitTreffer) {
     else if (a === 'haus') t = '<path d="M-2.6,2 V-0.8 L0,-3 L2.6,-0.8 V2 Z M-0.7,2 V0.4 H0.7 V2" fill="none" stroke="' + SK_TINTE + '" stroke-width=".45" stroke-linejoin="round"/>';
     else if (a === 'kirchturm') t = '<path d="M-1.2,2 V-2.6 L0,-5.6 L1.2,-2.6 V2 M0,-5.6 V-7.2 M-0.7,-6.6 H0.7 M1.2,2 V-0.4 H5 V2 Z" fill="none" stroke="' + SK_TINTE + '" stroke-width=".45" stroke-linejoin="round"/>';
     else if (a === 'gpunkt') t = '<circle r=".75" fill="' + SK_BLAU + '"/>';
+    else if (a === 'standort') t = '<path d="M0,-3.2 L2.8,1.8 L-2.8,1.8 Z" fill="' + SK_BLAU + '" stroke="' + SK_BLAU + '" stroke-width=".4" stroke-linejoin="round"/><circle cy="3.4" r=".6" fill="' + SK_BLAU + '"/>';
+    else if (a === 'epunkt') t = '<circle r="1.5" fill="none" stroke="' + SK_BLAU + '" stroke-width=".45"/><circle r=".5" fill="' + SK_BLAU + '"/>';
     else if (a === 'beob') t = '<path d="M0,-3 L3,2.2 L-3,2.2 Z" fill="none" stroke="' + (e.feind ? SK_ROT : SK_TINTE) + '" stroke-width=".55" stroke-linejoin="round"/><circle cx="0" cy=".5" r=".55" fill="' + (e.feind ? SK_ROT : SK_TINTE) + '"/>';
     else if (a === 'nadelbaum') t = skNadel(0, 0);
     else if (a === 'laubbaum') t = skLaub(0, 0);
@@ -376,28 +382,61 @@ function skNameAnker(e) {
   return { x: x, y: y, anker: anker };
 }
 // Verschobene Namen hängen an einem dünnen Strich zum Element, wie auf dem Meldeblatt üblich
-function skNameSvg(e, mitTreffer) {
-  if (!e.name || e.art === 'text' || e.art === 'ziel' || !e.pts || !e.pts.length) return '';
+function skNameSvg(e, mitTreffer, s) {
+  var text = e.art === 'epunkt' && s ? [e.name || '', skEpunktEntf(s, e)].filter(function (x) { return x; }).join(' ') : e.name;
+  if (!text || e.art === 'text' || e.art === 'ziel' || !e.pts || !e.pts.length) return '';
   var a = skNameAnker(e), x = a.x, y = a.y, anker = a.anker, h = '';
   if (e.nameVersatz) {
     x += e.nameVersatz[0]; y += e.nameVersatz[1]; anker = 'middle';
     var ax = a.anker === 'start' ? a.x - 3.6 : a.x, ay = a.anker === 'start' ? a.y - 1.2 : a.y, dx = ax - x, dy = ay - y, l = Math.sqrt(dx * dx + dy * dy);
     if (l > 5) h += '<line x1="' + skRund(x + dx / l * 3) + '" y1="' + skRund(y + dy / l * 3) + '" x2="' + skRund(ax - dx / l * 0.8) + '" y2="' + skRund(ay - dy / l * 0.8) + '" stroke="' + SK_BLAU + '" stroke-width=".4" stroke-linecap="round" pointer-events="none"/>';
   }
-  var breite = String(e.name).length * 1.9 + 2;
-  h += '<text x="' + skRund(x) + '" y="' + skRund(y) + '" text-anchor="' + anker + '" dominant-baseline="middle" font-size="3.6" fill="' + SK_BLAU + '" paint-order="stroke" stroke="#F4F0E6" stroke-width="1.1" stroke-linejoin="round" pointer-events="none">' + esc(e.name) + '</text>';
+  var breite = String(text).length * 1.9 + 2;
+  h += '<text x="' + skRund(x) + '" y="' + skRund(y) + '" text-anchor="' + anker + '" dominant-baseline="middle" font-size="3.6" fill="' + SK_BLAU + '" paint-order="stroke" stroke="#F4F0E6" stroke-width="1.1" stroke-linejoin="round" pointer-events="none">' + esc(text) + '</text>';
   if (mitTreffer) h += '<rect class="sk-name" data-sk-name="' + e.id + '" x="' + skRund(anker === 'start' ? x - 1 : x - breite / 2) + '" y="' + skRund(y - 3) + '" width="' + skRund(breite) + '" height="6" fill="rgba(0,0,0,0.001)" pointer-events="all"/>';
+  return h;
+}
+// Entfernungsskizze: Standort, Abstand der Bögen in Metern je Maßstab, Entfernung eines Punkts zum Standort
+function skStandort(s) { return s.elemente.filter(function (e) { return e.art === 'standort'; })[0] || null; }
+function skBogenMeter(s) { return { 10000: 100, 25000: 250, 50000: 500 }[s.massstab] || 100; }
+function skEpunktEntf(s, e) {
+  var st = skStandort(s);
+  if (!st || skOhneMassstab(s)) return '';
+  return skMeter(s, skLaenge(st.pts[0], e.pts[0])).toLocaleString('de-DE') + ' m';
+}
+// Bögen um den Standort, ausgerichtet auf den Feuerbereich, sonst auf die Hauptschussrichtung, sonst nach oben
+function skBoegen(s) {
+  var st = skStandort(s); if (!st) return '';
+  var o = st.pts[0], w1, w2, h = '';
+  var feuer = s.elemente.filter(function (e) { return e.art === 'feuer' && e.pts.length > 2; })[0], hsr = s.elemente.filter(function (e) { return e.art === 'hsr' && e.pts.length > 1; })[0];
+  if (feuer) {
+    w1 = Math.atan2(feuer.pts[1][1] - feuer.pts[0][1], feuer.pts[1][0] - feuer.pts[0][0]); w2 = Math.atan2(feuer.pts[2][1] - feuer.pts[0][1], feuer.pts[2][0] - feuer.pts[0][0]);
+    var d = w2 - w1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    if (d < 0) { var tmp = w1; w1 = w2; w2 = tmp; d = -d; }
+    w1 -= 0.12; w2 = w1 + d + 0.24;
+  } else {
+    var mitte = hsr ? Math.atan2(hsr.pts[hsr.pts.length - 1][1] - hsr.pts[0][1], hsr.pts[hsr.pts.length - 1][0] - hsr.pts[0][0]) : -Math.PI / 2;
+    w1 = mitte - 1.22; w2 = mitte + 1.22;
+  }
+  var ohne = skOhneMassstab(s), schritt = ohne ? 15 : skBogenMeter(s) / skMeterJeMm(s), meter = skBogenMeter(s);
+  for (var k = 1; k * schritt <= 170 && k <= 20; k++) {
+    var r = k * schritt, ax = o[0] + Math.cos(w1) * r, ay = o[1] + Math.sin(w1) * r, bx = o[0] + Math.cos(w2) * r, by = o[1] + Math.sin(w2) * r;
+    h += '<path d="M' + skRund(ax) + ',' + skRund(ay) + ' A' + skRund(r) + ',' + skRund(r) + ' 0 0 1 ' + skRund(bx) + ',' + skRund(by) + '" fill="none" stroke="' + SK_BLAU + '" stroke-width="' + (k % 5 ? '.25' : '.4') + '" stroke-dasharray="' + (k % 5 ? '1.2 1' : 'none') + '" opacity=".75"/>';
+    if (!ohne) h += '<text x="' + skRund(bx + Math.cos(w2) * 1.2) + '" y="' + skRund(by + Math.sin(w2) * 1.2) + '" font-size="2.6" fill="' + SK_BLAU + '" text-anchor="middle" dominant-baseline="middle" paint-order="stroke" stroke="#F4F0E6" stroke-width=".7">' + (k * meter).toLocaleString('de-DE') + '</text>';
+  }
+  if (!feuer) [w1, w2].forEach(function (w) { h += '<line x1="' + o[0] + '" y1="' + o[1] + '" x2="' + skRund(o[0] + Math.cos(w) * 170) + '" y2="' + skRund(o[1] + Math.sin(w) * 170) + '" stroke="' + SK_BLAU + '" stroke-width=".2" opacity=".5"/>'; });
   return h;
 }
 function skSvg(s, bearbeiten) {
   var h = skDefs() + skBlatt(s) + '<g clip-path="url(#sk-raster-clip)">';
+  if (skArt(s) === 'entfernung') h += skBoegen(s);
   // Flächen unten, dann Linien, dann Zeichen
   var rang = function (e) { var f = SK_ART[e.art] ? SK_ART[e.art].form : 'punkt'; return f === 'flaeche' ? 0 : (f === 'linie' ? (e.art === 'marsch' ? 2 : 1) : 3); };
   s.elemente.slice().sort(function (a, b) { return rang(a) - rang(b); }).forEach(function (e) {
     h += '<g class="sk-el' + (bearbeiten && skAuswahl === e.id ? ' gewaehlt' : '') + (e.gesperrt ? ' gesperrt' : '') + '" data-sk="' + e.id + '">' + skElementSvg(s, e, bearbeiten) + '</g>';
   });
   // Namen ganz oben, damit sie lesbar und greifbar bleiben
-  s.elemente.forEach(function (e) { h += skNameSvg(e, bearbeiten); });
+  s.elemente.forEach(function (e) { h += skNameSvg(e, bearbeiten, s); });
   h += '</g>';
   if (bearbeiten) {
     // Begonnene Linie oder Fläche
@@ -576,16 +615,17 @@ function skSetzen(p) {
   var f = SK_ART[skWerkzeug].form;
   if (f === 'punkt') {
     var e = { id: 'e' + Date.now(), art: skWerkzeug, pts: [p], winkel: 0 };
+    if (skWerkzeug === 'standort') { skMerken(); skAktiv().elemente = skAktiv().elemente.filter(function (x) { return x.art !== 'standort'; }); skAktiv().elemente.push(e); skWerkzeug = null; skSpeichern(); skRendern(); return; }
     if (skWerkzeug === 'nato' && skNatoWahl) { e.sidc = skNatoWahl.sidc; e.opt = skNatoWahl.opt; e.titel = skNatoWahl.titel; e.feind = skNatoWahl.feind; }
     skMerken();
     skAktiv().elemente.push(e);
-    if (skWerkzeug === 'gpunkt') {
+    if (skWerkzeug === 'gpunkt' || skWerkzeug === 'epunkt') {
       // Geländepunkt: Beschriftung über dem Punkt, gleich Namen und Entfernung eintippen
       e.nameVersatz = [-3.6, -15]; e.name = '';
       skWerkzeug = null; skAuswahl = e.id;
       skSpeichern(); skRendern();
       var gf = $('sk-v-name');
-      if (gf) { gf.placeholder = 'z. B. Steinbrücke 400'; gf.focus(); }
+      if (gf) { gf.placeholder = e.art === 'epunkt' ? (skOhneMassstab(skAktiv()) ? 'z. B. Spitzbaum 450' : 'z. B. Spitzbaum') : 'z. B. Steinbrücke 400'; gf.focus(); }
       return;
     }
     if (skWerkzeug === 'text') {
@@ -727,6 +767,8 @@ function skVollLeiste() {
     var art = e.art === 'nato' ? { name: e.titel || 'Taktisches Zeichen', form: 'punkt' } : SK_ART[e.art] || { name: e.art, form: 'punkt' }, info = e.gesperrt ? 'gesperrt' : 'Ziehen zum Verschieben';
     if (e.art === 'marsch') { var l = 0; for (var i = 1; i < e.pts.length; i++) l += skLaenge(e.pts[i - 1], e.pts[i]); info = skOhneMassstab(skAktiv()) ? 'Entfernungen der Reihe nach eintragen' : 'zusammen ' + skMeter(skAktiv(), l).toLocaleString('de-DE') + ' m'; }
     else if (e.art === 'gpunkt') info = 'Name und Entfernung eintippen; die Beschriftung lässt sich ziehen';
+    else if (e.art === 'epunkt') info = !skStandort(skAktiv()) ? 'Zuerst den eigenen Standort setzen, dann rechnet sich die Entfernung' : skOhneMassstab(skAktiv()) ? 'Ohne Maßstab: Entfernung mit in den Namen schreiben' : 'Entfernung zum Standort ' + skEpunktEntf(skAktiv(), e);
+    else if (e.art === 'standort') info = 'Von hier aus zählen die Entfernungsbögen' + (skOhneMassstab(skAktiv()) ? '' : ' (alle ' + skBogenMeter(skAktiv()) + ' m)');
     else if (e.art === 'ziel') info = skOhneMassstab(skAktiv()) ? 'Ohne Maßstab: Entfernung mit in den Namen schreiben' : 'Entfernung ' + skMeter(skAktiv(), skLaenge(e.pts[0], e.pts[1])).toLocaleString('de-DE') + ' m';
     else if (skIstNato(e) || e.art === 'beob') info = (e.feind ? 'Feind' : 'Eigene Kräfte') + (e.gesperrt ? ' · gesperrt' : ' · Ziehen zum Verschieben');
     else if (art.form !== 'punkt' && !e.gesperrt) info = 'Ziehen verschiebt, Griffe verschieben Punkte';
@@ -739,8 +781,8 @@ function skVollLeiste() {
       (e.gesperrt ? '' : '<button type="button" class="sk-v-knopf gefahr" data-v="loeschen">Löschen</button>') +
       '<button type="button" class="sk-v-knopf primaer" data-v="auswahlfertig">Fertig</button></div>';
   } else if (skWerkzeug) {
-    var f = SK_ART[skWerkzeug].form, hinweis = skWerkzeug === 'text' ? 'Auf das Blatt tippen, dann Text eingeben' : f === 'punkt' ? 'Auf das Blatt tippen, mehrmals möglich'
-      : ({ hsr: 'Stellung, dann die Richtung antippen', grenze: 'Oberes und unteres Ende antippen', gpunkt: 'Auf das Objekt tippen, dann Namen eintippen', feuer: 'Stellung, dann linke und rechte Grenze antippen', ziel: 'Stellung, dann das Ziel antippen' }[skWerkzeug] ||
+    var f = SK_ART[skWerkzeug].form, hinweis = skWerkzeug === 'text' ? 'Auf das Blatt tippen, dann Text eingeben' : f === 'punkt' && skWerkzeug !== 'standort' && skWerkzeug !== 'epunkt' ? 'Auf das Blatt tippen, mehrmals möglich'
+      : ({ hsr: 'Stellung, dann die Richtung antippen', grenze: 'Oberes und unteres Ende antippen', gpunkt: 'Auf das Objekt tippen, dann Namen eintippen', standort: 'Auf die eigene Stellung tippen; die Entfernungsbögen erscheinen', epunkt: 'Auf den Geländepunkt tippen, dann Namen eintippen; die Entfernung rechnet sich', feuer: 'Stellung, dann linke und rechte Grenze antippen', ziel: 'Stellung, dann das Ziel antippen' }[skWerkzeug] ||
         (skWerkzeug === 'marsch' ? 'Start, dann die Wegpunkte antippen' : f === 'flaeche' ? 'Umriss Punkt für Punkt antippen' : 'Punkte nacheinander antippen')) + (skPunkte.length ? ' · ' + skPunkte.length + ' gesetzt' : '');
     h = '<div class="sk-v-kopf">' + skIcon(skWerkzeug, skWerkzeug === 'nato' ? skNatoWahl : null) + '<div><b>' + esc(skWerkzeug === 'nato' && skNatoWahl ? skNatoWahl.titel : SK_ART[skWerkzeug].name) + '</b><small>' + hinweis + '</small></div><button type="button" class="sk-v-x" data-v="abbrechen" aria-label="Werkzeug beenden">✕</button></div>' +
       '<div class="sk-v-knoepfe">' + (f === 'punkt' ? '' : '<button type="button" class="sk-v-knopf" data-v="punktzurueck"' + (skPunkte.length ? '' : ' disabled') + '>↶ Punkt zurück</button>') +
