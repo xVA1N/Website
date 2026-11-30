@@ -1222,6 +1222,7 @@ function sbxPhasenKarte() {
   }).join('') + '</div>';
   h += '<input type="text" class="sk-v-name" id="sbx-ph-name" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="Name der Phase" value="' + esc(sbxPh().name) + '">';
   h += '<div class="sk-v-knoepfe"><button type="button" class="sk-v-knopf gefahr" data-sbx-ph-weg' + (sbxAkt.phasen.length > 1 ? '' : ' disabled') + '>Phase löschen</button><button type="button" class="sk-v-knopf" data-sbx-ph-name-ok>Umbenennen</button><button type="button" class="sk-v-knopf primaer" data-sbx-ph-neu>+ Neue Phase</button></div>';
+  h += '<button type="button" class="sk-v-knopf sbx-pdf-knopf" data-sbx-pdf>Befehlsausgabe als PDF (' + sbxAkt.phasen.length + (sbxAkt.phasen.length === 1 ? ' Seite' : ' Seiten') + ')</button>';
   return h;
 }
 
@@ -1741,6 +1742,7 @@ $('sbx-unten-karte').addEventListener('click', function (ev) {
   if (b.hasAttribute('data-sbx-ph-zu')) { sbxPhasenOffen = false; sbxUntenZeigen(); return; }
   if (b.hasAttribute('data-sbx-ph-geh')) { sbxPhaseWechseln(+b.getAttribute('data-sbx-ph-geh')); sbxUntenZeigen(); return; }
   if (b.hasAttribute('data-sbx-ph-name-ok')) { sbxPhaseName(); return; }
+  if (b.hasAttribute('data-sbx-pdf')) { sbxPdfSpeichern(); return; }
   if (b.hasAttribute('data-sbx-ph-neu')) {
     sbxMerken();
     var neu = JSON.parse(JSON.stringify(sbxPh())); neu.name = 'Phase ' + (sbxAkt.phasen.length + 1);
@@ -1777,4 +1779,97 @@ $('sbx-unten-karte').addEventListener('change', function (ev) {
 // Seite verlassen: Sandkasten schließen und sichern
 window.addEventListener('hashchange', function () { if (location.hash !== '#sandkasten') sbxSchliessen(); });
 window.addEventListener('pagehide', function () { if (sbxAkt) sbxSichern(); });
+
+/* ===== Befehlsausgabe als PDF: je Phase eine Seite mit Bild und Namen der Phase ===== */
+// Kleiner PDF-Schreiber ohne fremde Bibliothek: JPEG-Bilder (DCTDecode) und Text in Helvetica (WinAnsi)
+var SBX_WINANSI = { '€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97 };
+function sbxPdfText(t) {
+  var r = '';
+  for (var i = 0; i < t.length; i++) {
+    var ch = t.charAt(i), c = SBX_WINANSI[ch] || t.charCodeAt(i);
+    if (c > 255 || (c < 32 && c !== 9)) c = 63;
+    if (c === 40 || c === 41 || c === 92) r += '\\';
+    r += String.fromCharCode(c);
+  }
+  return '(' + r + ')';
+}
+// Breite von Helvetica grob schätzen (für Kürzen langer Titel)
+function sbxPdfKuerzen(t, groesse, max) {
+  var w = function (x) { return x.length * groesse * 0.53; };
+  if (w(t) <= max) return t;
+  while (t.length > 1 && w(t + '…') > max) t = t.slice(0, -1);
+  return t + '…';
+}
+function sbxPdfBauen(seiten) {
+  var teile = [], laenge = 0, xref = [];
+  function bytes(s) { var u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; }
+  function dazu(x) { var u = typeof x === 'string' ? bytes(x) : x; teile.push(u); laenge += u.length; }
+  function obj(nr, kopf, strom) {
+    xref[nr] = laenge;
+    if (strom) { dazu(nr + ' 0 obj\n' + kopf.replace('>>', ' /Length ' + strom.length + ' >>') + '\nstream\n'); dazu(strom); dazu('\nendstream\nendobj\n'); }
+    else dazu(nr + ' 0 obj\n' + kopf + '\nendobj\n');
+  }
+  dazu('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  var n = seiten.length, kinder = [];
+  for (var i = 0; i < n; i++) kinder.push((5 + i * 3) + ' 0 R');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [' + kinder.join(' ') + '] /Count ' + n + ' >>');
+  obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  obj(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  seiten.forEach(function (s, i) {
+    var p = 5 + i * 3, quer = s.w >= s.h, PW = quer ? 842 : 595, PH = quer ? 595 : 842, rand = 36;
+    // Bildfläche zwischen Kopf (Titel, Unterzeile) und Fuß
+    var oben = PH - 92, unten = 46, bw = PW - 2 * rand, bh = oben - unten, f = Math.min(bw / s.w, bh / s.h);
+    var w = s.w * f, h = s.h * f, x = (PW - w) / 2, y = unten + (bh - h) / 2;
+    var inhalt = 'q ' + w.toFixed(2) + ' 0 0 ' + h.toFixed(2) + ' ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' cm /Im0 Do Q\n' +
+      '0.6 w ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' ' + w.toFixed(2) + ' ' + h.toFixed(2) + ' re S\n' +
+      'BT /F1 18 Tf ' + rand + ' ' + (PH - 52) + ' Td ' + sbxPdfText(sbxPdfKuerzen(s.titel, 18, PW - 2 * rand)) + ' Tj ET\n' +
+      'BT /F2 10 Tf 0.35 g ' + rand + ' ' + (PH - 70) + ' Td ' + sbxPdfText(sbxPdfKuerzen(s.unter, 10, PW - 2 * rand)) + ' Tj ET\n' +
+      'BT /F2 8 Tf 0.45 g ' + rand + ' 26 Td ' + sbxPdfText(sbxPdfKuerzen(s.fuss, 8, PW - 2 * rand - 60)) + ' Tj ET\n' +
+      'BT /F2 8 Tf 0.45 g ' + (PW - rand - 40) + ' 26 Td ' + sbxPdfText((i + 1) + ' / ' + n) + ' Tj ET\n';
+    obj(p, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << /Im0 ' + (p + 2) + ' 0 R >> >> /Contents ' + (p + 1) + ' 0 R >>');
+    obj(p + 1, '<< >>', bytes(inhalt));
+    obj(p + 2, '<< /Type /XObject /Subtype /Image /Width ' + s.w + ' /Height ' + s.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode >>', s.jpeg);
+  });
+  var start = laenge, anzahl = 5 + n * 3, x = 'xref\n0 ' + anzahl + '\n0000000000 65535 f \n';
+  for (var k = 1; k < anzahl; k++) x += ('0000000000' + xref[k]).slice(-10) + ' 00000 n \n';
+  dazu(x + 'trailer\n<< /Size ' + anzahl + ' /Root 1 0 R >>\nstartxref\n' + start + '\n%%EOF\n');
+  return new Blob(teile, { type: 'application/pdf' });
+}
+// Jede Phase in der aktuellen Ansicht aufnehmen (weißer Hintergrund unter dem Bild, weil JPEG keine Transparenz kennt)
+function sbxPhasenBilder() {
+  var alt = sbxAkt.phase, q = sbxT.renderer.domElement, bilder = [];
+  sbxKameraSetzen();
+  sbxAkt.phasen.forEach(function (p, i) {
+    sbxAkt.phase = i; sbxLinienAktualisieren(); sbxZeichenAktualisieren();
+    sbxT.renderer.render(sbxT.scene, sbxT.cam);
+    var c = document.createElement('canvas'); c.width = q.width; c.height = q.height;
+    var k = c.getContext('2d'); k.fillStyle = '#FFFFFF'; k.fillRect(0, 0, c.width, c.height); k.drawImage(q, 0, 0);
+    var d = atob(c.toDataURL('image/jpeg', 0.86).split(',')[1]), u = new Uint8Array(d.length);
+    for (var j = 0; j < d.length; j++) u[j] = d.charCodeAt(j);
+    bilder.push({ jpeg: u, w: c.width, h: c.height, name: p.name });
+  });
+  sbxAkt.phase = alt; sbxLinienAktualisieren(); sbxZeichenAktualisieren();
+  sbxT.renderer.render(sbxT.scene, sbxT.cam);
+  return bilder;
+}
+function sbxPdfSpeichern() {
+  if (!sbxT || !sbxAkt) return;
+  var s = sbxAkt, n = s.phasen.length, name = s.name || 'Sandkasten';
+  var quelle = s.art === 'echt' ? ' · Höhen: Mapzen/AWS Terrain Tiles · Karte © OpenStreetMap-Mitwirkende' : '';
+  var heute = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  try {
+    var seiten = sbxPhasenBilder().map(function (b, i) {
+      return {
+        jpeg: b.jpeg, w: b.w, h: b.h,
+        titel: 'Phase ' + (i + 1) + ': ' + b.name,
+        unter: name + ' · Befehlsausgabe · ' + n + (n === 1 ? ' Phase' : ' Phasen'),
+        fuss: 'Erstellt mit MeinKamerad am ' + heute + ' · Übungslage, keine echten Daten' + quelle
+      };
+    });
+    msLaden(sbxPdfBauen(seiten), sbxDateiname(s) + '-befehlsausgabe.pdf');
+    sbxMeldung('PDF mit ' + n + (n === 1 ? ' Seite' : ' Seiten') + ' gespeichert');
+  } catch (e) { sbxMeldung('Das PDF konnte nicht erstellt werden.'); }
+}
+
 if (aktuelleAnsicht === 'sandkasten') zeigeSandkasten();
