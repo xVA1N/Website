@@ -1008,3 +1008,14 @@ html.sk-voll, html.sk-voll body { overflow: hidden; overscroll-behavior: none; }
 .ln-ende { display: grid; justify-items: center; gap: 2px; padding: 18px 0 8px; }
 .ln-ende b { font-size: 2rem; }
 .ln-ende span { color: var(--muted); }
+
+/* Assessment: räumliches Denken und Merkfähigkeit */
+.at-raum { display: block; width: 100%; max-width: 520px; height: auto; margin: 12px auto 0; }
+.at-stapel { max-width: 220px; }
+.at-merk-hinweis { margin: 0 0 10px; color: var(--muted); }
+.at-merk-zahl { padding: 18px; border-radius: 12px; background: var(--soft); text-align: center; font-family: var(--font-mono); font-size: 2rem; font-weight: 500; letter-spacing: .08em; }
+.at-merk-woerter { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px; border-radius: 12px; background: var(--soft); }
+.at-merk-woerter span { padding: 6px 10px; border-radius: 8px; background: var(--surface); font-weight: 700; }
+.at-merk-raster { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 64px); gap: 4px; justify-content: center; }
+.at-merk-raster span { display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 1.8rem; }
+.at-merk-meldung { padding: 14px; border-left: 4px solid var(--accent); border-radius: 8px; background: var(--soft); font-size: 1.05rem; line-height: 1.5; }
