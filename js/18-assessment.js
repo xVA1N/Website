@@ -2,7 +2,7 @@
    Aufgaben werden zufällig erzeugt, Ergebnisse bleiben im Browser. Teil von index.html, Reihenfolge der Skripte beachten. */
 'use strict';
 
-var AT_BEREICHE = { mathe: 'Mathe', logik: 'Logik', konzentration: 'Konzentration', englisch: 'Englisch' };
+var AT_BEREICHE = { mathe: 'Mathe', logik: 'Logik', konzentration: 'Konzentration', englisch: 'Englisch', raum: 'Räumliches Denken', merk: 'Merkfähigkeit' };
 var AT_STUFEN = ['leicht', 'mittel', 'schwer'];
 var AT_KEY = 'meinkamerad-assessment';
 
@@ -393,7 +393,181 @@ var AT_SPRACHE = {
     return atAufgabe('englisch', 'Lückentext', 'Setze das passende Wort ein:<div class="at-satz" lang="en">' + satz + '</div>', atAuswahl(e[2], e[3]), e[4] + ' → ' + e[1].replace('___', e[2]));
   }
 };
-var AT_GEN = { mathe: AT_MATHE, logik: AT_LOGIK, konzentration: AT_KONZ, englisch: AT_SPRACHE };
+/* ===== Räumliches Denken ===== */
+// Figuren aus Quadraten (Polyominos): Zellen [x, y], Drehen um 90°, Spiegeln, vergleichbar machen
+function atFigNorm(z) {
+  var mx = Math.min.apply(null, z.map(function (c) { return c[0]; })), my = Math.min.apply(null, z.map(function (c) { return c[1]; }));
+  return z.map(function (c) { return [c[0] - mx, c[1] - my]; }).sort(function (a, b) { return a[1] - b[1] || a[0] - b[0]; });
+}
+function atFigKey(z) { return atFigNorm(z).map(function (c) { return c.join(','); }).join(';'); }
+function atFigDreh(z, k) { var r = z; for (var i = 0; i < (k % 4); i++) r = r.map(function (c) { return [c[1], -c[0]]; }); return atFigNorm(r); }
+function atFigSpiegel(z) { return atFigNorm(z.map(function (c) { return [-c[0], c[1]]; })); }
+function atFigDrehungen(z) { var s = {}; for (var k = 0; k < 4; k++) s[atFigKey(atFigDreh(z, k))] = 1; return s; }
+function atFigZufall(n) {
+  var z = [[0, 0]], frei = function (x, y) { return !z.some(function (c) { return c[0] === x && c[1] === y; }); };
+  while (z.length < n) {
+    var c = atWahl(z), d = atWahl([[1, 0], [-1, 0], [0, 1], [0, -1]]);
+    if (frei(c[0] + d[0], c[1] + d[1])) z.push([c[0] + d[0], c[1] + d[1]]);
+  }
+  return atFigNorm(z);
+}
+// Figur, deren Spiegelbild keine Drehung von ihr ist (sonst gäbe es zwei richtige Antworten)
+function atFigUnsymmetrisch(n) {
+  for (var v = 0; v < 200; v++) { var f = atFigZufall(n); if (!atFigDrehungen(f)[atFigKey(atFigSpiegel(f))]) return f; }
+  return atFigNorm([[0, 0], [1, 0], [2, 0], [2, 1], [3, 1]].slice(0, n));
+}
+function atFigSvg(z, gr, x0, y0, farbe) {
+  return z.map(function (c) { return '<rect x="' + (x0 + c[0] * gr) + '" y="' + (y0 + c[1] * gr) + '" width="' + gr + '" height="' + gr + '" fill="' + (farbe || '#9DB89F') + '" stroke="#1A221C" stroke-width="1.2"/>'; }).join('');
+}
+// Ausgangsfigur links (optional) und vier Figuren A–D
+function atFigTafel(start, figuren) {
+  var gr = 13, feld = 6 * gr, h = '', breite = (start ? 1 : 0) * (feld + 20) + 4 * (feld + 10) + 10;
+  var mitte = function (z, x, y) { var w = (Math.max.apply(null, z.map(function (c) { return c[0]; })) + 1) * gr, hh = (Math.max.apply(null, z.map(function (c) { return c[1]; })) + 1) * gr; return atFigSvg(z, gr, x + (feld - w) / 2, y + (feld - hh) / 2); };
+  var x = 5;
+  if (start) { h += mitte(start, x, 22) + '<text x="' + (x + feld / 2) + '" y="14" text-anchor="middle" font-size="11" fill="#58635B">Ausgangsfigur</text>'; x += feld + 12; h += '<line x1="' + (x - 4) + '" y1="18" x2="' + (x - 4) + '" y2="' + (feld + 26) + '" stroke="#C9CEC5"/>'; x += 8; }
+  figuren.forEach(function (z, i) { h += mitte(z, x, 22) + '<text x="' + (x + feld / 2) + '" y="14" text-anchor="middle" font-size="12" font-weight="700" fill="#1A221C">' + 'ABCD'[i] + '</text>'; x += feld + 10; });
+  return '<svg class="at-raum" viewBox="0 0 ' + breite + ' ' + (feld + 30) + '" role="img" aria-label="Figuren">' + h + '</svg>';
+}
+// Würfelnetz prüfen: Würfel über das Netz abrollen; gültig, wenn jede der sechs Seiten genau einmal unten liegt
+function atNetzGueltig(z) {
+  var k = function (c) { return c[0] + ',' + c[1]; }, da = {}, besucht = {}, unten = {};
+  z.forEach(function (c) { da[k(c)] = 1; });
+  var neg = function (v) { return [-v[0], -v[1], -v[2]]; }, vk = function (v) { return v.join(','); };
+  var start = z[0], warte = [[start, [0, 0, -1], [1, 0, 0], [0, 1, 0]]];
+  besucht[k(start)] = 1;
+  while (warte.length) {
+    var w = warte.shift(), c = w[0], d = w[1], px = w[2], py = w[3];
+    if (unten[vk(d)]) return false;
+    unten[vk(d)] = 1;
+    [[1, 0, px, neg(d), py], [-1, 0, neg(px), d, py], [0, 1, py, px, neg(d)], [0, -1, neg(py), px, d]].forEach(function (s) {
+      var n = [c[0] + s[0], c[1] + s[1]];
+      if (!da[k(n)] || besucht[k(n)]) return;
+      besucht[k(n)] = 1;
+      warte.push([n, s[2], s[0] ? s[3] : px, s[1] ? s[4] : py]);
+    });
+  }
+  return Object.keys(unten).length === 6;
+}
+// Würfelstapel in Schrägansicht: hinten höher als vorn, damit alle Türme sichtbar sind
+function atStapelSvg(hoehen) {
+  var w = 22, hh = 11, hz = 22, n = hoehen.length, h = '', minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, teile = [];
+  for (var s = 0; s <= 2 * (n - 1); s++) for (var y = 0; y < n; y++) {
+    var x = s - y; if (x < 0 || x >= n) continue;
+    for (var zz = 0; zz < hoehen[y][x]; zz++) {
+      var cx = (x - y) * w, cy = (x + y) * hh - zz * hz;
+      teile.push('<path d="M' + cx + ',' + (cy - hh) + ' L' + (cx + w) + ',' + cy + ' L' + cx + ',' + (cy + hh) + ' L' + (cx - w) + ',' + cy + ' Z" fill="#E8EEE2" stroke="#1A221C" stroke-width="1"/>' +
+        '<path d="M' + (cx - w) + ',' + cy + ' L' + cx + ',' + (cy + hh) + ' L' + cx + ',' + (cy + hh + hz) + ' L' + (cx - w) + ',' + (cy + hz) + ' Z" fill="#B7C7B0" stroke="#1A221C" stroke-width="1"/>' +
+        '<path d="M' + (cx + w) + ',' + cy + ' L' + cx + ',' + (cy + hh) + ' L' + cx + ',' + (cy + hh + hz) + ' L' + (cx + w) + ',' + (cy + hz) + ' Z" fill="#8FA488" stroke="#1A221C" stroke-width="1"/>');
+      minX = Math.min(minX, cx - w); maxX = Math.max(maxX, cx + w); minY = Math.min(minY, cy - hh); maxY = Math.max(maxY, cy + hh + hz);
+    }
+  }
+  h = teile.join('');
+  return '<svg class="at-raum at-stapel" viewBox="' + (minX - 4) + ' ' + (minY - 4) + ' ' + (maxX - minX + 8) + ' ' + (maxY - minY + 8) + '" role="img" aria-label="Würfelstapel">' + h + '</svg>';
+}
+var AT_RAUM = {
+  drehung: function (s) {
+    var f = atFigUnsymmetrisch([5, 6, 7][s]), k = atZ(1, 3), richtig = atFigDreh(f, k), dreh = atFigDrehungen(f);
+    // Falsche: zwei verschiedene gespiegelte Lagen, dazu eine andere Figur gleicher Größe; keine doppelt
+    var falsche = [], gesehen = {}, v = 0, spiegelDreh = atFigDrehungen(atFigSpiegel(f));
+    gesehen[atFigKey(richtig)] = 1;
+    atMische([0, 1, 2, 3]).forEach(function (q) { var g = atFigDreh(atFigSpiegel(f), q); if (falsche.length < 2 && !gesehen[atFigKey(g)]) { gesehen[atFigKey(g)] = 1; falsche.push(g); } });
+    while (falsche.length < 3 && v++ < 200) { var g = atFigZufall(f.length); if (!dreh[atFigKey(g)] && !spiegelDreh[atFigKey(g)] && !gesehen[atFigKey(g)]) { gesehen[atFigKey(g)] = 1; falsche.push(g); } }
+    var fig = atMische([richtig].concat(falsche)), r = fig.indexOf(richtig);
+    return { bereich: 'raum', typ: 'Figur drehen', frage: 'Welche Figur ist die <b>gedrehte</b> Ausgangsfigur? (Nur drehen, nicht spiegeln.)' + atFigTafel(f, fig), optionen: ['A', 'B', 'C', 'D'], richtig: r,
+      erklaerung: 'Richtig ist ' + 'ABCD'[r] + ': die Ausgangsfigur um ' + (k * 90) + '° gedreht. Die anderen sind gespiegelt oder anders gebaut – ein auffälliges Teil (Ecke, Ausleger) merken und in Gedanken mitdrehen.' };
+  },
+  spiegel: function (s) {
+    var f = atFigUnsymmetrisch([5, 6, 6][s]), richtig = atFigSpiegel(f), gesehen = {};
+    gesehen[atFigKey(richtig)] = 1;
+    var falsche = [], v = 0;
+    while (falsche.length < 3 && v++ < 100) {
+      var g = atWahl([function () { return atFigDreh(f, atZ(1, 3)); }, function () { return atFigDreh(richtig, atZ(1, 3)); }])();
+      if (!gesehen[atFigKey(g)]) { gesehen[atFigKey(g)] = 1; falsche.push(g); }
+    }
+    var fig = atMische([richtig].concat(falsche)), r = fig.indexOf(richtig);
+    return { bereich: 'raum', typ: 'Spiegelbild', frage: 'Welche Figur ist das <b>Spiegelbild</b> der Ausgangsfigur an einer senkrechten Achse (wie im Spiegel daneben)?' + atFigTafel(f, fig), optionen: ['A', 'B', 'C', 'D'], richtig: r,
+      erklaerung: 'Richtig ist ' + 'ABCD'[r] + ': links und rechts vertauscht, oben und unten bleiben gleich. Die anderen sind nur gedreht oder gedreht und gespiegelt.' };
+  },
+  wuerfelnetz: function () {
+    var gut = null, schlecht = [], keys = {}, v = 0;
+    while ((!gut || schlecht.length < 3) && v++ < 2000) {
+      var n = atFigZufall(6), key = atFigKey(n); if (keys[key]) continue;
+      if (atNetzGueltig(n)) { if (!gut) { gut = n; keys[key] = 1; } }
+      else if (schlecht.length < 3) { schlecht.push(n); keys[key] = 1; }
+    }
+    var fig = atMische([gut].concat(schlecht)), r = fig.indexOf(gut);
+    return { bereich: 'raum', typ: 'Würfelnetz', frage: 'Welches Netz lässt sich zu einem <b>Würfel</b> falten?' + atFigTafel(null, fig), optionen: ['A', 'B', 'C', 'D'], richtig: r,
+      erklaerung: 'Richtig ist ' + 'ABCD'[r] + '. Ein Würfelnetz hat sechs Quadrate, nie vier in einem 2×2-Block und nie mehr als vier in einer Reihe. In Gedanken eine Fläche als Boden nehmen und die anderen hochklappen: Keine zwei dürfen auf derselben Seite landen.' };
+  },
+  wuerfelzaehlen: function (s) {
+    var n = s === 0 ? 2 : 3, hoehen = [], summe = 0, max = [3, 3, 4][s];
+    for (var y = 0; y < n; y++) {
+      hoehen.push([]);
+      for (var x = 0; x < n; x++) {
+        var grenze = Math.min(y ? hoehen[y - 1][x] : max, x ? hoehen[y][x - 1] : max);
+        var hz = atZ(y === 0 && x === 0 ? 1 : 0, grenze); hoehen[y].push(hz); summe += hz;
+      }
+    }
+    if (summe < 3) { hoehen[0][0] = max; summe = 0; hoehen.forEach(function (r) { r.forEach(function (q) { summe += q; }); }); }
+    return atAufgabe('raum', 'Würfel zählen', 'Wie viele Würfel sind es? Jeder Würfel steht auf dem Boden oder auf einem anderen Würfel; verdeckte Würfel darunter zählen mit.' + atStapelSvg(hoehen),
+      atAuswahl(String(summe), [summe + 1, summe - 1, summe + 2, summe - 2].filter(function (q) { return q > 0; }).map(String)), 'Richtig ist ' + summe + '. Turm für Turm zählen: Die Höhe jedes Turms ablesen und zusammenzählen, auch die verdeckten unteren Würfel.');
+  }
+};
+
+/* ===== Merkfähigkeit: erst einprägen, dann verdeckt fragen ===== */
+var AT_MERK_WOERTER = ['Kompass', 'Funkgerät', 'Fernglas', 'Feldflasche', 'Zeltbahn', 'Spaten', 'Karte', 'Helm', 'Rucksack', 'Stirnlampe', 'Brücke', 'Kirche', 'Hochsitz', 'Waldrand', 'Kuppe', 'Bachlauf',
+  'Schranke', 'Leuchtpistole', 'Verbandpäckchen', 'Schlafsack', 'Kocher', 'Tarnnetz', 'Sandsack', 'Stacheldraht', 'Funkspruch', 'Meldeblock', 'Wegkreuz', 'Windrad', 'Scheune', 'Graben'];
+var AT_MERK_POS = ['oben links', 'oben Mitte', 'oben rechts', 'Mitte links', 'Mitte', 'Mitte rechts', 'unten links', 'unten Mitte', 'unten rechts'];
+function atMerk(typ, merkenHtml, sek, frage, auswahl, erklaerung) {
+  var a = atAufgabe('merk', typ, frage, auswahl, erklaerung); a.merken = { html: merkenHtml, sek: sek }; return a;
+}
+var AT_MERK = {
+  zahlenfolge: function (s) {
+    var n = [5, 7, 9][s], z = ''; for (var i = 0; i < n; i++) z += atZ(0, 9);
+    var falsch = [], v = 0;
+    while (falsch.length < 3 && v++ < 50) {
+      var a = z.split(''), k = atZ(0, n - 2), art = atZ(0, 1);
+      if (art) { var t = a[k]; a[k] = a[k + 1]; a[k + 1] = t; } else a[k] = String((+a[k] + atZ(1, 8)) % 10);
+      var f = a.join(''); if (f !== z && falsch.indexOf(f) < 0) falsch.push(f);
+    }
+    var tr = function (x) { return x.replace(/(\d{3})(?=\d)/g, '$1 '); };
+    return atMerk('Zahlenfolge', '<div class="at-merk-zahl">' + tr(z) + '</div>', [8, 8, 9][s], 'Welche Zahlenfolge wurde gezeigt?', atAuswahl(tr(z), falsch.map(tr)),
+      'Richtig ist ' + tr(z) + '. Tipp: Zahlen in Dreiergruppen merken und leise wiederholen.');
+  },
+  woerter: function (s) {
+    var n = [6, 8, 10][s], alle = atMische(AT_MERK_WOERTER), liste = alle.slice(0, n), neu = alle[n];
+    var auswahl = atAuswahl(neu, atMische(liste).slice(0, 3));
+    return atMerk('Wortliste', '<div class="at-merk-woerter">' + liste.map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + '</div>', [10, 12, 14][s],
+      'Welches Wort kam <b>nicht</b> in der Liste vor?', auswahl, '„' + neu + '“ war nicht dabei. Tipp: Die Wörter in eine kleine Geschichte oder einen Weg einbauen.');
+  },
+  positionen: function (s) {
+    var zeichen = atMische(['★', '▲', '●', '■', '◆', '✚']).slice(0, [3, 4, 5][s]), felder = atMische([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, zeichen.length), gesucht = atZ(0, zeichen.length - 1);
+    var raster = '';
+    for (var i = 0; i < 9; i++) { var j = felder.indexOf(i); raster += '<span>' + (j >= 0 ? zeichen[j] : '') + '</span>'; }
+    var richtig = AT_MERK_POS[felder[gesucht]];
+    return atMerk('Positionen', '<div class="at-merk-raster">' + raster + '</div>', [7, 8, 9][s], 'Wo stand das Zeichen <b>' + zeichen[gesucht] + '</b>?',
+      atAuswahl(richtig, atMische(AT_MERK_POS.filter(function (p) { return p !== richtig; }))), 'Es stand ' + richtig + '. Tipp: Das Raster in Zeilen lesen und jedes Zeichen mit seiner Lage benennen („Stern oben links“).');
+  },
+  meldung: function (s) {
+    var trupps = ['Adler', 'Falke', 'Bussard', 'Habicht', 'Sperber', 'Milan'], orte = ['an der Brücke', 'am Waldrand Nord', 'an der Kreuzung', 'am Hochsitz', 'an der Kirche', 'am Bahnübergang'],
+      richt = ['nach Norden', 'nach Süden', 'nach Osten', 'nach Westen'], art = ['Radfahrzeuge', 'Kettenfahrzeuge', 'Lkw', 'Fußtrupps'];
+    var t = atWahl(trupps), o = atWahl(orte), r = atWahl(richt), a = atWahl(art), anz = atZ(2, 7), std = atZ(5, 22), min = atZ(0, 11) * 5;
+    var zeit = String(std).padStart(2, '0') + ':' + String(min).padStart(2, '0');
+    var satz = 'Um <b>' + zeit + ' Uhr</b> meldet Spähtrupp <b>' + t + '</b>: <b>' + anz + ' ' + a + '</b> ' + o + ', Bewegung ' + r + '.';
+    var fragen = [
+      ['Um wie viel Uhr kam die Meldung?', zeit, [String(std).padStart(2, '0') + ':' + String((min + 10) % 60).padStart(2, '0'), String((std + 1) % 24).padStart(2, '0') + ':' + String(min).padStart(2, '0'), String((std + 23) % 24).padStart(2, '0') + ':' + String((min + 50) % 60).padStart(2, '0')]],
+      ['Wie viele Fahrzeuge oder Trupps wurden gemeldet?', String(anz), [String(anz + 1), String(anz - 1), String(anz + 2)]],
+      ['Wo wurden sie gesehen?', o, orte.filter(function (x) { return x !== o; })],
+      ['Welcher Spähtrupp meldete?', t, trupps.filter(function (x) { return x !== t; })],
+      ['In welche Richtung bewegten sie sich?', r, richt.filter(function (x) { return x !== r; })]
+    ];
+    var f = s === 0 ? atWahl(fragen.slice(1, 4)) : atWahl(fragen);
+    return atMerk('Lagemeldung', '<div class="at-merk-meldung">' + satz + '</div>', [8, 8, 7][s], f[0], atAuswahl(f[1], atMische(f[2])),
+      'Richtig ist „' + f[1] + '“. Tipp: Meldungen nach dem Schema Wann – Wer – Was – Wo – Wohin merken.');
+  }
+};
+
+var AT_GEN = { mathe: AT_MATHE, logik: AT_LOGIK, konzentration: AT_KONZ, englisch: AT_SPRACHE, raum: AT_RAUM, merk: AT_MERK };
 function atNeueAufgabe(bereich, stufe) {
   var g = AT_GEN[bereich], typen = Object.keys(g);
   if (bereich === 'mathe' && stufe === 0) typen = typen.filter(function (t) { return t !== 'bruch'; });
@@ -438,12 +612,9 @@ function atWert(name) { var r = document.querySelector('input[name="' + name + '
 function atStarten(modus) {
   var aufgaben = [], i, bereich = atWert('at-bereich') || 'gemischt', stufe = +(atWert('at-stufe') || 1);
   if (modus === 'test') {
-    // Testsimulation: 6 Mathe, 6 Logik, 4 Konzentration, 4 Englisch, Stufe mittel, gemischt
+    // Testsimulation: 5 Mathe, 5 Logik, 3 Konzentration, 3 Englisch, 2 Räumliches Denken, 2 Merkfähigkeit, Stufe mittel, gemischt
     stufe = 1;
-    for (i = 0; i < 6; i++) aufgaben.push(atNeueAufgabe('mathe', stufe));
-    for (i = 0; i < 6; i++) aufgaben.push(atNeueAufgabe('logik', stufe));
-    for (i = 0; i < 4; i++) aufgaben.push(atNeueAufgabe('konzentration', stufe));
-    for (i = 0; i < 4; i++) aufgaben.push(atNeueAufgabe('englisch', stufe));
+    [['mathe', 5], ['logik', 5], ['konzentration', 3], ['englisch', 3], ['raum', 2], ['merk', 2]].forEach(function (x) { for (i = 0; i < x[1]; i++) aufgaben.push(atNeueAufgabe(x[0], stufe)); });
     aufgaben = atMische(aufgaben);
     atSpeichern();
   } else {
@@ -474,9 +645,28 @@ function atAufgabeZeigen() {
   $('at-fortschritt').textContent = 'Aufgabe ' + (l.nr + 1) + ' von ' + l.aufgaben.length;
   $('at-balken-fill').style.width = (l.nr / l.aufgaben.length * 100) + '%';
   $('at-bereich').textContent = AT_BEREICHE[a.bereich] + ' · ' + a.typ;
+  $('at-feedback').hidden = true; $('at-weiter').hidden = true;
+  clearInterval(atMerkUhr);
+  if (a.merken) {
+    // Merkfähigkeit: Inhalt einige Sekunden zeigen, dann verdecken und erst danach fragen
+    var rest = a.merken.sek, nr = l.nr;
+    $('at-optionen').innerHTML = '';
+    $('at-frage').innerHTML = '<p class="at-merk-hinweis">Präge dir das ein. Es verschwindet in <b id="at-merk-rest">' + rest + '</b> Sekunden.</p>' + a.merken.html;
+    atMerkUhr = setInterval(function () {
+      if (!atLauf || atLauf.nr !== nr) { clearInterval(atMerkUhr); return; }
+      rest--;
+      var el = document.getElementById('at-merk-rest'); if (el) el.textContent = rest;
+      if (rest <= 0) { clearInterval(atMerkUhr); atFrageZeigen(a); }
+    }, 1000);
+    return;
+  }
+  atFrageZeigen(a);
+}
+var atMerkUhr = 0;
+function atFrageZeigen(a) {
+  atLauf.aufgabeStart = Date.now();
   $('at-frage').innerHTML = a.frage;
   $('at-optionen').innerHTML = a.optionen.map(function (o, i) { return '<button type="button" class="at-option" data-at-i="' + i + '">' + esc(o) + '</button>'; }).join('');
-  $('at-feedback').hidden = true; $('at-weiter').hidden = true;
 }
 $('at-optionen').addEventListener('click', function (ev) {
   var b = ev.target.closest('button[data-at-i]');
