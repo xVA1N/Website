@@ -1021,6 +1021,7 @@
       <div class="u-felder p-felder">
         <div><label class="label" for="p-eintritt" style="display:block">Diensteintritt</label><input type="date" id="p-eintritt"></div>
         <div><label class="label" for="p-stufe-seit" style="display:block">Aktuelle Stufe seit</label><input type="month" id="p-stufe-seit"></div>
+        <div><label class="label" for="p-dzende" style="display:block">Dienstzeitende (SaZ)</label><input type="date" id="p-dzende"></div>
       </div>
       <div id="p-zeitstrahl"></div>
     </section>
@@ -1136,9 +1137,11 @@
           <li><strong>Feldwebel:</strong> Feldwebel nach 3 Jahren (mit Feldwebelprüfung), <strong>Oberfeldwebel nach 5 Jahren</strong> Dienstzeit (SaZ: Verpflichtungszeit mindestens 8 Jahre), Hauptfeldwebel nach 8 Jahren (SaZ: mindestens 12 Jahre), Oberstabsfeldwebel 19 Jahre nach dem Feldwebel und 6 Jahre nach dem Hauptfeldwebel. Für den Stabsfeldwebel ist die feste Frist von 16 Jahren entfallen; ab 2027 zählen Verwendungsaufbau und Leistung.</li>
           <li><strong>Offiziere des Truppendienstes</strong> (Jahre seit dem Leutnant): Oberleutnant 2½, Hauptmann 5½, Major 10, Oberstleutnant 13, Oberst 17. Leutnant nach 36 Monaten mit Offizierprüfung.</li>
           <li><strong>Militärfachlicher Dienst</strong> (seit dem Leutnant): Oberleutnant 2½, Hauptmann 5½, Stabshauptmann 15 Jahre und 6 Jahre seit dem Hauptmann.</li>
+          <li><strong>Sanitätsoffiziere</strong> (seit dem Stabsarzt): Oberstabsarzt 2, Oberfeldarzt 5 (mit Facharztanerkennung früher), Oberstarzt 10 Jahre. <strong>Militärmusik</strong> (seit dem Hauptmann): Major 3, Oberstleutnant 6, Oberst 13 Jahre. <strong>Geoinformationsdienst</strong> (seit dem Oberleutnant): Hauptmann 4½, Major 9, Oberstleutnant 12, Oberst 16 Jahre.</li>
           <li>Fliegendes Personal, Kampfschwimmer und Kommando Spezialkräfte: kürzere Fristen (meist ein halbes Jahr, beim Hauptfeldwebel zwei Jahre).</li>
+          <li><strong>Reservisten:</strong> dieselben Zeiten, zusätzlich eine Mindestzahl an Wehrdiensttagen im bisherigen Dienstgrad (z. B. 24 Tage vor dem Oberleutnant d. R.), Beförderung nur innerhalb von vier Jahren seit dem letzten Wehrdienst und bis zum Ende des Monats, in dem man 63 wird.</li>
         </ul>
-        <p>Dienstzeit ist die Wehrdienstzeit ab Diensteintritt (§ 8). Für die Dienstgrade nach dem nächsten nimmt der Rechner an, dass jede Beförderung davor zum frühesten Termin kommt.</p>
+        <p>„In den Kalender“ speichert die kommenden Termine als Kalenderdatei mit Erinnerung eine Woche vorher. Dienstzeit ist die Wehrdienstzeit ab Diensteintritt (§ 8). Für die Dienstgrade nach dem nächsten nimmt der Rechner an, dass jede Beförderung davor zum frühesten Termin kommt.</p>
       </div>
     </details>
     <section class="panel">
@@ -1151,6 +1154,11 @@
       </div>
       <div class="u-felder p-felder bf-felder" id="bf-bezug" style="margin-top:12px"></div>
       <label class="check" id="bf-flieg-feld" style="margin-top:12px"><input type="checkbox" id="bf-flieg"><span>Fliegendes Personal, Kampfschwimmer oder Kommando Spezialkräfte</span></label>
+      <label class="check" style="margin-top:8px"><input type="checkbox" id="bf-reserve"><span>Reservist (Beförderung in der Reserve, „d. R.“)</span></label>
+      <div class="u-felder p-felder bf-felder" id="bf-tage-feld" style="margin-top:12px" hidden>
+        <div><label class="label" for="bf-tage" style="display:block">Wehrdiensttage im aktuellen Dienstgrad</label><input type="number" id="bf-tage" min="0" max="999" inputmode="numeric"></div>
+        <div><label class="label" for="bf-tage-hoeher" style="display:block">davon in höher bewerteter Verwendung</label><input type="number" id="bf-tage-hoeher" min="0" max="999" inputmode="numeric"></div>
+      </div>
     </section>
     <section class="panel" aria-live="polite">
       <h2>Frühestmögliche Termine</h2>
