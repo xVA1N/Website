@@ -610,7 +610,7 @@ details.panel > summary:focus-visible { outline: 2px solid var(--accent); outlin
 .ms-code { margin: 10px 0 0; font-size: .82rem; color: var(--muted); text-align: center; }
 .ms-code span { font-family: var(--font-mono); color: var(--fg); overflow-wrap: anywhere; }
 .p-felder input[type="text"] { width: 100%; min-height: 44px; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; box-sizing: border-box; }
-.wrap[data-view="symbole"] #rechtsstand, .wrap[data-view="profil"] #rechtsstand, .wrap[data-view="lage"] #rechtsstand, .wrap[data-view="skizze"] #rechtsstand, .wrap[data-view="assessment"] #rechtsstand, .wrap[data-view="lexikon"] #rechtsstand, .wrap[data-view="sandkasten"] #rechtsstand, .wrap[data-view="befoerderung"] #rechtsstand, .wrap[data-view="checklisten"] #rechtsstand { display: none; }
+.wrap[data-view="symbole"] #rechtsstand, .wrap[data-view="profil"] #rechtsstand, .wrap[data-view="lage"] #rechtsstand, .wrap[data-view="skizze"] #rechtsstand, .wrap[data-view="assessment"] #rechtsstand, .wrap[data-view="lexikon"] #rechtsstand, .wrap[data-view="sandkasten"] #rechtsstand, .wrap[data-view="befoerderung"] #rechtsstand, .wrap[data-view="checklisten"] #rechtsstand, .wrap[data-view="lernen"] #rechtsstand { display: none; }
 
 /* Lagekarte */
 .warn-lage { margin: 0; }
@@ -982,3 +982,29 @@ html.sk-voll, html.sk-voll body { overflow: hidden; overscroll-behavior: none; }
 .cl-neu input { flex: 1; min-height: 40px; font: inherit; font-size: 16px; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; }
 .cl-neu .knopf { flex: none; width: 48px; min-height: 40px; padding: 0; }
 .cl-aktionen { margin-top: 16px; flex-wrap: wrap; }
+
+/* Lernkarten und Quiz */
+.ln-themen { display: grid; gap: 10px; }
+.ln-thema { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.ln-thema small { display: block; color: var(--muted); font-size: .85rem; margin-top: 2px; }
+.ln-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.ln-knoepfe .knopf { min-height: 40px; }
+.ln-mitte { justify-content: center; margin-top: 14px; }
+.ln-frage { margin: 6px 0 10px; font-size: 1.05rem; font-weight: 700; text-align: center; }
+.ln-bild { display: grid; place-items: center; min-height: 150px; padding: 12px; border-radius: 12px; background: var(--soft); }
+.ln-abzeichen svg { width: 70px; height: auto; }
+.ln-zeichen svg { max-width: 150px; height: auto; }
+.ln-daten { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; font-size: .95rem; }
+.ln-daten dt { color: var(--muted); }
+.ln-daten dd { margin: 0; font-weight: 700; }
+.ln-antwort { margin: 14px 0 0; text-align: center; font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+.ln-optionen { display: grid; gap: 8px; margin-top: 14px; }
+.ln-option { min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.ln-option:not(:disabled):hover { border-color: var(--accent); }
+.ln-option.richtig { border-color: #1E7A3A; background: #E6F4EA; color: #14532D; }
+.ln-option.falsch { border-color: #B3261E; background: #FBE9E7; color: #7A1A14; }
+.ln-rueck { margin: 10px 0 0; text-align: center; font-weight: 700; }
+.ln-rueck.gut { color: #1E7A3A; } .ln-rueck.schlecht { color: #B3261E; }
+.ln-ende { display: grid; justify-items: center; gap: 2px; padding: 18px 0 8px; }
+.ln-ende b { font-size: 2rem; }
+.ln-ende span { color: var(--muted); }
