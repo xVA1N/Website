@@ -8,53 +8,57 @@ var BF_QUELLE = 'https://www.gesetze-im-internet.de/slv_2021/';
 // Bedingungen je Dienstgrad: [Bezug, Monate, Monate für fliegendes Personal/KSK/Kampfschwimmer, Fundstelle]
 // Bezug: 'eintritt' = Dienstzeit seit Diensteintritt, 'vorher' = seit der letzten Beförderung (§ 7 Abs. 2 SLV),
 // sonst seit Ernennung zum genannten Dienstgrad (z. B. 'lt' = Leutnant)
+// Zwei Quellen: Soldatenlaufbahnverordnung (SLV 2021, Mindestvoraussetzung per Verordnung) und die Zentrale Dienstvorschrift
+// A-1340/49 „Beförderung, Einstellung, Übernahme und Zulassung“ (Stand Januar 2017, nach Informationsfreiheitsgesetz veröffentlicht),
+// nach der die Bundeswehr tatsächlich befördert. Gerechnet wird der spätere der beiden Termine.
+var BF_AR = 'A-1340/49';
 var BF_LAUFBAHNEN = {
   mannschaft: { name: 'Mannschaften', text: 'Laufbahn der Mannschaften', schritte: [
     ['soldat'],
-    ['gefr', [['eintritt', 3, 3, '§ 11 Nr. 1']]],
-    ['ogefr', [['eintritt', 6, 6, '§ 11 Nr. 2']]],
-    ['hgefr', [['eintritt', 12, 12, '§ 11 Nr. 3']]],
-    ['stgefr', [['eintritt', 36, 36, '§ 11 Nr. 4']]],
-    ['ostgefr', [['eintritt', 48, 48, '§ 11 Nr. 5']]],
-    ['korp', [['eintritt', 84, 84, '§ 11 Nr. 6']]],
-    ['stkorp', [['eintritt', 120, 120, '§ 11 Nr. 7']]]
+    ['gefr', [['eintritt', 3, 3, '§ 11 Nr. 1 SLV']]],
+    ['ogefr', [['eintritt', 6, 6, '§ 11 Nr. 2 SLV']], 'Muss nicht durchlaufen werden (Nr. 237 A-1340/49).'],
+    ['hgefr', [['eintritt', 12, 12, '§ 11 Nr. 3 SLV'], ['gefr', 9, 9, 'Nr. 237 A-1340/49']]],
+    ['stgefr', [['eintritt', 36, 36, '§ 11 Nr. 4 SLV'], ['gefr', 12, 12, 'Nr. 237 A-1340/49']], 'Nur mit einer festgesetzten Dienstzeit (Verpflichtungszeit) von mindestens 4 Jahren (Nr. 237 A-1340/49).'],
+    ['ostgefr', [['eintritt', 48, 48, '§ 11 Nr. 5 SLV']], 'Nur mit einer festgesetzten Dienstzeit von mindestens 6 Jahren (Nr. 237 A-1340/49).'],
+    ['korp', [['eintritt', 84, 84, '§ 11 Nr. 6 SLV']]],
+    ['stkorp', [['eintritt', 120, 120, '§ 11 Nr. 7 SLV']]]
   ] },
   uffz: { name: 'Fachunteroffiziere', text: 'Unteroffizieranwärter (UA) bis Stabsunteroffizier', schritte: [
     ['schuetze_ua'],
-    ['gefr_ua', [['eintritt', 3, 3, '§ 14 Abs. 1 Nr. 1']]],
-    ['ogefr_ua', [['eintritt', 6, 6, '§ 14 Abs. 1 Nr. 2']], 'Muss nicht durchlaufen werden.'],
-    ['uffz', [['eintritt', 12, 12, '§ 14 Abs. 1 Nr. 3'], ['gefr_ua', 9, 9, '§ 14 Abs. 1 Nr. 3']], 'Nur mit bestandener Fachunteroffizierprüfung (§ 14 Abs. 2).'],
-    ['stuffz', [['vorher', 12, 12, '§ 7 Abs. 2']]]
+    ['gefr_ua', [['eintritt', 3, 3, '§ 14 Abs. 1 Nr. 1 SLV']]],
+    ['ogefr_ua', [['eintritt', 6, 6, '§ 14 Abs. 1 Nr. 2 SLV']], 'Muss nicht durchlaufen werden.'],
+    ['uffz', [['eintritt', 12, 12, '§ 14 Abs. 1 Nr. 3 SLV'], ['gefr_ua', 9, 9, '§ 14 Abs. 1 Nr. 3 SLV']], 'Nur mit bestandener Fachunteroffizierprüfung (§ 14 Abs. 2 SLV).'],
+    ['stuffz', [['vorher', 12, 12, 'Nr. 232 A-1340/49, § 7 Abs. 2 SLV']], 'Nach 6 Jahren Dienstzeit ist die Einweisung in eine Planstelle A 7 möglich (Nr. 233 A-1340/49).']
   ] },
   fw: { name: 'Feldwebel', text: 'Feldwebelanwärter (FA) bis Oberstabsfeldwebel', schritte: [
     ['schuetze_ua', null, null, 'Schütze (FA)'],
-    ['gefr_fa', [['eintritt', 3, 3, '§ 18 Abs. 1 Nr. 1']]],
-    ['uffz_fa', [['eintritt', 12, 12, '§ 18 Abs. 1 Nr. 3']]],
-    ['stuffz', [['eintritt', 24, 24, '§ 18 Abs. 1 Nr. 4']], null, 'Stabsunteroffizier (FA)'],
-    ['fw', [['eintritt', 36, 36, '§ 18 Abs. 1 Nr. 5']], 'Nur mit bestandener Feldwebelprüfung (§ 18 Abs. 2).'],
-    ['ofw', [['vorher', 12, 12, '§ 7 Abs. 2']]],
-    ['hfw', [['eintritt', 96, 72, '§ 20 Abs. 1'], ['vorher', 12, 12, '§ 7 Abs. 2']], 'Als Soldat auf Zeit nur mit festgesetzter Dienstzeit von mindestens 12 Jahren (bei Einstellung als Unteroffizier 11, als Stabsunteroffizier 10, als Feldwebel 9, als Oberfeldwebel 8 Jahre; § 20 Abs. 2).'],
-    ['stfw', [['vorher', 12, 12, '§ 7 Abs. 2']]],
-    ['ostfw', [['fw', 192, 192, '§ 20 Abs. 3 Nr. 1'], ['hfw', 72, 72, '§ 20 Abs. 3 Nr. 2'], ['vorher', 12, 12, '§ 7 Abs. 2']]]
+    ['gefr_fa', [['eintritt', 3, 3, '§ 18 Abs. 1 Nr. 1 SLV']]],
+    ['uffz_fa', [['eintritt', 12, 12, '§ 18 Abs. 1 Nr. 3 SLV']]],
+    ['stuffz', [['eintritt', 24, 24, '§ 18 Abs. 1 Nr. 4 SLV']], null, 'Stabsunteroffizier (FA)'],
+    ['fw', [['eintritt', 36, 36, '§ 18 Abs. 1 Nr. 5 SLV, Nr. 236 A-1340/49']], 'Nur mit bestandener Feldwebelprüfung (§ 18 Abs. 2 SLV).'],
+    ['ofw', [['eintritt', 60, 54, 'Nr. 236 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']], 'Als Soldat auf Zeit nur mit festgesetzter Dienstzeit von mindestens 8 Jahren (Nr. 222 A-1340/49).'],
+    ['hfw', [['eintritt', 96, 72, '§ 20 Abs. 1 SLV, Nr. 236 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']], 'Als Soldat auf Zeit nur mit festgesetzter Dienstzeit von mindestens 12 Jahren (§ 20 Abs. 2 SLV, Nr. 222 A-1340/49).'],
+    ['stfw', [['vorher', 12, 12, '§ 7 Abs. 2 SLV']], 'Die bisherige Mindestdienstzeit von 16 Jahren seit dem Feldwebel (A-1340/49) ist entfallen. Ab 2027 wird nach Verwendungsaufbau, Leistung und Beurteilung befördert; der Termin hier ist nur die Untergrenze der Verordnung.'],
+    ['ostfw', [['fw', 228, 204, 'Nr. 236 A-1340/49'], ['hfw', 72, 72, '§ 20 Abs. 3 Nr. 2 SLV, Nr. 236 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']], 'Kann sich mit der Neuregelung der Feldwebel-Beförderungen ab 2027 ändern.']
   ] },
   offz: { name: 'Offiziere', text: 'Offizieranwärter (OA) und Offiziere des Truppendienstes', schritte: [
     ['soldat', null, null, 'Soldat (OA)'],
-    ['gefr', [['eintritt', 3, 3, '§ 24 Abs. 1 Nr. 1']], null, 'Gefreiter (OA)'],
-    ['fj', [['eintritt', 12, 12, '§ 24 Abs. 1 Nr. 3']]],
-    ['faehnrich', [['eintritt', 21, 21, '§ 24 Abs. 1 Nr. 4']]],
-    ['ofaehnrich', [['eintritt', 30, 30, '§ 24 Abs. 1 Nr. 5']]],
-    ['lt', [['eintritt', 36, 36, '§ 24 Abs. 1 Nr. 6']], 'Nur mit bestandener Offizierprüfung (§ 24 Abs. 2).'],
-    ['olt', [['vorher', 12, 12, '§ 7 Abs. 2']]],
-    ['hptm', [['lt', 60, 54, '§ 26 Abs. 1 Nr. 1'], ['vorher', 12, 12, '§ 7 Abs. 2']]],
-    ['maj', [['lt', 108, 102, '§ 26 Abs. 1 Nr. 2'], ['vorher', 12, 12, '§ 7 Abs. 2']]],
-    ['oberstlt', [['vorher', 12, 12, '§ 7 Abs. 2']]],
-    ['oberst', [['lt', 180, 174, '§ 26 Abs. 1 Nr. 3'], ['vorher', 12, 12, '§ 7 Abs. 2']]]
+    ['gefr', [['eintritt', 3, 3, '§ 24 Abs. 1 Nr. 1 SLV']], null, 'Gefreiter (OA)'],
+    ['fj', [['eintritt', 12, 12, '§ 24 Abs. 1 Nr. 3 SLV']]],
+    ['faehnrich', [['eintritt', 21, 21, '§ 24 Abs. 1 Nr. 4 SLV']]],
+    ['ofaehnrich', [['eintritt', 30, 30, '§ 24 Abs. 1 Nr. 5 SLV']]],
+    ['lt', [['eintritt', 36, 36, '§ 24 Abs. 1 Nr. 6 SLV']], 'Nur mit bestandener Offizierprüfung (§ 24 Abs. 2 SLV).'],
+    ['olt', [['lt', 30, 24, 'Nr. 227 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']]],
+    ['hptm', [['lt', 66, 60, 'Nr. 227 A-1340/49'], ['lt', 60, 54, '§ 26 Abs. 1 Nr. 1 SLV']]],
+    ['maj', [['lt', 120, 108, 'Nr. 227 A-1340/49'], ['lt', 108, 102, '§ 26 Abs. 1 Nr. 2 SLV'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']]],
+    ['oberstlt', [['lt', 156, 132, 'Nr. 227 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']]],
+    ['oberst', [['lt', 204, 180, 'Nr. 227 A-1340/49'], ['lt', 180, 174, '§ 26 Abs. 1 Nr. 3 SLV'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']]]
   ] },
   milfd: { name: 'Militärfachlicher Dienst', text: 'Offiziere des militärfachlichen Dienstes (ab Leutnant)', schritte: [
     ['lt'],
-    ['olt', [['vorher', 12, 12, '§ 7 Abs. 2']]],
-    ['hptm', [['lt', 60, 54, '§ 46 Abs. 1'], ['vorher', 12, 12, '§ 7 Abs. 2']]],
-    ['sthptm', [['lt', 180, 174, '§ 46 Abs. 2 Nr. 1'], ['hptm', 72, 66, '§ 46 Abs. 2 Nr. 2'], ['vorher', 12, 12, '§ 7 Abs. 2']]]
+    ['olt', [['lt', 30, 24, 'Nr. 231 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']]],
+    ['hptm', [['lt', 66, 60, 'Nr. 231 A-1340/49'], ['lt', 60, 54, '§ 46 Abs. 1 SLV']]],
+    ['sthptm', [['lt', 180, 174, '§ 46 Abs. 2 Nr. 1 SLV, Nr. 231 A-1340/49'], ['hptm', 72, 66, '§ 46 Abs. 2 Nr. 2 SLV, Nr. 231 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']]]
   ] }
 };
 // Datumsfelder, die für spätere Fristen gebraucht werden, wenn der Dienstgrad schon erreicht ist
@@ -104,7 +108,7 @@ function bfRechnen(e) {
       var m = e.flieg ? b[2] : b[1], t = bfPlus(basis, m);
       if (!termin || t > termin) {
         termin = t;
-        grund = (b[0] === 'eintritt' ? bfFrist(m) + ' Dienstzeit' : b[0] === 'vorher' ? bfFrist(m) + ' nach der letzten Beförderung' : bfFrist(m) + ' nach der ' + BF_BEZUG[b[0]]) + ' (' + b[3] + ' SLV)';
+        grund = (b[0] === 'eintritt' ? bfFrist(m) + ' Dienstzeit' : b[0] === 'vorher' ? bfFrist(m) + ' nach der letzten Beförderung' : bfFrist(m) + ' nach der ' + BF_BEZUG[b[0]]) + ' (' + b[3] + ')';
       }
     });
     if (termin < vorher) termin = vorher;
