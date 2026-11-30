@@ -1019,3 +1019,6 @@ html.sk-voll, html.sk-voll body { overflow: hidden; overscroll-behavior: none; }
 .at-merk-raster { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 64px); gap: 4px; justify-content: center; }
 .at-merk-raster span { display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 1.8rem; }
 .at-merk-meldung { padding: 14px; border-left: 4px solid var(--accent); border-radius: 8px; background: var(--soft); font-size: 1.05rem; line-height: 1.5; }
+
+/* Sandkasten: PDF der Befehlsausgabe */
+.sbx-pdf-knopf { width: 100%; margin-top: 8px; }
