@@ -54,15 +54,48 @@ var BF_LAUFBAHNEN = {
     ['oberstlt', [['lt', 156, 132, 'Nr. 227 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']]],
     ['oberst', [['lt', 204, 180, 'Nr. 227 A-1340/49'], ['lt', 180, 174, '§ 26 Abs. 1 Nr. 3 SLV'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']]]
   ] },
-  milfd: { name: 'Militärfachlicher Dienst', text: 'Offiziere des militärfachlichen Dienstes (ab Leutnant)', schritte: [
+  milfd: { name: 'Militärfachlicher Dienst', text: 'Offiziere des militärfachlichen Dienstes (ab Leutnant)', ab: true, schritte: [
     ['lt'],
     ['olt', [['lt', 30, 24, 'Nr. 231 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']]],
     ['hptm', [['lt', 66, 60, 'Nr. 231 A-1340/49'], ['lt', 60, 54, '§ 46 Abs. 1 SLV']]],
     ['sthptm', [['lt', 180, 174, '§ 46 Abs. 2 Nr. 1 SLV, Nr. 231 A-1340/49'], ['hptm', 72, 66, '§ 46 Abs. 2 Nr. 2 SLV, Nr. 231 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']]]
+  ] },
+  san: { name: 'Sanitätsoffiziere', text: 'Ärzte, Zahnärzte, Tierärzte und Apotheker ab Stabsarzt (Apotheker und Veterinäre entsprechend)', ab: true, schritte: [
+    ['sa13'],
+    ['sa14', [['sa13', 24, 24, '§ 31 Abs. 1 Nr. 1 SLV, Nr. 228 A-1340/49']]],
+    ['sa15', [['sa13', 60, 60, 'Nr. 228 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']], 'Mit Anerkennung als Fachärztin oder Facharzt (bzw. Fachzahnarzt, Fachtierarzt, Fachapotheker) auch ohne die Jahresfrist (§ 31 Abs. 2 SLV).'],
+    ['sa16', [['sa13', 120, 120, '§ 31 Abs. 1 Nr. 2 SLV, Nr. 228 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']]]
+  ] },
+  milmus: { name: 'Militärmusik', text: 'Offiziere des Militärmusikdienstes ab Hauptmann (Kapellmeisterexamen)', ab: true, schritte: [
+    ['hptm'],
+    ['maj', [['hptm', 36, 36, '§ 36 Nr. 1 SLV, Nr. 229 A-1340/49']]],
+    ['oberstlt', [['hptm', 72, 72, 'Nr. 229 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']]],
+    ['oberst', [['hptm', 156, 156, '§ 36 Nr. 2 SLV, Nr. 229 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']]]
+  ] },
+  geo: { name: 'Geoinformationsdienst', text: 'Offiziere des Geoinformationsdienstes ab Oberleutnant (mit geowissenschaftlichem Studium)', ab: true, schritte: [
+    ['olt'],
+    ['hptm', [['olt', 54, 54, 'Nr. 230 A-1340/49'], ['olt', 36, 36, '§ 41 Nr. 1 SLV']]],
+    ['maj', [['olt', 108, 108, 'Nr. 230 A-1340/49'], ['hptm', 30, 30, 'Nr. 230 A-1340/49'], ['olt', 84, 84, '§ 41 Nr. 2 SLV']]],
+    ['oberstlt', [['olt', 144, 144, 'Nr. 230 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']]],
+    ['oberst', [['olt', 192, 192, 'Nr. 230 A-1340/49'], ['hptm', 120, 120, 'Nr. 230 A-1340/49'], ['olt', 156, 156, '§ 41 Nr. 3 SLV'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']]]
   ] }
 };
+// Reservisten (Nrn. 317–326 A-1340/49): dieselben Zeiten, zusätzlich Wehrdienst im bisherigen Dienstgrad [Tage insgesamt, davon in höher bewerteter Verwendung].
+// Schlüssel: Laufbahn/Zieldienstgrad oder nur Zieldienstgrad.
+var BF_RES_TAGE = {
+  gefr: [6, 0], ogefr: [6, 0], hgefr: [6, 0], stgefr: [12, 0], ostgefr: [12, 0],
+  gefr_ua: [6, 0], ogefr_ua: [6, 0], gefr_fa: [6, 0], uffz: [12, 6], uffz_fa: [12, 6], stuffz: [12, 0],
+  fw: [30, 12], ofw: [24, 0], hfw: [24, 0], stfw: [24, 0], ostfw: [24, 12],
+  fj: [24, 0], faehnrich: [24, 0], lt: [24, 0],
+  'offz/olt': [24, 0], 'offz/hptm': [24, 12], 'offz/maj': [36, 12], 'offz/oberstlt': [24, 0], 'offz/oberst': [48, 24],
+  'geo/hptm': [24, 12], 'geo/maj': [36, 12], 'geo/oberstlt': [24, 0], 'geo/oberst': [48, 24],
+  'milfd/olt': [24, 0], 'milfd/hptm': [24, 12], 'milfd/sthptm': [24, 12],
+  sa14: [24, 0], sa15: [24, 12], sa16: [36, 12],
+  'milmus/maj': [36, 12], 'milmus/oberstlt': [24, 0], 'milmus/oberst': [48, 24]
+};
+function bfResTage(lb, id) { return BF_RES_TAGE[lb + '/' + id] || BF_RES_TAGE[id] || null; }
 // Datumsfelder, die für spätere Fristen gebraucht werden, wenn der Dienstgrad schon erreicht ist
-var BF_BEZUG = { gefr_ua: 'Ernennung zum Gefreiten (UA)', fw: 'Ernennung zum Feldwebel', hfw: 'Ernennung zum Hauptfeldwebel', lt: 'Ernennung zum Leutnant', hptm: 'Ernennung zum Hauptmann' };
+var BF_BEZUG = { gefr_ua: 'Ernennung zum Gefreiten (UA)', fw: 'Ernennung zum Feldwebel', hfw: 'Ernennung zum Hauptfeldwebel', lt: 'Ernennung zum Leutnant', olt: 'Ernennung zum Oberleutnant', hptm: 'Ernennung zum Hauptmann', sa13: 'Ernennung zum Stabsarzt (Sanitätsoffizier)' };
 
 function bfLaden() {
   try { var d = JSON.parse(localStorage.getItem(BF_KEY) || 'null'); if (d && typeof d === 'object') return d; } catch (e) { /* neu */ }
@@ -74,7 +107,7 @@ function bfSpeichern() { try { localStorage.setItem(BF_KEY, JSON.stringify(BF));
 function bfDg(id) { return DIENSTGRADE.filter(function (d) { return d.id === id; })[0]; }
 // Name je Teilstreitkraft; bei Anwärtern mit eigenem Zusatz (FA, OA) wird der Zusatz an den Grundnamen gehängt
 function bfName(schritt) {
-  var d = bfDg(schritt[0]), tsk = (typeof state !== 'undefined' && state.tsk) || 'heer', n = d ? (d.n[tsk] || d.n.heer) : schritt[0];
+  var d = bfDg(schritt[0]), tsk = (typeof state !== 'undefined' && state.tsk) || 'heer', n = d ? (d.n[tsk] || d.n.heer || d.n.san) : schritt[0];
   if (schritt[3]) { var zusatz = (schritt[3].match(/\([^)]*\)$/) || [''])[0]; n = n.replace(/ \([^)]*\)$/, '').replace(/ \(z\. B\..*$/, '') + (zusatz ? ' ' + zusatz : ''); }
   return n.replace(/ \(z\. B\. [^)]*\)/, '');
 }
@@ -94,9 +127,10 @@ function bfRechnen(e) {
   if (idx < 0) return { fehler: 'Bitte den aktuellen Dienstgrad wählen.' };
   var eintritt = bfDatum(e.eintritt), seit = bfDatum(e.seit);
   if (!eintritt) return { fehler: 'Bitte das Datum des Diensteintritts eintragen.' };
-  if (idx > 0 && !seit) return { fehler: 'Bitte eintragen, seit wann du ' + bfName(lb.schritte[idx]) + ' bist.' };
+  var mitSeit = idx > 0 || lb.ab;
+  if (mitSeit && !seit) return { fehler: 'Bitte eintragen, seit wann du ' + bfName(lb.schritte[idx]) + ' bist.' };
   var bekannt = {}; Object.keys(e.bezug || {}).forEach(function (k) { var d = bfDatum(e.bezug[k]); if (d) bekannt[k] = d; });
-  bekannt[e.dg] = idx > 0 ? seit : eintritt;
+  bekannt[e.dg] = mitSeit ? seit : eintritt;
   var fehlt = bfBezugNoetig(e).filter(function (k) { return !bekannt[k]; });
   if (fehlt.length) return { fehler: 'Bitte das Datum der ' + BF_BEZUG[fehlt[0]] + ' eintragen.' };
   var vorher = bekannt[e.dg], liste = [], heute = new Date(); heute.setHours(0, 0, 0, 0);
@@ -112,7 +146,13 @@ function bfRechnen(e) {
       }
     });
     if (termin < vorher) termin = vorher;
-    liste.push({ id: s[0], name: bfName(s), termin: termin, grund: grund, hinweis: s[2] || '', erreicht: termin <= heute });
+    var hinweis = s[2] || '';
+    if (e.reserve) {
+      hinweis = /Soldat auf Zeit|festgesetzte/.test(hinweis) ? '' : hinweis;
+      var tg = bfResTage(e.laufbahn, s[0]);
+      if (tg) hinweis = 'Dazu mindestens ' + tg[0] + ' Tage Wehrdienst im bisherigen Dienstgrad' + (tg[1] ? ', davon ' + tg[1] + ' in einer höher bewerteten Verwendung' : '') + ' (A-1340/49, Reserve).' + (hinweis ? ' ' + hinweis : '');
+    }
+    liste.push({ id: s[0], name: bfName(s), termin: termin, grund: grund, hinweis: hinweis, erreicht: termin <= heute, tage: e.reserve ? bfResTage(e.laufbahn, s[0]) : null });
     bekannt[s[0]] = termin; vorher = termin;
   }
   return { liste: liste };
@@ -148,7 +188,9 @@ function zeigeBefoerderung() {
   if (!lb.schritte.some(function (s) { return s[0] === e.dg; })) e.dg = lb.schritte[0][0];
   $('bf-dg').innerHTML = lb.schritte.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === e.dg ? ' selected' : '') + '>' + esc(bfName(s)) + '</option>'; }).join('');
   var erster = lb.schritte[0][0] === e.dg;
-  $('bf-seit-feld').hidden = erster;
+  $('bf-seit-feld').hidden = erster && !lb.ab;
+  $('bf-reserve').checked = !!e.reserve; $('bf-tage-feld').hidden = !e.reserve;
+  $('bf-tage').value = e.tage || ''; $('bf-tage-hoeher').value = e.tageHoeher || '';
   $('bf-seit-label').textContent = 'Ernannt zum ' + bfName(lb.schritte.filter(function (s) { return s[0] === e.dg; })[0]) + ' am';
   $('bf-eintritt').value = e.eintritt || ''; $('bf-seit').value = e.seit || '';
   $('bf-flieg').checked = !!e.flieg;
@@ -163,11 +205,44 @@ function zeigeBefoerderung() {
   var heute = new Date(); heute.setHours(0, 0, 0, 0);
   var n = r.liste[0], m = bfMonate(heute, n.termin);
   var kopf = '<div class="bf-naechste"><small>Nächste Beförderung frühestens</small><b>' + esc(n.name) + '</b><span class="bf-termin">' + (n.erreicht ? 'schon möglich seit ' + bfText(n.termin) : bfText(n.termin)) + '</span>' +
-    (n.erreicht ? '' : '<small>' + (m < 1 ? 'in weniger als einem Monat' : 'in ' + m + (m === 1 ? ' Monat' : ' Monaten')) + '</small>') + '</div>';
+    (n.erreicht ? '' : '<small>' + (m < 1 ? 'in weniger als einem Monat' : 'in ' + m + (m === 1 ? ' Monat' : ' Monaten')) + '</small>') + bfTageText(e, n) + '</div>';
   aus.innerHTML = kopf + (r.liste.length > 1 ? '<p class="hint">Für die späteren Dienstgrade ist angenommen, dass jede Beförderung davor zum frühesten Termin kommt.</p>' : '') + '<ol class="bf-liste">' + r.liste.map(function (x, i) {
     return '<li' + (x.erreicht ? ' class="bf-erreicht"' : '') + '><span class="bf-dg">' + esc(x.name) + '</span><span class="bf-datum">' + bfText(x.termin) + '</span>' +
       '<small>' + esc(x.grund) + '</small>' + (x.hinweis ? '<small class="bf-hinweis">' + esc(x.hinweis) + '</small>' : '') + '</li>';
-  }).join('') + '</ol>';
+  }).join('') + '</ol>' +
+    '<div class="dg-aktionen" style="margin-top:12px"><button type="button" class="knopf sekundaer" id="bf-kalender">In den Kalender</button></div><p class="u-meldung" id="bf-kalender-meldung" aria-live="polite"></p>';
+  BF_LETZTE = r.liste;
+}
+var BF_LETZTE = [];
+// Reservisten: wie viele Wehrdiensttage für die nächste Beförderung noch fehlen
+function bfTageText(e, n) {
+  if (!e.reserve || !n.tage) return '';
+  var hat = Math.max(0, +e.tage || 0), hoeher = Math.max(0, +e.tageHoeher || 0), fehlt = Math.max(0, n.tage[0] - hat), fehltH = Math.max(0, n.tage[1] - hoeher);
+  return '<small>Wehrdienst im bisherigen Dienstgrad: ' + hat + ' von ' + n.tage[0] + ' Tagen' + (n.tage[1] ? ', höher bewertet ' + Math.min(hoeher, n.tage[1]) + ' von ' + n.tage[1] : '') +
+    (fehlt || fehltH ? ' · es fehlen noch ' + Math.max(fehlt, fehltH) + ' Tage' : ' · erfüllt') + '</small>';
+}
+
+/* ===== Termine als Kalenderdatei (.ics), auch für den Zeitstrahl im Profil ===== */
+function kalenderDatei(dateiname, termine) {
+  var stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z'), z = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MeinKamerad//Termine//DE', 'CALSCALE:GREGORIAN'];
+  termine.forEach(function (t, i) {
+    var bis = new Date(t.d.getFullYear(), t.d.getMonth(), t.d.getDate() + 1), tag = function (d) { return bfIso(d).replace(/-/g, ''); };
+    z.push('BEGIN:VEVENT', 'UID:' + tag(t.d) + '-' + i + '-' + (t.titel.replace(/[^A-Za-z0-9]/g, '').slice(0, 20) || 'termin') + '@meinkamerad', 'DTSTAMP:' + stamp,
+      'DTSTART;VALUE=DATE:' + tag(t.d), 'DTEND;VALUE=DATE:' + tag(bis), 'SUMMARY:' + icsText(t.titel), 'DESCRIPTION:' + icsText(t.text || ''), 'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsText(t.titel), 'TRIGGER:-P7D', 'END:VALARM', 'END:VEVENT');
+  });
+  z.push('END:VCALENDAR');
+  msLaden(new Blob([z.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' }), dateiname);
+}
+function bfKalender() {
+  var heute = new Date(); heute.setHours(0, 0, 0, 0);
+  var t = BF_LETZTE.filter(function (x) { return x.termin > heute; }).map(function (x) {
+    return { d: x.termin, titel: 'Frühestmögliche Beförderung: ' + x.name, text: x.grund + (x.hinweis ? '. ' + x.hinweis : '') + '. Mindestzeit, kein Anspruch – berechnet mit MeinKamerad.' };
+  });
+  var m = $('bf-kalender-meldung');
+  if (!t.length) { m.textContent = 'Alle Termine liegen in der Vergangenheit.'; return; }
+  kalenderDatei('befoerderung.ics', t);
+  m.textContent = t.length + (t.length === 1 ? ' Termin' : ' Termine') + ' als Kalenderdatei gespeichert, jeweils mit Erinnerung eine Woche vorher.';
 }
 function bfAusFormular(ev) {
   var t = ev.target;
@@ -176,9 +251,15 @@ function bfAusFormular(ev) {
   else if (t.id === 'bf-eintritt') BF.eintritt = t.value;
   else if (t.id === 'bf-seit') BF.seit = t.value;
   else if (t.id === 'bf-flieg') BF.flieg = t.checked;
+  else if (t.id === 'bf-reserve') BF.reserve = t.checked;
+  else if (t.id === 'bf-tage') BF.tage = Math.max(0, Math.min(999, parseInt(t.value, 10) || 0));
+  else if (t.id === 'bf-tage-hoeher') BF.tageHoeher = Math.max(0, Math.min(999, parseInt(t.value, 10) || 0));
   else if (t.hasAttribute('data-bf-bezug')) { BF.bezug = BF.bezug || {}; BF.bezug[t.getAttribute('data-bf-bezug')] = t.value; }
   bfSpeichern(); zeigeBefoerderung();
 }
 $('view-befoerderung').addEventListener('change', bfAusFormular);
+$('view-befoerderung').addEventListener('click', function (ev) { if (ev.target.id === 'bf-kalender') bfKalender(); });
 if (aktuelleAnsicht === 'befoerderung') zeigeBefoerderung();
 $('tsk').addEventListener('change', function () { if (aktuelleAnsicht === 'befoerderung') setTimeout(zeigeBefoerderung, 0); });
+// Der Zeitstrahl im Profil nutzt den Beförderungsrechner; er wurde schon vor diesem Skript gezeichnet
+if (aktuelleAnsicht === 'profil' && typeof renderProfil === 'function') renderProfil();

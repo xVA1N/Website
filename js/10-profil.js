@@ -85,6 +85,7 @@ function renderProfil() {
   $('p-pv').value = p.pvMonat ? p.pvMonat : '';
   $('p-eintritt').value = p.eintritt || '';
   $('p-stufe-seit').value = p.stufeSeit || '';
+  $('p-dzende').value = p.dzEnde || '';
   renderZeitstrahl(p, d, bg);
   $('p-land').innerHTML = $('u-land').innerHTML;
   $('p-land').value = UZ.land;
@@ -100,14 +101,15 @@ function profilAusFormular() {
     partner: verh && $('p-partner').checked, kinder: +$('p-kinder').value || 0, kgBei: $('p-kg').value === 'partner' ? 'partner' : 'ich',
     stkl: +$('p-stkl').value || 0, kirche: $('p-kirche').checked, pvMonat: Math.max(0, Math.min(500, parseFloat(String($('p-pv').value).replace(',', '.')) || 0)),
     eintritt: /^\d{4}-\d{2}-\d{2}$/.test($('p-eintritt').value) ? $('p-eintritt').value : '',
-    stufeSeit: /^\d{4}-\d{2}$/.test($('p-stufe-seit').value) ? $('p-stufe-seit').value : '' };
+    stufeSeit: /^\d{4}-\d{2}$/.test($('p-stufe-seit').value) ? $('p-stufe-seit').value : '',
+    dzEnde: /^\d{4}-\d{2}-\d{2}$/.test($('p-dzende').value) ? $('p-dzende').value : '' };
   profilSpeichern();
   profilAnwenden();
   fuelleDienstgrade();
   render();
   renderProfil();
 }
-['p-tsk', 'p-dg', 'p-bg', 'p-stufe', 'p-verh', 'p-partner', 'p-kinder', 'p-kg', 'p-stkl', 'p-kirche', 'p-pv', 'p-eintritt', 'p-stufe-seit'].forEach(function (id) { $(id).addEventListener('change', profilAusFormular); });
+['p-tsk', 'p-dg', 'p-bg', 'p-stufe', 'p-verh', 'p-partner', 'p-kinder', 'p-kg', 'p-stkl', 'p-kirche', 'p-pv', 'p-eintritt', 'p-stufe-seit', 'p-dzende'].forEach(function (id) { $(id).addEventListener('change', profilAusFormular); });
 $('p-land').addEventListener('change', function (e) { UZ.land = e.target.value; uSpeichern(); renderUrlaub(); render(); });
 $('p-dz').addEventListener('change', function (e) {
   var dzTag = e.target.getAttribute('data-dz');

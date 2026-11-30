@@ -1,7 +1,7 @@
 // Prüft den Beförderungsrechner gegen die Fristen der SLV 2021. Seite über python3 -m http.server 8765.
 const { chromium } = require('playwright');
 (async () => {
-  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; let fehler = 0;
+  const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true })).newPage(); const errs = []; let fehler = 0;
   const pruef = (ok, t) => { console.log((ok ? 'OK   ' : 'FEHL ') + t); if (!ok) fehler++; };
   p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8765/#befoerderung'); await p.waitForTimeout(300);
@@ -36,16 +36,37 @@ const { chromium } = require('playwright');
   // Militärfachlicher Dienst: Stabshauptmann 15 Jahre nach Lt und 6 nach Hptm
   r = await rechne({ laufbahn: 'milfd', dg: 'hptm', eintritt: '2000-01-01', seit: '2015-01-01', bezug: { lt: '2010-01-01' } });
   pruef(r.liste[0][0] === 'sthptm' && r.liste[0][1] === '2025-01-01', 'Stabshauptmann § 46: ' + r.liste[0][1]);
+  // Sanitätsoffiziere: Oberstabsarzt 2, Oberfeldarzt 5, Oberstarzt 10 Jahre seit Stabsarzt
+  r = await rechne({ laufbahn: 'san', dg: 'sa13', eintritt: '2012-10-01', seit: '2019-04-01' });
+  pruef(JSON.stringify(r.liste) === JSON.stringify([['sa14', '2021-04-01'], ['sa15', '2024-04-01'], ['sa16', '2029-04-01']]), 'Sanitätsoffiziere § 31 SLV, Nr. 228: ' + JSON.stringify(r.liste));
+  // Militärmusik: Major 3, Oberstleutnant 6, Oberst 13 Jahre seit Hauptmann
+  r = await rechne({ laufbahn: 'milmus', dg: 'hptm', eintritt: '2010-01-01', seit: '2018-01-01' });
+  pruef(JSON.stringify(r.liste) === JSON.stringify([['maj', '2021-01-01'], ['oberstlt', '2024-01-01'], ['oberst', '2031-01-01']]), 'Militärmusik § 36 SLV, Nr. 229: ' + JSON.stringify(r.liste));
+  // Geoinformationsdienst: Hauptmann 4½, Major 9 (2½ seit Hptm), Oberstleutnant 12, Oberst 16 (10 seit Hptm) Jahre seit Oberleutnant
+  r = await rechne({ laufbahn: 'geo', dg: 'olt', eintritt: '2015-01-01', seit: '2020-01-01' });
+  pruef(JSON.stringify(r.liste) === JSON.stringify([['hptm', '2024-07-01'], ['maj', '2029-01-01'], ['oberstlt', '2032-01-01'], ['oberst', '2036-01-01']]), 'Geoinformationsdienst Nr. 230: ' + JSON.stringify(r.liste));
+  // Reservist: Tage im bisherigen Dienstgrad, keine SaZ-Hinweise
+  const res = await p.evaluate(() => bfRechnen({ laufbahn: 'fw', dg: 'fw', eintritt: '2015-01-01', seit: '2018-01-01', reserve: true }).liste[0]);
+  pruef(res.id === 'ofw' && res.tage[0] === 24 && /24 Tage Wehrdienst/.test(res.hinweis) && !/Soldat auf Zeit/.test(res.hinweis), 'Reservist Oberfeldwebel d. R.: ' + res.hinweis);
   // Fehlende Angaben
   r = await rechne({ laufbahn: 'fw', dg: 'stfw', eintritt: '2005-01-01', seit: '2019-01-01' });
   pruef(/Feldwebel/.test(r.fehler || ''), 'Fehlendes Ernennungsdatum wird verlangt: ' + r.fehler);
   // Oberfläche: Offizier, Leutnant, Marine-Namen
-  await p.click('#bf-laufbahn label:nth-child(4)'); await p.selectOption('#bf-dg', 'lt');
+  await p.click('#bf-laufbahn input[value="offz"]', { force: true }); await p.selectOption('#bf-dg', 'lt');
   await p.fill('#bf-eintritt', '2020-07-01'); await p.dispatchEvent('#bf-eintritt', 'change');
   await p.fill('#bf-seit', '2023-07-01'); await p.dispatchEvent('#bf-seit', 'change');
   const kopf = await p.textContent('.bf-naechste');
   pruef(/Oberleutnant/.test(kopf) && /01\.01\.2026/.test(kopf), 'Anzeige nächste Beförderung (2½ Jahre nach Leutnant): ' + kopf.replace(/\s+/g, ' '));
   await p.screenshot({ path: process.argv[2] + '/befoerderung.png', fullPage: true });
+  // Kalender: Datei mit den kommenden Terminen
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#bf-kalender')]);
+  const ics = require('fs').readFileSync(await dl.path(), 'utf8');
+  const ereignisse = (ics.match(/BEGIN:VEVENT/g) || []).length;
+  pruef(dl.suggestedFilename() === 'befoerderung.ics' && ereignisse >= 3 && /SUMMARY:Frühestmögliche Beförderung: Hauptmann/.test(ics) && /TRIGGER:-P7D/.test(ics), 'Kalenderdatei mit ' + ereignisse + ' Terminen und Erinnerung');
+  // Reservisten-Schalter in der Oberfläche
+  await p.check('#bf-reserve'); await p.fill('#bf-tage', '10'); await p.dispatchEvent('#bf-tage', 'change'); await p.waitForTimeout(100);
+  pruef(/10 von 24 Tagen · es fehlen noch 14 Tage/.test(await p.textContent('.bf-naechste')), 'Reservist: fehlende Wehrdiensttage: ' + (await p.textContent('.bf-naechste')).replace(/\s+/g, ' '));
+  await p.uncheck('#bf-reserve');
   await p.click('#tsk input[value="marine"]', { force: true }); await p.waitForTimeout(200);
   pruef(/Oberleutnant zur See/.test(await p.textContent('.bf-naechste')) && /Kapitänleutnant/.test(await p.textContent('.bf-liste')), 'Marine-Dienstgrade');
   console.log('Skriptfehler', errs); if (errs.length) fehler++;
