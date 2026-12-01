@@ -375,6 +375,72 @@ function show(v) {
   window.scrollTo(0, 0);
 }
 function route() { show((location.hash || '').replace('#', '')); }
+/* ===== Datum eintippen (TT.MM.JJJJ oder MM.JJJJ) für weit zurückliegende Daten statt Kalender oder Drehrad ===== */
+// Felder: <input type="text" data-datum="tag"> oder data-datum="monat". Gespeichert wird weiter als ISO (JJJJ-MM-TT bzw. JJJJ-MM).
+function datumIstMonat(el) { return el.getAttribute('data-datum') === 'monat'; }
+function datumJahr(j) {
+  if (j.length === 4) return +j;
+  if (j.length !== 2) return 0;
+  var jj = +j, heute = new Date().getFullYear() % 100;
+  return jj <= heute + 20 ? 2000 + jj : 1900 + jj;
+}
+// Liefert ISO, '' (leer) oder null (ungültig). Nimmt auch ISO an (Einfügen, Tests).
+function datumLesen(el) {
+  var v = String(el.value || '').trim(), monat = datumIstMonat(el), t, j, m, d;
+  if (!v) return '';
+  if ((t = v.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/))) { j = +t[1]; m = +t[2]; d = t[3] ? +t[3] : 1; }
+  else if (monat && (t = v.match(/^(\d{1,2})[.\/\- ](\d{2}|\d{4})$/))) { m = +t[1]; j = datumJahr(t[2]); d = 1; }
+  else if (!monat && (t = v.match(/^(\d{1,2})[.\/\- ](\d{1,2})[.\/\- ](\d{2}|\d{4})$/))) { d = +t[1]; m = +t[2]; j = datumJahr(t[3]); }
+  else if ((t = v.replace(/\D/g, '')) && (monat ? t.length === 6 : t.length === 8)) {
+    if (monat) { m = +t.slice(0, 2); j = +t.slice(2); d = 1; } else { d = +t.slice(0, 2); m = +t.slice(2, 4); j = +t.slice(4); }
+  } else return null;
+  if (j < 1950 || j > 2100 || m < 1 || m > 12 || d < 1) return null;
+  var probe = new Date(j, m - 1, d);
+  if (probe.getMonth() !== m - 1) return null;
+  var iso = j + '-' + (m < 10 ? '0' : '') + m;
+  return monat ? iso : iso + '-' + (d < 10 ? '0' : '') + d;
+}
+// Vollständig getippt (vierstelliges Jahr)? Dann darf sofort übernommen werden, ohne auf das Verlassen des Felds zu warten
+function datumKomplett(el) {
+  var v = String(el.value || '').trim();
+  return (datumIstMonat(el) ? /^\d{2}\.\d{4}$/ : /^\d{2}\.\d{2}\.\d{4}$/).test(v) ? datumLesen(el) || '' : '';
+}
+// Gelesenen Wert übernehmen; bei ungültiger Eingabe den bisherigen Wert behalten
+function datumWert(el, bisher) { var v = datumLesen(el); return v === null ? (bisher || '') : v; }
+function datumSetzen(el, iso) {
+  // Eine ungültige Eingabe bleibt stehen und markiert, bis sie korrigiert ist
+  if (el.getAttribute('aria-invalid') === 'true' && datumLesen(el) === null) return;
+  el.removeAttribute('aria-invalid');
+  if (!iso) { el.value = ''; return; }
+  var t = String(iso).split('-');
+  el.value = datumIstMonat(el) ? t[1] + '.' + t[0] : (t[2] || '01') + '.' + t[1] + '.' + t[0];
+}
+// Beim Tippen Punkte einsetzen; beim Verlassen prüfen und schön schreiben
+document.addEventListener('input', function (e) {
+  var el = e.target;
+  if (!el.hasAttribute || !el.hasAttribute('data-datum') || (e.inputType && e.inputType.indexOf('delete') === 0)) return;
+  if (/[-\/]/.test(el.value)) return;
+  var monat = datumIstMonat(el), n = monat ? 2 : 3, teile = el.value.split(/[.,\s]/).map(function (x) { return x.replace(/\D/g, ''); });
+  if (teile.length === 1) {
+    // nur Ziffern: Punkte nach Tag und Monat selbst einsetzen
+    var z = teile[0].slice(0, monat ? 6 : 8);
+    teile = monat ? [z.slice(0, 2), z.slice(2)] : [z.slice(0, 2), z.slice(2, 4), z.slice(4)];
+    while (teile.length > 1 && !teile[teile.length - 1]) teile.pop();
+  } else {
+    // selbst gesetzte Punkte behalten (30.4.37); zu lange Teile rutschen in den nächsten
+    for (var i = 0; i < teile.length && i < n - 1; i++) if (teile[i].length > 2) { teile[i + 1] = teile[i].slice(2) + (teile[i + 1] || ''); teile[i] = teile[i].slice(0, 2); }
+    teile = teile.slice(0, n); teile[n - 1] !== undefined && (teile[n - 1] = teile[n - 1].slice(0, 4));
+  }
+  el.value = teile.join('.');
+  el.removeAttribute('aria-invalid');
+});
+document.addEventListener('change', function (e) {
+  var el = e.target;
+  if (!el.hasAttribute || !el.hasAttribute('data-datum')) return;
+  var v = datumLesen(el);
+  if (v === null) { el.setAttribute('aria-invalid', 'true'); el.title = datumIstMonat(el) ? 'Bitte als MM.JJJJ eingeben' : 'Bitte ein gültiges Datum als TT.MM.JJJJ eingeben'; }
+  else { el.removeAttribute('title'); datumSetzen(el, v); }
+}, true);
 // Kleine Abfrage direkt auf der Seite statt prompt/confirm, die in eingebetteten Ansichten (z. B. Vorschauen) gesperrt sein können.
 // o.text: Frage, o.wert: Vorgabe für ein Eingabefeld (weglassen für eine reine Rückfrage), o.ok: Beschriftung, o.gefahr: roter Knopf, o.fertig(wert)
 function inlineAbfrage(nach, o) {

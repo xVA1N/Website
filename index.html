@@ -978,9 +978,9 @@
     <section class="panel">
       <h2>Mein Zeitstrahl</h2>
       <div class="u-felder p-felder">
-        <div><label class="label" for="p-eintritt" style="display:block">Diensteintritt</label><input type="date" id="p-eintritt"></div>
-        <div><label class="label" for="p-stufe-seit" style="display:block">Aktuelle Stufe seit</label><input type="month" id="p-stufe-seit"></div>
-        <div><label class="label" for="p-dzende" style="display:block">Dienstzeitende (SaZ)</label><input type="date" id="p-dzende"></div>
+        <div><label class="label" for="p-eintritt" style="display:block">Diensteintritt</label><input type="text" inputmode="numeric" autocomplete="off" data-datum="tag" placeholder="TT.MM.JJJJ" maxlength="10" id="p-eintritt"></div>
+        <div><label class="label" for="p-stufe-seit" style="display:block">Aktuelle Stufe seit</label><input type="text" inputmode="numeric" autocomplete="off" data-datum="monat" placeholder="MM.JJJJ" maxlength="7" id="p-stufe-seit"></div>
+        <div><label class="label" for="p-dzende" style="display:block">Dienstzeitende (SaZ)</label><input type="text" inputmode="numeric" autocomplete="off" data-datum="tag" placeholder="TT.MM.JJJJ" maxlength="10" id="p-dzende"></div>
       </div>
       <div id="p-zeitstrahl"></div>
     </section>
@@ -1108,8 +1108,8 @@
       <p class="hint" id="bf-laufbahn-text" style="margin:6px 0 0"></p>
       <div class="u-felder p-felder bf-felder" style="margin-top:12px">
         <div><label class="label" for="bf-dg" style="display:block">Aktueller Dienstgrad</label><select id="bf-dg"></select></div>
-        <div><label class="label" for="bf-eintritt" style="display:block">Diensteintritt</label><input type="date" id="bf-eintritt"></div>
-        <div id="bf-seit-feld"><label class="label" for="bf-seit" id="bf-seit-label" style="display:block">Ernannt am</label><input type="date" id="bf-seit"></div>
+        <div><label class="label" for="bf-eintritt" style="display:block">Diensteintritt</label><input type="text" inputmode="numeric" autocomplete="off" data-datum="tag" placeholder="TT.MM.JJJJ" maxlength="10" id="bf-eintritt"></div>
+        <div id="bf-seit-feld"><label class="label" for="bf-seit" id="bf-seit-label" style="display:block">Ernannt am</label><input type="text" inputmode="numeric" autocomplete="off" data-datum="tag" placeholder="TT.MM.JJJJ" maxlength="10" id="bf-seit"></div>
       </div>
       <div class="u-felder p-felder bf-felder" id="bf-bezug" style="margin-top:12px"></div>
       <label class="check" id="bf-flieg-feld" style="margin-top:12px"><input type="checkbox" id="bf-flieg"><span>Fliegendes Personal, Kampfschwimmer oder Kommando Spezialkräfte</span></label>
