@@ -115,6 +115,14 @@ Es gibt beliebig viele Lagekarten (anlegen, umbenennen, löschen), jede mit eige
 
 Die Feiertage aller Bundesländer stehen in `daten.js` unter `urlaub.feiertage` als Regeln (festes Datum, Abstand zu Ostern oder Buß- und Bettag), sodass sie für jedes Jahr automatisch berechnet werden. Dort steht auch der vorgeschlagene Jahresanspruch (`standardAnspruch`). Die Übersicht führt vier Konten (Erholungsurlaub, Überstunden, ATB = Ausnahmetatbestand, Sonderurlaub), jeweils mit dem Anspruch dieses Jahres und dem Rest aus dem Vorjahr. Überstunden werden in Stunden geführt. Ein Tag Dienstzeitausgleich zieht die Stunden dieses Wochentags ab. Der Vorschlag für die Dienstzeiten (Beginn, Ende, Pause je Wochentag) steht in `daten.js` unter `urlaub.dienstzeiten`, jeder Nutzer kann ihn in der Urlaubskartei ändern. Eigene Markierungen (Name und Farbe, z. B. „Lehrgang“) legt jeder Nutzer in der Urlaubskartei über das Plus selbst an. Die Einträge der Nutzer werden nur in ihrem Browser gespeichert.
 
+## Offene Punkte
+
+- **Apple Kalender:** Knopf „In Apple Kalender übernehmen“. Auf dem iPhone soll er direkt das Kalender-Fenster „Alle hinzufügen“ öffnen statt einen Download zu starten. Optional „Alle meine Termine“ gesammelt (Urlaub, Dienste, Stufe, Beförderung, Dienstzeitende), mit festen UIDs gegen doppelte Termine. Muss auf einem iPhone getestet werden. Ein Kalender-Abo, das sich selbst aktualisiert, ginge nur mit Server.
+- **Dienstzeitende SaZ:** Rechner für Übergangsgebührnisse, Übergangsbeihilfe und Berufsförderung. Wartet auf den aktuellen Text des SVG (§§ 5, 11, 12).
+- **Netto:** Abweichung zur echten Gehaltsabrechnung prüfen (Zahlen der Abrechnung nötig).
+- **Lexikon:** Bilder für die übrigen Einträge.
+- **Über MeinKamerad:** Text folgt.
+
 ## Quellen
 
 - Grundgehalt (Anlage IV), Familienzuschlag (Anlage V) und Stellenzulagen (Anlage IX) des Bundesbesoldungsgesetzes, gültig ab 1. März 2024, BGBl. 2023 I Nr. 414.
