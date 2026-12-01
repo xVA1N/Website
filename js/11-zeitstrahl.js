@@ -63,7 +63,7 @@ function renderZeitstrahl(p, d, bg) {
   ZS_TERMINE = zeilen.filter(function (z) { return !z.vorbei; });
   $('p-zeitstrahl').innerHTML = (zeilen.length ? '<ol class="zeitstrahl">' + zeilen.map(function (z) {
     return '<li class="' + (z.vorbei ? 'vorbei' : '') + '"><span class="wann">' + (z.t.indexOf('Stufe') === 0 ? monatText(z.d) : datumText(z.d)) + '</span>' +
-      '<span class="was"><b>' + esc(z.t) + '</b><small>' + esc(z.s) + (z.vorbei ? ' · bereits erreicht' : '') + '</small></span></li>';
+      '<span class="was"><b>' + esc(z.t) + '</b><small>' + esc(z.s) + (z.vorbei ? (z.t.indexOf('Beförderung') === 0 ? ' · Mindestzeit erfüllt' : ' · bereits erreicht') : '') + '</small></span></li>';
   }).join('') + '</ol>' : '') +
     (hinweise.length ? '<p class="hint">' + hinweise.map(esc).join(' ') + '</p>' : '') +
     (zeilen.some(function (z) { return !z.vorbei; }) ? '<div class="dg-aktionen"><button type="button" class="knopf sekundaer" id="p-kalender">Termine in den Kalender</button></div><p class="u-meldung" id="p-kalender-meldung" aria-live="polite"></p>' : '') +
