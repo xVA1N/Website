@@ -611,7 +611,7 @@ details.panel > summary:focus-visible { outline: 2px solid var(--accent); outlin
   color: var(--nav-fg); text-decoration: none; font-size: .72rem; font-weight: 600;
   border-radius: 16px;
 }
-.tabbar a[aria-current="page"] { color: #FFFFFF; background: rgba(255, 255, 255, .1); }
+.tabbar a[aria-current="page"] { color: #FFFFFF; background: rgba(255, 255, 255, .1); --ck-hex: #80E0FF; --ck-pfeil: #14201A; }
 .tabbar a[aria-current="page"]::after { content: ""; position: absolute; bottom: 5px; width: 4px; height: 4px; border-radius: 50%; background: var(--nav-punkt); }
 .tabbar .ic { width: 22px; height: 22px; }
 
@@ -1055,7 +1055,8 @@ html.sk-voll, html.sk-voll body { overflow: hidden; overscroll-behavior: none; }
 .wrap[data-view="start"] .kopfzeile, .wrap[data-view="start"] #rechtsstand { display: none; }
 .ck-kopf { display: flex; align-items: center; gap: 12px; }
 .ck-avatar { flex: none; width: 52px; height: 52px; border-radius: 16px; background: var(--surface); box-shadow: var(--karte-schatten); display: grid; place-items: center; color: var(--accent); padding: 6px 0; text-decoration: none; }
-.ck-avatar.leer { padding: 0; }
+.ck-avatar.leer { padding: 0; --ck-hex: #80E0FF; --ck-pfeil: #14201A; }
+.ck-avatar.leer .ic { width: 30px; height: 30px; }
 .ck-avatar .sk { height: 100%; width: auto; }
 .ck-gruss { min-width: 0; }
 .ck-gruss small { display: block; font-size: .85rem; color: var(--muted); }
