@@ -8,7 +8,7 @@ Besoldungsrechner für Soldaten: vom Dienstgrad zum Bruttobetrag, mit Familienzu
 | --- | --- |
 | `daten.js` | **Alle Beträge und Stand-Angaben.** Die Seite übernimmt sie automatisch an jeder Stelle. Nur diese Datei wird bei einer Besoldungsanpassung geändert. |
 | `index.html` | Aufbau der Seite (Überschriften, Felder, Knöpfe). |
-| `style.css` | Gestaltung: Farben, Abstände, Schrift (Carlito, frei und maßgleich zu Calibri, über Google Fonts; Zahlen in IBM Plex Mono), helles und dunkles Design. |
+| `style.css` | Gestaltung: Farben, Abstände, Schrift (Inter, OFL 1.1, gekürzt in `vendor/inter/`; Carlito über Google Fonts nur noch für Skizzen und Sandkasten-Beschriftungen; Zahlen in IBM Plex Mono), helles und dunkles Design. |
 | `js/` | Die Logik, nach Bereichen aufgeteilt und in dieser Reihenfolge geladen: `01-grundlagen`, `02-dienstgrade`, `03-favoriten`, `04-vergleich`, `05-duz`, `06-netto`, `07-rechner`, `08-ereignisse`, `09-urlaubskartei`, `10-profil`, `11-zeitstrahl`, `12-symbole`, `13-koordinaten`, `14-lage`, `15-start`, `16-foto`, dazu `foto-kern` (nur bei Bedarf geladen). |
 | `vendor/` | Fremde Bibliotheken: milsymbol 3.0.4 (MIT) für die taktischen Zeichen, Leaflet 1.9.4 (BSD-2) für die Lagekarte, dazu `app6d-katalog.js` mit allen APP-6D-Einträgen, erzeugt aus stanag-app6 0.2.0 (MIT). Sie werden nur auf diesen Seiten geladen. |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Installation als App und Offline-Nutzung. Kommt eine neue Datei hinzu, in `sw.js` die Liste `DATEIEN` ergänzen und `VERSION` hochzählen. |
@@ -58,6 +58,10 @@ dienstgradInfos: {
 ```
 
 Die Kürzel der Dienstgrade (hfw, ostgefr usw.) stehen als Liste direkt darüber in `daten.js`.
+
+## Startseite
+
+Die Startseite (`js/24-cockpit.js`) zeigt oben Dienstgrad mit Abzeichen und eine Suche über Werkzeuge, Dienstgrade und Lexikon. Darunter stehen das geschätzte Netto des laufenden Monats (wie im Rechner: Grundgehalt, Amtszulage, Familienzuschlag, DuZ des Monats steuerfrei) und vier Karten: nächste Erfahrungsstufe, nächste Beförderung (aus dem Beförderungsrechner, bei Mannschaften aus dem Diensteintritt), Resturlaub laut Urlaubskartei und DuZ im laufenden Monat. Fehlt etwas, zeigt die Karte „… eintragen“ und führt an die richtige Stelle. Solange nicht alles eingetragen ist, steht oben „Richte MeinKamerad ein“ mit den offenen Schritten (Dienstgrad und Stufe, Steuerklasse und Familie, Diensteintritt und „in der Stufe seit“, Urlaubsanspruch, letzte Beförderung, Dienste); mit Profil lässt sich der Hinweis mit „Später“ ausblenden (`meinkamerad-start`). Darunter alle 16 Werkzeuge als Symbole und der Rechtsstand zum Aufklappen. `werkzeuge/start-test.js` prüft leere, teilweise und volle Daten, Netto gegen den Rechner, Suche und dunkle Darstellung.
 
 ## Mein Profil
 
