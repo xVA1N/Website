@@ -20,7 +20,10 @@ const { chromium } = require('playwright');
   r = await rechne({ laufbahn: 'fw', dg: 'ofw', eintritt: '2020-01-01', seit: '2024-01-01', bezug: { fw: '2023-01-01' } });
   pruef(r.liste[0][0] === 'hfw' && r.liste[0][1] === '2028-01-01', 'Hauptfeldwebel nach 8 Jahren Dienstzeit: ' + r.liste[0][1]);
   r = await rechne({ laufbahn: 'fw', dg: 'ofw', eintritt: '2020-01-01', seit: '2024-01-01', bezug: { fw: '2023-01-01' }, flieg: true });
-  pruef(r.liste[0][1] === '2026-01-01', 'Hauptfeldwebel fliegendes Personal nach 6 Jahren: ' + r.liste[0][1]);
+  pruef(r.liste[0][1] === '2027-01-01', 'Hauptfeldwebel fliegendes Personal: 6 Jahre, aber 3 Jahre als Oberfeldwebel binden: ' + r.liste[0][1]);
+  // Hauptfeldwebel frühestens 3 Jahre nach dem Oberfeldwebel
+  r = await rechne({ laufbahn: 'fw', dg: 'ofw', eintritt: '2017-05-01', seit: '2024-09-01', bezug: { fw: '2020-05-01' } });
+  pruef(r.liste[0][0] === 'hfw' && r.liste[0][1] === '2027-09-01', 'Hauptfeldwebel 3 Jahre nach Oberfeldwebel: ' + r.liste[0][1]);
   // Oberfeldwebel: 5 Jahre Dienstzeit (A-1340/49), nicht schon ein Jahr nach dem Feldwebel
   r = await rechne({ laufbahn: 'fw', dg: 'fw', eintritt: '2020-01-01', seit: '2023-01-01' });
   pruef(r.liste[0][0] === 'ofw' && r.liste[0][1] === '2025-01-01' && /A-1340\/49/.test(await p.evaluate(() => bfRechnen({ laufbahn: 'fw', dg: 'fw', eintritt: '2020-01-01', seit: '2023-01-01' }).liste[0].grund)), 'Oberfeldwebel nach 5 Jahren Dienstzeit: ' + r.liste[0][1]);

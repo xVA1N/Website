@@ -37,7 +37,7 @@ var BF_LAUFBAHNEN = {
     ['stuffz', [['eintritt', 24, 24, '§ 18 Abs. 1 Nr. 4 SLV']], null, 'Stabsunteroffizier (FA)'],
     ['fw', [['eintritt', 36, 36, '§ 18 Abs. 1 Nr. 5 SLV, Nr. 236 A-1340/49']], 'Nur mit bestandener Feldwebelprüfung (§ 18 Abs. 2 SLV).'],
     ['ofw', [['eintritt', 60, 54, 'Nr. 236 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']], 'Als Soldat auf Zeit nur mit festgesetzter Dienstzeit von mindestens 8 Jahren (Nr. 222 A-1340/49).'],
-    ['hfw', [['eintritt', 96, 72, '§ 20 Abs. 1 SLV, Nr. 236 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']], 'Als Soldat auf Zeit nur mit festgesetzter Dienstzeit von mindestens 12 Jahren (§ 20 Abs. 2 SLV, Nr. 222 A-1340/49).'],
+    ['hfw', [['eintritt', 96, 72, '§ 20 Abs. 1 SLV, Nr. 236 A-1340/49'], ['vorher', 36, 36, 'Mindestzeit als Oberfeldwebel']], 'Als Soldat auf Zeit nur mit festgesetzter Dienstzeit von mindestens 12 Jahren (§ 20 Abs. 2 SLV, Nr. 222 A-1340/49).'],
     ['stfw', [['vorher', 12, 12, '§ 7 Abs. 2 SLV']], 'Die bisherige Mindestdienstzeit von 16 Jahren seit dem Feldwebel (A-1340/49) ist entfallen. Ab 2027 wird nach Verwendungsaufbau, Leistung und Beurteilung befördert; der Termin hier ist nur die Untergrenze der Verordnung.'],
     ['ostfw', [['fw', 228, 204, 'Nr. 236 A-1340/49'], ['hfw', 72, 72, '§ 20 Abs. 3 Nr. 2 SLV, Nr. 236 A-1340/49'], ['vorher', 12, 12, '§ 7 Abs. 2 SLV']], 'Kann sich mit der Neuregelung der Feldwebel-Beförderungen ab 2027 ändern.']
   ] },
