@@ -350,6 +350,7 @@ function show(v) {
   aktuelleAnsicht = v;
   renderLeiste();
   renderSeitenStern();
+  if (v === 'start' && typeof renderCockpit === 'function') renderCockpit();
   if (v === 'favoriten') renderFavoriten();
   if (v === 'urlaub') renderUrlaub();
   if (v === 'duz') render();

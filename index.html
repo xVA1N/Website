@@ -77,80 +77,23 @@
 
   <!-- START -->
   <section class="view" id="view-start" aria-label="Start">
-    <p class="lede">Besoldung für Soldaten, klar aufgeschlüsselt: vom Dienstgrad zum Bruttobetrag, ohne Tabellen zu wälzen.</p>
-    <h2 class="start-abschnitt">Dienst und Geld</h2>
-    <nav class="tiles" aria-label="Dienst und Geld">
-      <a class="tile" href="#rechner">
-        <span class="box"><svg class="ic"><use href="#i-calc"/></svg></span>
-        <span><span class="tt">Rechner</span><span class="td">Dienstgrad, Stufe, Familie und Zulagen zum Bruttobetrag</span></span>
-      </a>
-      <a class="tile" href="#dienstgrade">
-        <span class="box"><svg class="ic"><use href="#i-rank"/></svg></span>
-        <span><span class="tt">Dienstgrade</span><span class="td">Alle Dienstgrade mit Besoldungsgruppe, nach Laufbahn sortiert</span></span>
-      </a>
-      <a class="tile" href="#zulagen">
-        <span class="box"><svg class="ic"><use href="#i-plus"/></svg></span>
-        <span><span class="tt">Zulagen</span><span class="td">Stellenzulagen und Auslandsverwendungszuschlag nachschlagen</span></span>
-      </a>
-      <a class="tile" href="#vergleich">
-        <span class="box"><svg class="ic"><use href="#i-vgl"/></svg></span>
-        <span><span class="tt">Vergleich</span><span class="td">Zwei oder mehr Dienstgrade nebeneinander vergleichen</span></span>
-      </a>
-      <a class="tile" href="#duz">
-        <span class="box"><svg class="ic"><use href="#i-clock"/></svg></span>
-        <span><span class="tt">DuZ-Rechner</span><span class="td">Dienste zu ungünstigen Zeiten eintragen, Zulage je Monat, Quartal und Jahr</span></span>
-      </a>
-      <a class="tile" href="#urlaub">
-        <span class="box"><svg class="ic"><use href="#i-cal"/></svg></span>
-        <span><span class="tt">Urlaubskartei</span><span class="td">Urlaub, Überstunden und ATB, Feiertage, Brückentage und Kalender-Export</span></span>
-      </a>
-      <a class="tile" href="#mehr">
-        <span class="box"><svg class="ic"><use href="#i-book"/></svg></span>
-        <span><span class="tt">Erklärungen</span><span class="td">Grundgehalt, Familienzuschlag und Stufen einfach erklärt</span></span>
-      </a>
-    </nav>
-    <h2 class="start-abschnitt">Ausbildung und Taktik</h2>
-    <nav class="tiles" aria-label="Ausbildung und Taktik">
-      <a class="tile" href="#symbole">
-        <span class="box"><svg class="ic"><use href="#i-flag"/></svg></span>
-        <span><span class="tt">Taktische Zeichen</span><span class="td">Militärische Symbole nach NATO APP-6 zusammenstellen und herunterladen</span></span>
-      </a>
-      <a class="tile" href="#lage">
-        <span class="box"><svg class="ic"><use href="#i-map"/></svg></span>
-        <span><span class="tt">Lagekarte</span><span class="td">Taktische Zeichen auf eine Karte oder ein eigenes Bild setzen, nur für Ausbildung und Übung</span></span>
-      </a>
-      <a class="tile" href="#skizze">
-        <span class="box"><svg class="ic"><use href="#i-skizze"/></svg></span>
-        <span><span class="tt">Skizzen</span><span class="td">Skizzen auf dem Meldeblatt: Gelände-, Wege-, Stellungs- und Panoramaskizzen</span></span>
-      </a>
-      <a class="tile" href="#sandkasten">
-        <span class="box"><svg class="ic"><use href="#i-sandkasten"/></svg></span>
-        <span><span class="tt">Geländesandkasten</span><span class="td">Gelände in 3D formen oder echtes Gelände laden, Lage in Phasen darstellen, Sicht und Entfernung prüfen</span></span>
-      </a>
-      <a class="tile" href="#lernen">
-        <span class="box"><svg class="ic"><use href="#i-lernen"/></svg></span>
-        <span><span class="tt">Lernkarten und Quiz</span><span class="td">Dienstgrade, taktische Zeichen, Fahrzeuge und Waffen üben</span></span>
-      </a>
-      <a class="tile" href="#checklisten">
-        <span class="box"><svg class="ic"><use href="#i-checkliste"/></svg></span>
-        <span><span class="tt">Checklisten</span><span class="td">Packlisten für Übung, Lehrgang, Einsatz und Wache zum Abhaken, anpassbar</span></span>
-      </a>
-      <a class="tile" href="#lexikon">
-        <span class="box"><svg class="ic"><use href="#i-lexikon"/></svg></span>
-        <span><span class="tt">Lexikon</span><span class="td">Fahrzeuge und Waffen mit den wichtigsten technischen Daten</span></span>
-      </a>
-    </nav>
-    <h2 class="start-abschnitt">Bewerbung und Karriere</h2>
-    <nav class="tiles" aria-label="Bewerbung und Karriere">
-      <a class="tile" href="#befoerderung">
-        <span class="box"><svg class="ic"><use href="#i-befoerderung"/></svg></span>
-        <span><span class="tt">Beförderungsrechner</span><span class="td">Wann ist die nächste Beförderung frühestens möglich? Nach Laufbahnverordnung und Beförderungsvorschrift</span></span>
-      </a>
-      <a class="tile" href="#assessment">
-        <span class="box"><svg class="ic"><use href="#i-assessment"/></svg></span>
-        <span><span class="tt">Assessment Trainer</span><span class="td">Übungsaufgaben für Einstellungstest und Auswahlverfahren: Mathe, Logik, Konzentration, Englisch</span></span>
-      </a>
-    </nav>
+    <div class="ck-kopf">
+      <a class="ck-avatar" id="ck-avatar" href="#profil" aria-label="Mein Profil"></a>
+      <div class="ck-gruss"><small id="ck-gruss">Willkommen bei MeinKamerad</small><b id="ck-name">Leg dein Profil an</b></div>
+      <a class="ck-rund" href="#profil" aria-label="Mein Profil" title="Mein Profil"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></a>
+    </div>
+    <label class="ck-suche"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="ck-suche" placeholder="Suchen: Netto, Urlaub, Puma …" autocomplete="off" enterkeyhint="search" aria-label="Suchen"></label>
+    <div class="ck-trefferliste" id="ck-treffer" hidden></div>
+    <div class="ck-inhalt" id="ck-inhalt">
+      <section class="ck-einrichten" id="ck-einrichten" aria-label="Einrichtung" hidden></section>
+      <div class="ck-hero" id="ck-hero"></div>
+      <div class="ck-stats" id="ck-stats"></div>
+      <div id="ck-werkzeuge"></div>
+      <details class="ck-recht">
+        <summary><b>Rechtsstand <span data-mk="gueltigAb"></span></b> nicht amtlich · Details</summary>
+        <p>Grundgehalt, Familienzuschlag und Stellenzulagen stammen aus dem Bundesbesoldungsgesetz (<span data-mk="fundstelle"></span>). <span data-mk="hinweis"></span> <span data-mk-avz-platzhalter>Beim Auslandsverwendungszuschlag ist die Zuordnung der Einsatzgebiete zu Stufen ein Beispiel.</span> Netto, Stufen und Beförderung sind Schätzungen. Die Seite ist nicht amtlich.</p>
+      </details>
+    </div>
   </section>
 
   <!-- RECHNER -->
@@ -1320,5 +1263,6 @@
 <script src="js/21-befoerderung.js"></script>
 <script src="js/22-checklisten.js"></script>
 <script src="js/23-lernen.js"></script>
+<script src="js/24-cockpit.js"></script>
 </body>
 </html>
