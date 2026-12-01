@@ -169,6 +169,7 @@ function bfBezugNoetig(e) {
 }
 
 function bfMonate(von, bis) { return (bis.getFullYear() - von.getFullYear()) * 12 + bis.getMonth() - von.getMonth() - (bis.getDate() < von.getDate() ? 1 : 0); }
+function bfDeText(iso) { var t = String(iso || '').split('-'); return t.length === 3 ? t[2] + '.' + t[1] + '.' + t[0] : ''; }
 function zeigeBefoerderung() {
   var e = BF;
   // Vorschlag aus dem Profil: Laufbahn und Dienstgrad, Diensteintritt
@@ -192,12 +193,12 @@ function zeigeBefoerderung() {
   $('bf-reserve').checked = !!e.reserve; $('bf-tage-feld').hidden = !e.reserve;
   $('bf-tage').value = e.tage || ''; $('bf-tage-hoeher').value = e.tageHoeher || '';
   $('bf-seit-label').textContent = 'Ernannt zum ' + bfName(lb.schritte.filter(function (s) { return s[0] === e.dg; })[0]) + ' am';
-  $('bf-eintritt').value = e.eintritt || ''; $('bf-seit').value = e.seit || '';
+  datumSetzen($('bf-eintritt'), e.eintritt); datumSetzen($('bf-seit'), e.seit);
   $('bf-flieg').checked = !!e.flieg;
   $('bf-flieg-feld').hidden = !lb.schritte.some(function (s) { return (s[1] || []).some(function (b) { return b[1] !== b[2]; }); });
   var noetig = bfBezugNoetig(e); e.bezug = e.bezug || {};
   $('bf-bezug').innerHTML = noetig.map(function (k) {
-    return '<div><label class="label" for="bf-b-' + k + '" style="display:block">' + esc(BF_BEZUG[k]) + ' am</label><input type="date" id="bf-b-' + k + '" data-bf-bezug="' + k + '" value="' + esc(e.bezug[k] || '') + '"></div>';
+    return '<div><label class="label" for="bf-b-' + k + '" style="display:block">' + esc(BF_BEZUG[k]) + ' am</label><input type="text" inputmode="numeric" autocomplete="off" data-datum="tag" placeholder="TT.MM.JJJJ" maxlength="10" id="bf-b-' + k + '" data-bf-bezug="' + k + '" value="' + esc(bfDeText(e.bezug[k])) + '"></div>';
   }).join('');
   var r = bfRechnen(e), aus = $('bf-ergebnis');
   if (r.fehler) { aus.innerHTML = '<p class="hint">' + esc(r.fehler) + '</p>'; return; }
@@ -245,19 +246,21 @@ function bfKalender() {
   m.textContent = t.length + (t.length === 1 ? ' Termin' : ' Termine') + ' als Kalenderdatei gespeichert, jeweils mit Erinnerung eine Woche vorher.';
 }
 function bfAusFormular(ev) {
-  var t = ev.target;
+  var t = ev.target, vorher = JSON.stringify(BF);
   if (t.name === 'bf-laufbahn') { BF.laufbahn = t.value; BF.dg = null; }
   else if (t.id === 'bf-dg') BF.dg = t.value;
-  else if (t.id === 'bf-eintritt') BF.eintritt = t.value;
-  else if (t.id === 'bf-seit') BF.seit = t.value;
+  else if (t.id === 'bf-eintritt') BF.eintritt = datumWert(t, BF.eintritt);
+  else if (t.id === 'bf-seit') BF.seit = datumWert(t, BF.seit);
   else if (t.id === 'bf-flieg') BF.flieg = t.checked;
   else if (t.id === 'bf-reserve') BF.reserve = t.checked;
   else if (t.id === 'bf-tage') BF.tage = Math.max(0, Math.min(999, parseInt(t.value, 10) || 0));
   else if (t.id === 'bf-tage-hoeher') BF.tageHoeher = Math.max(0, Math.min(999, parseInt(t.value, 10) || 0));
-  else if (t.hasAttribute('data-bf-bezug')) { BF.bezug = BF.bezug || {}; BF.bezug[t.getAttribute('data-bf-bezug')] = t.value; }
+  else if (t.hasAttribute('data-bf-bezug')) { BF.bezug = BF.bezug || {}; BF.bezug[t.getAttribute('data-bf-bezug')] = datumWert(t, BF.bezug[t.getAttribute('data-bf-bezug')]); }
+  if (JSON.stringify(BF) === vorher) return;
   bfSpeichern(); zeigeBefoerderung();
 }
 $('view-befoerderung').addEventListener('change', bfAusFormular);
+$('view-befoerderung').addEventListener('input', function (ev) { if (ev.target.hasAttribute('data-datum') && datumKomplett(ev.target)) bfAusFormular(ev); });
 $('view-befoerderung').addEventListener('click', function (ev) { if (ev.target.id === 'bf-kalender') bfKalender(); });
 if (aktuelleAnsicht === 'befoerderung') zeigeBefoerderung();
 $('tsk').addEventListener('change', function () { if (aktuelleAnsicht === 'befoerderung') setTimeout(zeigeBefoerderung, 0); });

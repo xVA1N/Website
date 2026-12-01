@@ -1131,3 +1131,7 @@ html.sk-voll, html.sk-voll body { overflow: hidden; overscroll-behavior: none; }
 .ck-recht summary b { background: var(--warn-bg); color: var(--warn-fg); padding: 3px 9px; border-radius: 99px; font-weight: 600; margin-right: 6px; }
 .ck-recht p { margin-top: 8px; }
 @media (min-width: 600px) { .ck-stats { grid-template-columns: repeat(4, 1fr); } .ck-raster { grid-template-columns: repeat(7, 1fr); } }
+
+/* Datum eintippen */
+input[data-datum] { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+input[data-datum][aria-invalid="true"] { border-color: var(--rot); box-shadow: 0 0 0 1px var(--rot); }

@@ -83,9 +83,7 @@ function renderProfil() {
   $('p-stkl').value = String([1, 2, 3, 4, 5, 6].indexOf(p.stkl) >= 0 ? p.stkl : 0);
   $('p-kirche').checked = !!p.kirche;
   $('p-pv').value = p.pvMonat ? p.pvMonat : '';
-  $('p-eintritt').value = p.eintritt || '';
-  $('p-stufe-seit').value = p.stufeSeit || '';
-  $('p-dzende').value = p.dzEnde || '';
+  datumSetzen($('p-eintritt'), p.eintritt); datumSetzen($('p-stufe-seit'), p.stufeSeit); datumSetzen($('p-dzende'), p.dzEnde);
   renderZeitstrahl(p, d, bg);
   $('p-land').innerHTML = $('u-land').innerHTML;
   $('p-land').value = UZ.land;
@@ -93,6 +91,7 @@ function renderProfil() {
   $('p-dz-summe').textContent = zahl(wochenStunden()) + ' Std. je Woche';
 }
 function profilAusFormular() {
+  var vorher = JSON.stringify(PROF);
   var d = dgById($('p-dg').value), tsk = $('p-tsk').value;
   if (!d || !d.n[tsk]) d = DIENSTGRADE.filter(function (x) { return x.n[tsk]; })[0];
   var bg = d.bgs.indexOf($('p-bg').value) >= 0 ? $('p-bg').value : d.bgs[0];
@@ -100,9 +99,10 @@ function profilAusFormular() {
   PROF = { tsk: tsk, dienstgrad: d.id, bg: bg, stufe: +$('p-stufe').value || STUFE_MIN, verheiratet: verh,
     partner: verh && $('p-partner').checked, kinder: +$('p-kinder').value || 0, kgBei: $('p-kg').value === 'partner' ? 'partner' : 'ich',
     stkl: +$('p-stkl').value || 0, kirche: $('p-kirche').checked, pvMonat: Math.max(0, Math.min(500, parseFloat(String($('p-pv').value).replace(',', '.')) || 0)),
-    eintritt: /^\d{4}-\d{2}-\d{2}$/.test($('p-eintritt').value) ? $('p-eintritt').value : '',
-    stufeSeit: /^\d{4}-\d{2}$/.test($('p-stufe-seit').value) ? $('p-stufe-seit').value : '',
-    dzEnde: /^\d{4}-\d{2}-\d{2}$/.test($('p-dzende').value) ? $('p-dzende').value : '' };
+    eintritt: datumWert($('p-eintritt'), PROF && PROF.eintritt),
+    stufeSeit: datumWert($('p-stufe-seit'), PROF && PROF.stufeSeit),
+    dzEnde: datumWert($('p-dzende'), PROF && PROF.dzEnde) };
+  if (JSON.stringify(PROF) === vorher) return;
   profilSpeichern();
   profilAnwenden();
   fuelleDienstgrade();
@@ -110,6 +110,7 @@ function profilAusFormular() {
   renderProfil();
 }
 ['p-tsk', 'p-dg', 'p-bg', 'p-stufe', 'p-verh', 'p-partner', 'p-kinder', 'p-kg', 'p-stkl', 'p-kirche', 'p-pv', 'p-eintritt', 'p-stufe-seit', 'p-dzende'].forEach(function (id) { $(id).addEventListener('change', profilAusFormular); });
+['p-eintritt', 'p-stufe-seit', 'p-dzende'].forEach(function (id) { $(id).addEventListener('input', function () { if (datumKomplett(this)) profilAusFormular(); }); });
 $('p-land').addEventListener('change', function (e) { UZ.land = e.target.value; uSpeichern(); renderUrlaub(); render(); });
 $('p-dz').addEventListener('change', function (e) {
   var dzTag = e.target.getAttribute('data-dz');
