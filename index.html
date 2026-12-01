@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MeinKamerad</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400;1,700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -89,6 +86,7 @@
       <div class="ck-hero" id="ck-hero"></div>
       <div class="ck-stats" id="ck-stats"></div>
       <div id="ck-werkzeuge"></div>
+      <a class="ck-feedback" href="#feedback"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></svg></span><span><b>Feedback geben</b><small>Fehler gefunden? Etwas fehlt? Sag es uns.</small></span><span class="ck-e-pfeil" aria-hidden="true">›</span></a>
       <details class="ck-recht">
         <summary><b>Rechtsstand <span data-mk="gueltigAb"></span></b> nicht amtlich · Details</summary>
         <p>Grundgehalt, Familienzuschlag und Stellenzulagen stammen aus dem Bundesbesoldungsgesetz (<span data-mk="fundstelle"></span>). <span data-mk="hinweis"></span> <span data-mk-avz-platzhalter>Beim Auslandsverwendungszuschlag ist die Zuordnung der Einsatzgebiete zu Stufen ein Beispiel.</span> Netto, Stufen und Beförderung sind Schätzungen. Die Seite ist nicht amtlich.</p>
@@ -1226,7 +1224,93 @@
       </dl>
     </section>
   </section>
+  <!-- KONTAKT UND FEEDBACK -->
+  <section class="view" id="view-feedback" aria-label="Kontakt und Feedback" hidden>
+    <section class="panel fb-panel">
+      <h2>Deine Meinung zählt</h2>
+      <p class="hint">MeinKamerad lebt von euren Rückmeldungen. Melde Fehler, wünsch dir Funktionen oder sag, was gut läuft. Jede Nachricht wird gelesen.</p>
+      <div class="fb-arten seg" role="radiogroup" aria-label="Art der Rückmeldung">
+        <label><input type="radio" name="fb-art" value="fehler" checked><span>Fehler melden</span></label>
+        <label><input type="radio" name="fb-art" value="idee"><span>Idee</span></label>
+        <label><input type="radio" name="fb-art" value="lob"><span>Lob</span></label>
+        <label><input type="radio" name="fb-art" value="frage"><span>Frage</span></label>
+      </div>
+      <div class="fb-feld"><label class="label" for="fb-seite">Betrifft</label><select id="fb-seite"></select></div>
+      <div class="fb-feld"><label class="label" for="fb-text">Deine Nachricht</label>
+        <textarea id="fb-text" rows="6" maxlength="1500" placeholder=""></textarea>
+        <small class="fb-zaehler" id="fb-zaehler" aria-live="polite">0 / 1500</small></div>
+      <label class="check" for="fb-technik"><input type="checkbox" id="fb-technik" checked><span class="t">Technische Angaben anhängen<small id="fb-technik-text"></small></span></label>
+      <div class="dg-aktionen fb-knoepfe">
+        <button type="button" class="knopf primaer" id="fb-senden">Per E-Mail senden</button>
+        <button type="button" class="knopf sekundaer" id="fb-kopieren">Text kopieren</button>
+      </div>
+      <p class="u-meldung" id="fb-meldung" aria-live="polite"></p>
+      <p class="hint" id="fb-hinweis">„Per E-Mail senden“ öffnet dein Mail-Programm mit einer fertigen Nachricht. Erst wenn du dort auf Senden tippst, geht sie raus. Deine Einträge in MeinKamerad (Profil, Urlaub, Dienste usw.) werden nicht mitgeschickt.</p>
+    </section>
+    <section class="panel">
+      <h2>Kontakt</h2>
+      <div id="kontakt-box"></div>
+      <p class="hint">Bitte keine dienstlichen Interna, eingestuften Inhalte (VS) oder personenbezogenen Daten anderer schicken. MeinKamerad ist kein offizielles Angebot der Bundeswehr; bei Fragen zu deiner Besoldung ist das Bundesverwaltungsamt bzw. deine Personalbearbeitung zuständig.</p>
+    </section>
+  </section>
+
+  <!-- IMPRESSUM -->
+  <section class="view" id="view-impressum" aria-label="Impressum" hidden>
+    <section class="panel recht-text">
+      <div id="impressum-anbieter"></div>
+      <h2>Hinweis</h2>
+      <p>MeinKamerad ist ein privates, nicht kommerzielles Hilfsangebot von Soldaten für Soldaten. Es ist <strong>kein offizielles Angebot der Bundeswehr</strong> oder des Bundesministeriums der Verteidigung. Alle Berechnungen sind unverbindliche Schätzungen ohne Gewähr; maßgeblich sind die amtlichen Vorschriften, Bescheide und Bezügemitteilungen. Keine Rechtsberatung.</p>
+      <h2>Haftung für Links</h2>
+      <p>Die Seite verweist auf Angebote Dritter (zum Beispiel Gesetzestexte und Bildquellen). Für deren Inhalte sind allein die jeweiligen Anbieter verantwortlich. Bei Bekanntwerden von Rechtsverletzungen werden solche Links entfernt.</p>
+      <h2>Quellen und Lizenzen</h2>
+      <ul class="recht-liste">
+        <li>Schriften: Inter, Carlito und IBM Plex Mono unter der SIL Open Font License 1.1, auf dieser Seite selbst ausgeliefert.</li>
+        <li>Taktische Zeichen: milsymbol (MIT-Lizenz) nach NATO APP-6.</li>
+        <li>Karten: Leaflet (BSD-2-Lizenz); Kartendaten © OpenStreetMap-Mitwirkende (ODbL), OpenTopoMap (CC-BY-SA).</li>
+        <li>3D-Sandkasten: three.js (MIT-Lizenz); Höhendaten aus den Terrain Tiles (Mapzen, AWS), u. a. SRTM und Copernicus.</li>
+        <li>Texterkennung: Tesseract (Apache-2.0-Lizenz).</li>
+        <li>Bilder im Lexikon: Urheber und Lizenz stehen jeweils unter dem Bild.</li>
+      </ul>
+    </section>
+  </section>
+
+  <!-- DATENSCHUTZ -->
+  <section class="view" id="view-datenschutz" aria-label="Datenschutz" hidden>
+    <section class="panel recht-text">
+      <p class="ds-kurz"><strong>Kurz gesagt:</strong> Kein Konto, keine Cookies, kein Tracking. Was du einträgst, bleibt auf deinem Gerät.</p>
+      <h2>1. Verantwortlicher</h2>
+      <div id="ds-verantwortlich"></div>
+      <h2>2. Deine Einträge bleiben auf deinem Gerät</h2>
+      <p>Profil, Urlaubskartei, Dienste, Skizzen, Lagekarten, Sandkästen, Checklisten und Lernstand werden nur im Speicher deines Browsers (localStorage) auf deinem Gerät abgelegt. Sie werden nicht an uns oder an Dritte übertragen. Du kannst sie jederzeit löschen, indem du die Website-Daten im Browser löschst. „Daten sichern“ im Profil erzeugt eine Datei, die ebenfalls nur bei dir bleibt.</p>
+      <h2>3. Bereitstellung der Website (Hosting)</h2>
+      <p>Die Seite wird über GitHub Pages ausgeliefert (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA). Beim Aufruf verarbeitet GitHub technisch notwendige Daten wie IP-Adresse, Zeitpunkt, abgerufene Datei und Browserkennung, um die Seite auszuliefern und vor Angriffen zu schützen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer sicheren Bereitstellung). Dabei können Daten in die USA übermittelt werden; GitHub stützt solche Übermittlungen nach eigenen Angaben auf das EU-US Data Privacy Framework und Standardvertragsklauseln. Näheres in der <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</p>
+      <h2>4. Schriften und Programmbibliotheken</h2>
+      <p>Alle Schriften und Bibliotheken werden von dieser Seite selbst ausgeliefert. Es gibt keine Verbindung zu Google Fonts oder anderen Schriften- und Skriptanbietern.</p>
+      <h2>5. Dienste, die nur bei bestimmten Funktionen genutzt werden</h2>
+      <p>Einige Funktionen laden Inhalte direkt von anderen Anbietern, aber erst, wenn du sie nutzt. Dein Browser verbindet sich dann selbst mit dem Anbieter, der dabei deine IP-Adresse und den angefragten Inhalt erfährt:</p>
+      <ul class="recht-liste">
+        <li><strong>Lagekarte und Geländesandkasten:</strong> Kartenbilder von OpenStreetMap (OpenStreetMap Foundation, Vereinigtes Königreich) und OpenTopoMap (Deutschland), also der angezeigte Kartenausschnitt.</li>
+        <li><strong>Ortssuche:</strong> Nominatim der OpenStreetMap Foundation, also der eingegebene Suchbegriff.</li>
+        <li><strong>Echtes Gelände im Sandkasten:</strong> Höhendaten aus den Terrain Tiles bei Amazon Web Services (USA) und Karteninhalte über die Overpass API (overpass-api.de, Deutschland) für den gewählten Ausschnitt.</li>
+        <li><strong>Links zu Quellen</strong> (Gesetze, Bundeswehr, Wikimedia): nur wenn du sie antippst.</li>
+      </ul>
+      <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; die Verbindung entsteht nur auf deine Aktion hin.</p>
+      <h2>6. Feedback und Kontakt per E-Mail</h2>
+      <p>Wenn du uns schreibst, verarbeiten wir deine E-Mail-Adresse und den Inhalt deiner Nachricht, um sie zu beantworten und MeinKamerad zu verbessern (Art. 6 Abs. 1 lit. f DSGVO). Technische Angaben (App-Version, Gerätetyp, Browser, Bildschirmgröße) werden nur mitgeschickt, wenn du das Häkchen setzt; du siehst vorher genau, was drinsteht. Nachrichten werden gelöscht, sobald sie erledigt sind und keine Aufbewahrungspflicht besteht.</p>
+      <h2>7. Nutzung als App</h2>
+      <p>Installierst du MeinKamerad als App, legt der Browser die Dateien der Seite in einem Zwischenspeicher auf deinem Gerät ab (Service Worker), damit sie auch ohne Netz funktioniert. Dabei werden keine personenbezogenen Daten übertragen.</p>
+      <h2>8. Deine Rechte</h2>
+      <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO) sowie das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren (Art. 77 DSGVO). Da wir außer E-Mails keine Daten von dir erhalten, betrifft das vor allem deine Nachrichten an uns.</p>
+      <p class="hint">Stand: Dezember 2026</p>
+    </section>
+  </section>
 </main>
+
+<footer class="fuss" id="fuss">
+  <a class="fuss-feedback" href="#feedback"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></svg>Feedback geben</a>
+  <nav class="fuss-links" aria-label="Rechtliches"><a href="#feedback">Kontakt</a><a href="#impressum">Impressum</a><a href="#datenschutz">Datenschutz</a></nav>
+  <p class="fuss-klein">MeinKamerad · kein offizielles Angebot der Bundeswehr · ohne Gewähr</p>
+</footer>
 
 <div class="vgl-leiste" id="vgl-leiste" hidden>
   <span id="vgl-leiste-text"></span>
@@ -1264,5 +1348,6 @@
 <script src="js/22-checklisten.js"></script>
 <script src="js/23-lernen.js"></script>
 <script src="js/24-cockpit.js"></script>
+<script src="js/25-fuss.js"></script>
 </body>
 </html>

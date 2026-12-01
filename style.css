@@ -5,6 +5,12 @@
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 600; font-display: swap; src: url("vendor/inter/inter-semibold.woff2") format("woff2"); }
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 700; font-display: swap; src: url("vendor/inter/inter-bold.woff2") format("woff2"); }
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 800; font-display: swap; src: url("vendor/inter/inter-extrabold.woff2") format("woff2"); }
+@font-face { font-family: "Carlito"; font-style: normal; font-weight: 400; font-display: swap; src: url("vendor/carlito/carlito-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Carlito"; font-style: italic; font-weight: 400; font-display: swap; src: url("vendor/carlito/carlito-latin-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "Carlito"; font-style: normal; font-weight: 700; font-display: swap; src: url("vendor/carlito/carlito-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Carlito"; font-style: italic; font-weight: 700; font-display: swap; src: url("vendor/carlito/carlito-latin-700-italic.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("vendor/plex/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("vendor/plex/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
 :root {
   --bg: #EDF0EA;
   --surface: #FBFCFA;
@@ -113,7 +119,7 @@ p { margin: 0; }
 .notice strong { font-weight: 600; }
 .wrap[data-view="start"] .short { display: none; }
 .wrap:not([data-view="start"]) .full { display: none; }
-.wrap[data-view="start"] .tskbox, .wrap[data-view="mehr"] .tskbox, .wrap[data-view="gruppe"] .tskbox, .wrap[data-view="zulagen"] .tskbox, .wrap[data-view="favoriten"] .tskbox, .wrap[data-view="urlaub"] .tskbox, .wrap[data-view="duz"] .tskbox, .wrap[data-view="profil"] .tskbox, .wrap[data-view="symbole"] .tskbox, .wrap[data-view="lage"] .tskbox, .wrap[data-view="skizze"] .tskbox, .wrap[data-view="assessment"] .tskbox, .wrap[data-view="lexikon"] .tskbox, .wrap[data-view="sandkasten"] .tskbox, .wrap[data-view="checklisten"] .tskbox { display: none; }
+.wrap[data-view="start"] .tskbox, .wrap[data-view="mehr"] .tskbox, .wrap[data-view="gruppe"] .tskbox, .wrap[data-view="zulagen"] .tskbox, .wrap[data-view="favoriten"] .tskbox, .wrap[data-view="urlaub"] .tskbox, .wrap[data-view="duz"] .tskbox, .wrap[data-view="profil"] .tskbox, .wrap[data-view="symbole"] .tskbox, .wrap[data-view="lage"] .tskbox, .wrap[data-view="skizze"] .tskbox, .wrap[data-view="assessment"] .tskbox, .wrap[data-view="lexikon"] .tskbox, .wrap[data-view="sandkasten"] .tskbox, .wrap[data-view="checklisten"] .tskbox, .wrap[data-view="feedback"] .tskbox, .wrap[data-view="impressum"] .tskbox, .wrap[data-view="datenschutz"] .tskbox { display: none; }
 .tskbox .label { display: block; }
 .tskbox .hint { margin-top: 6px; }
 
@@ -638,7 +644,7 @@ details.panel > summary:focus-visible { outline: 2px solid var(--accent); outlin
 .ms-code { margin: 10px 0 0; font-size: .82rem; color: var(--muted); text-align: center; }
 .ms-code span { font-family: var(--font-mono); color: var(--fg); overflow-wrap: anywhere; }
 .p-felder input[type="text"] { width: 100%; min-height: 44px; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; box-sizing: border-box; }
-.wrap[data-view="symbole"] #rechtsstand, .wrap[data-view="profil"] #rechtsstand, .wrap[data-view="lage"] #rechtsstand, .wrap[data-view="skizze"] #rechtsstand, .wrap[data-view="assessment"] #rechtsstand, .wrap[data-view="lexikon"] #rechtsstand, .wrap[data-view="sandkasten"] #rechtsstand, .wrap[data-view="befoerderung"] #rechtsstand, .wrap[data-view="checklisten"] #rechtsstand, .wrap[data-view="lernen"] #rechtsstand { display: none; }
+.wrap[data-view="symbole"] #rechtsstand, .wrap[data-view="profil"] #rechtsstand, .wrap[data-view="lage"] #rechtsstand, .wrap[data-view="skizze"] #rechtsstand, .wrap[data-view="assessment"] #rechtsstand, .wrap[data-view="lexikon"] #rechtsstand, .wrap[data-view="sandkasten"] #rechtsstand, .wrap[data-view="befoerderung"] #rechtsstand, .wrap[data-view="checklisten"] #rechtsstand, .wrap[data-view="lernen"] #rechtsstand, .wrap[data-view="feedback"] #rechtsstand, .wrap[data-view="impressum"] #rechtsstand, .wrap[data-view="datenschutz"] #rechtsstand { display: none; }
 
 /* Lagekarte */
 .warn-lage { margin: 0; }
@@ -1135,3 +1141,35 @@ html.sk-voll, html.sk-voll body { overflow: hidden; overscroll-behavior: none; }
 /* Datum eintippen */
 input[data-datum] { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 input[data-datum][aria-invalid="true"] { border-color: var(--rot); box-shadow: 0 0 0 1px var(--rot); }
+
+/* ===== Fußbereich ===== */
+.fuss { max-width: 720px; margin: 28px auto 0; padding: 18px 4px 4px; border-top: 1px solid var(--line); display: grid; gap: 10px; justify-items: center; text-align: center; }
+.fuss-feedback { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 99px; background: var(--surface); box-shadow: var(--karte-schatten); color: var(--accent); font-weight: 600; text-decoration: none; }
+.fuss-feedback .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fuss-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font-size: .88rem; }
+.fuss-links a { color: var(--muted); text-decoration: none; padding: 6px 0; }
+.fuss-links a:hover, .fuss-links a:focus-visible { color: var(--fg); text-decoration: underline; }
+.fuss-klein { font-size: .75rem; color: var(--muted); }
+.wrap[data-view="feedback"] ~ .fuss .fuss-feedback { display: none; }
+/* Feedback */
+.fb-panel { display: grid; gap: 14px; }
+.fb-arten { display: flex; flex-wrap: wrap; gap: 8px; }
+.fb-feld { display: grid; gap: 6px; }
+.fb-feld textarea { width: 100%; min-height: 140px; resize: vertical; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.fb-feld textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fb-zaehler { justify-self: end; color: var(--muted); font-size: .78rem; }
+#fb-technik-text { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
+.fb-fehlt { padding: 10px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-line); }
+/* Impressum und Datenschutz */
+.recht-text { display: grid; gap: 10px; }
+.recht-text h2 { margin-top: 8px; }
+.recht-text h2:first-child { margin-top: 0; }
+.recht-liste { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.ds-kurz { padding: 12px 14px; border-radius: 12px; background: var(--soft); }
+/* Feedback-Karte auf der Startseite */
+.ck-feedback { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 14px 16px; border-radius: 18px; background: var(--surface); box-shadow: var(--karte-schatten); color: var(--fg); text-decoration: none; }
+.ck-feedback > span:first-child { flex: none; width: 44px; height: 44px; border-radius: 14px; background: var(--soft); color: var(--accent); display: grid; place-items: center; }
+.ck-feedback b { display: block; }
+.ck-feedback small { display: block; color: var(--muted); font-size: .85rem; }
+.ck-feedback .ck-e-pfeil { margin-left: auto; }
+.recht-text a, .fb-panel a, #kontakt-box a { color: var(--accent); }

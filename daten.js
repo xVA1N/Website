@@ -20,6 +20,18 @@ window.MK_DATEN = {
   // Solange der Text leer ist, steht dort „Text folgt.“
   ueber: "",
 
+  /* ---------- Betreiber: für Impressum, Kontakt, Feedback und Datenschutz ---------- */
+  // Eigene Angaben zwischen die Anführungszeichen schreiben. Solange name, anschrift oder email leer sind,
+  // zeigen Impressum und Datenschutz einen Hinweis, und das Feedback-Formular bietet nur „Text kopieren“ an.
+  // anschrift: ladungsfähige Anschrift, Zeilen mit \n trennen, z. B. "Musterstraße 1\n12345 Musterstadt"
+  // telefon ist freiwillig.
+  betreiber: {
+    name: "",
+    anschrift: "",
+    email: "",
+    telefon: ""
+  },
+
   /* ---------- Stand und Quelle: erscheinen auf der ganzen Seite ---------- */
   stand: {
     gueltigAb: "1. März 2024",

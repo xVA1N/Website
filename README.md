@@ -8,7 +8,7 @@ Besoldungsrechner für Soldaten: vom Dienstgrad zum Bruttobetrag, mit Familienzu
 | --- | --- |
 | `daten.js` | **Alle Beträge und Stand-Angaben.** Die Seite übernimmt sie automatisch an jeder Stelle. Nur diese Datei wird bei einer Besoldungsanpassung geändert. |
 | `index.html` | Aufbau der Seite (Überschriften, Felder, Knöpfe). |
-| `style.css` | Gestaltung: Farben, Abstände, Schrift (Inter, OFL 1.1, gekürzt in `vendor/inter/`; Carlito über Google Fonts nur noch für Skizzen und Sandkasten-Beschriftungen; Zahlen in IBM Plex Mono), helles und dunkles Design. |
+| `style.css` | Gestaltung: Farben, Abstände, Schrift (Inter in `vendor/inter/`, Carlito für Skizzen und Sandkasten-Beschriftungen in `vendor/carlito/`, Zahlen in IBM Plex Mono in `vendor/plex/`; alle OFL 1.1 und selbst ausgeliefert, keine Verbindung zu Google Fonts), helles und dunkles Design. |
 | `js/` | Die Logik, nach Bereichen aufgeteilt und in dieser Reihenfolge geladen: `01-grundlagen`, `02-dienstgrade`, `03-favoriten`, `04-vergleich`, `05-duz`, `06-netto`, `07-rechner`, `08-ereignisse`, `09-urlaubskartei`, `10-profil`, `11-zeitstrahl`, `12-symbole`, `13-koordinaten`, `14-lage`, `15-start`, `16-foto`, dazu `foto-kern` (nur bei Bedarf geladen). |
 | `vendor/` | Fremde Bibliotheken: milsymbol 3.0.4 (MIT) für die taktischen Zeichen, Leaflet 1.9.4 (BSD-2) für die Lagekarte, dazu `app6d-katalog.js` mit allen APP-6D-Einträgen, erzeugt aus stanag-app6 0.2.0 (MIT). Sie werden nur auf diesen Seiten geladen. |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Installation als App und Offline-Nutzung. Kommt eine neue Datei hinzu, in `sw.js` die Liste `DATEIEN` ergänzen und `VERSION` hochzählen. |
@@ -115,6 +115,14 @@ Es gibt beliebig viele Lagekarten (anlegen, umbenennen, löschen), jede mit eige
 
 Die Feiertage aller Bundesländer stehen in `daten.js` unter `urlaub.feiertage` als Regeln (festes Datum, Abstand zu Ostern oder Buß- und Bettag), sodass sie für jedes Jahr automatisch berechnet werden. Dort steht auch der vorgeschlagene Jahresanspruch (`standardAnspruch`). Die Übersicht führt vier Konten (Erholungsurlaub, Überstunden, ATB = Ausnahmetatbestand, Sonderurlaub), jeweils mit dem Anspruch dieses Jahres und dem Rest aus dem Vorjahr. Überstunden werden in Stunden geführt. Ein Tag Dienstzeitausgleich zieht die Stunden dieses Wochentags ab. Der Vorschlag für die Dienstzeiten (Beginn, Ende, Pause je Wochentag) steht in `daten.js` unter `urlaub.dienstzeiten`, jeder Nutzer kann ihn in der Urlaubskartei ändern. Eigene Markierungen (Name und Farbe, z. B. „Lehrgang“) legt jeder Nutzer in der Urlaubskartei über das Plus selbst an. Die Einträge der Nutzer werden nur in ihrem Browser gespeichert.
 
+## Fußbereich: Kontakt, Feedback, Impressum, Datenschutz
+
+Unter jeder Seite steht eine Fußzeile mit „Feedback geben“, Kontakt, Impressum und Datenschutz (`js/25-fuss.js`). **Eigene Angaben eintragen:** in `daten.js` unter `betreiber` Name, ladungsfähige Anschrift (Zeilen mit `\n` trennen), E-Mail und freiwillig Telefon. Solange Name, Anschrift oder E-Mail fehlen, zeigen Impressum und Datenschutz „Die Angaben zum Anbieter werden gerade ergänzt“, und im Feedback ist nur „Text kopieren“ möglich.
+
+**Feedback:** Formular mit Art (Fehler, Idee, Lob, Frage), betroffener Seite (vorbelegt mit der Seite, von der man kommt), Nachricht (bis 1500 Zeichen, Entwurf bleibt im Browser unter `meinkamerad-feedback`) und auf Wunsch technischen Angaben (Version, Gerät, Browser, App oder Browser, Bildschirm). „Per E-Mail senden“ öffnet das Mail-Programm mit fertiger Nachricht an die Adresse aus `betreiber.email`; es läuft kein fremder Dienst dazwischen. Auf der Startseite gibt es zusätzlich eine Karte „Feedback geben“.
+
+**Datenschutzerklärung:** beschreibt Hosting über GitHub Pages, Speicherung nur im Browser, die Dienste, die erst bei bestimmten Funktionen angesprochen werden (OpenStreetMap, OpenTopoMap, Nominatim, Terrain Tiles bei AWS, Overpass API), Feedback per E-Mail und die Rechte nach DSGVO. Bei neuen externen Diensten bitte dort ergänzen. Die Texte sind keine Rechtsberatung und sollten vor dem Veröffentlichen geprüft werden. `werkzeuge/fuss-test.js` prüft alles, auch dass beim Laden keine fremden Server angefragt werden.
+
 ## Offene Punkte
 
 - **Apple Kalender:** Knopf „In Apple Kalender übernehmen“. Auf dem iPhone soll er direkt das Kalender-Fenster „Alle hinzufügen“ öffnen statt einen Download zu starten. Optional „Alle meine Termine“ gesammelt (Urlaub, Dienste, Stufe, Beförderung, Dienstzeitende), mit festen UIDs gegen doppelte Termine. Muss auf einem iPhone getestet werden. Ein Kalender-Abo, das sich selbst aktualisiert, ginge nur mit Server.
@@ -122,6 +130,7 @@ Die Feiertage aller Bundesländer stehen in `daten.js` unter `urlaub.feiertage` 
 - **Netto:** Abweichung zur echten Gehaltsabrechnung prüfen (Zahlen der Abrechnung nötig).
 - **Lexikon:** Bilder für die übrigen Einträge.
 - **Über MeinKamerad:** Text folgt.
+- **Impressum:** Name, Anschrift und E-Mail in `daten.js` unter `betreiber` eintragen.
 
 ## Quellen
 
