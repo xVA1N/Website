@@ -168,6 +168,14 @@ function bfBezugNoetig(e) {
   return noetig;
 }
 
+// Abstand bis zum Termin in Worten: volle Monate und Resttage (unter einem Jahr), sonst Jahre und Monate
+function bfAbstand(heute, termin) {
+  var m = bfMonate(heute, termin), tage = Math.round((termin - bfPlus(heute, m)) / 864e5);
+  var mz = function (n) { return n + (n === 1 ? ' Monat' : ' Monaten'); }, tz = function (n) { return n + (n === 1 ? ' Tag' : ' Tagen'); };
+  if (m >= 12) { var j = Math.floor(m / 12), r = m % 12; return 'in ' + j + (j === 1 ? ' Jahr' : ' Jahren') + (r ? ' und ' + mz(r) : ''); }
+  if (m < 1) return 'in ' + tz(tage);
+  return 'in ' + mz(m) + (tage ? ' und ' + tz(tage) : '');
+}
 function bfMonate(von, bis) { return (bis.getFullYear() - von.getFullYear()) * 12 + bis.getMonth() - von.getMonth() - (bis.getDate() < von.getDate() ? 1 : 0); }
 function bfDeText(iso) { var t = String(iso || '').split('-'); return t.length === 3 ? t[2] + '.' + t[1] + '.' + t[0] : ''; }
 function zeigeBefoerderung() {
@@ -206,7 +214,7 @@ function zeigeBefoerderung() {
   var heute = new Date(); heute.setHours(0, 0, 0, 0);
   var n = r.liste[0], m = bfMonate(heute, n.termin);
   var kopf = '<div class="bf-naechste"><small>Nächste Beförderung frühestens</small><b>' + esc(n.name) + '</b><span class="bf-termin">' + (n.erreicht ? 'schon möglich seit ' + bfText(n.termin) : bfText(n.termin)) + '</span>' +
-    (n.erreicht ? '' : '<small>' + (m < 1 ? 'in weniger als einem Monat' : 'in ' + m + (m === 1 ? ' Monat' : ' Monaten')) + '</small>') + bfTageText(e, n) + '</div>';
+    (n.erreicht ? '' : '<small>' + bfAbstand(heute, n.termin) + '</small>') + bfTageText(e, n) + '</div>';
   aus.innerHTML = kopf + (r.liste.length > 1 ? '<p class="hint">Für die späteren Dienstgrade ist angenommen, dass jede Beförderung davor zum frühesten Termin kommt.</p>' : '') + '<ol class="bf-liste">' + r.liste.map(function (x, i) {
     return '<li' + (x.erreicht ? ' class="bf-erreicht"' : '') + '><span class="bf-dg">' + esc(x.name) + '</span><span class="bf-datum">' + bfText(x.termin) + '</span>' +
       '<small>' + esc(x.grund) + '</small>' + (x.hinweis ? '<small class="bf-hinweis">' + esc(x.hinweis) + '</small>' : '') + '</li>';

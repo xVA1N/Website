@@ -61,6 +61,9 @@ const { chromium } = require('playwright');
   const kopf = await p.textContent('.bf-naechste');
   pruef(/Oberleutnant/.test(kopf) && /01\.01\.2026/.test(kopf), 'Anzeige nächste Beförderung (2½ Jahre nach Leutnant): ' + kopf.replace(/\s+/g, ' '));
   await p.screenshot({ path: process.argv[2] + '/befoerderung.png', fullPage: true });
+  // Abstand in Worten: 02.12.2026 bis 01.09.2027 sind 8 volle Monate und 30 Tage, nicht nur „8 Monate“
+  const abst = await p.evaluate(() => [bfAbstand(new Date(2026, 11, 2), new Date(2027, 8, 1)), bfAbstand(new Date(2026, 11, 2), new Date(2026, 11, 20)), bfAbstand(new Date(2026, 11, 2), new Date(2028, 2, 1))]);
+  pruef(abst[0] === 'in 8 Monaten und 30 Tagen' && abst[1] === 'in 18 Tagen' && abst[2] === 'in 1 Jahr und 2 Monaten', 'Abstand in Worten: ' + abst.join(' | '));
   // Kalender: Datei mit den kommenden Terminen
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#bf-kalender')]);
   const ics = require('fs').readFileSync(await dl.path(), 'utf8');
