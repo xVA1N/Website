@@ -1,4 +1,4 @@
-/* MeinKamerad – Lernen: Lernkarten und Quiz zu Dienstgraden mit Abzeichen, taktischen Zeichen (Truppengattung, Größe)
+/* MeinKamerad – Lernen: Lernkarten und Quiz zu Dienstgraden mit Abzeichen, militärischen Symbolen (Truppengattung, Größe)
    und Fahrzeugen und Waffen aus dem Lexikon. Quiz: 10 Fragen mit vier Antworten; Lernkarten: umdrehen und selbst bewerten,
    nicht Gewusstes kommt wieder. Stand je Thema im Browser. Teil von index.html, Reihenfolge der Skripte beachten. */
 'use strict';
@@ -15,7 +15,7 @@ var LN_TRUPPE = [
 var LN_GROESSE = [['11', 'Trupp (Team)'], ['12', 'Trupp •'], ['13', 'Gruppe ••'], ['14', 'Zug •••'], ['15', 'Kompanie I'], ['16', 'Bataillon II'], ['18', 'Brigade X'], ['21', 'Division XX']];
 var LN_THEMEN = {
   dienstgrade: { name: 'Dienstgrade', text: 'Abzeichen erkennen, je Teilstreitkraft' },
-  zeichen: { name: 'Taktische Zeichen', text: 'Truppengattung und Größe nach APP-6' },
+  zeichen: { name: 'Militärische Symbole', text: 'Truppengattung und Größe nach APP-6' },
   lexikon: { name: 'Fahrzeuge und Waffen', text: 'An den technischen Daten aus dem Lexikon erkennen' }
 };
 

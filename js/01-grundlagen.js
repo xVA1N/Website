@@ -338,7 +338,7 @@ function zeigeGruppe(slug) {
 }
 
 /* ===== Reiter ===== */
-var VIEWS = { start: 'Was möchtest du öffnen?', rechner: 'Rechner', dienstgrade: 'Dienstgrade', zulagen: 'Zulagen', mehr: 'Mehr', vergleich: 'Vergleich', favoriten: 'Favoriten', urlaub: 'Urlaubskartei', duz: 'DuZ-Rechner', profil: 'Mein Profil', symbole: 'Taktische Zeichen', lage: 'Lagekarte', skizze: 'Skizzen', assessment: 'Assessment Trainer', lexikon: 'Lexikon', sandkasten: 'Geländesandkasten', befoerderung: 'Beförderungsrechner', checklisten: 'Checklisten', lernen: 'Lernkarten und Quiz', feedback: 'Kontakt und Feedback', impressum: 'Impressum', datenschutz: 'Datenschutz' };
+var VIEWS = { start: 'Was möchtest du öffnen?', rechner: 'Rechner', dienstgrade: 'Dienstgrade', zulagen: 'Zulagen', mehr: 'Mehr', vergleich: 'Vergleich', favoriten: 'Favoriten', urlaub: 'Urlaubskartei', duz: 'DuZ-Rechner', profil: 'Mein Profil', symbole: 'Militärische Symbole', lage: 'Lagekarte', skizze: 'Skizzen', assessment: 'Assessment Trainer', lexikon: 'Lexikon', sandkasten: 'Geländesandkasten', befoerderung: 'Beförderungsrechner', checklisten: 'Checklisten', lernen: 'Lernkarten und Quiz', feedback: 'Kontakt und Feedback', impressum: 'Impressum', datenschutz: 'Datenschutz' };
 
 function show(v) {
   var titel = null, tab = v;

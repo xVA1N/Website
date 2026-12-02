@@ -29,7 +29,7 @@
   </filter>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M11.6 20.5h5.9a3 3 0 0 0 3-3v-11a3 3 0 0 0-3-3h-11a3 3 0 0 0-3 3v5.4" stroke-width="1.3" stroke-dasharray="1.7 1.5"/><path d="M10.4 14.4L12.7 6.4l1.8 8.3h1.6" stroke-width="1.9"/><polygon points="6.90,13.20 10.28,15.15 10.28,19.05 6.90,21.00 3.52,19.05 3.52,15.15" fill="var(--ck-hex, none)" stroke-width="1.5"/><path d="M6.9 19.2v-4.1M5.8 16.2l1.1-1.1 1.1 1.1" stroke="var(--ck-pfeil, currentColor)" stroke-width="1.4"/></symbol>
   <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></symbol>
-  <symbol id="i-rank" viewBox="0 0 24 24"><path d="M5 8l7-5 7 5M5 14l7-5 7 5M5 20l7-5 7 5"/></symbol>
+  <symbol id="i-rank" viewBox="0 0 24 24"><path d="M1.0 21.5V8.4a2.8 2.8 0 0 1 5.6 0v13.1z" stroke-width="1.3"/><path d="M9.2 21.5V8.4a2.8 2.8 0 0 1 5.6 0v13.1z" stroke-width="1.3"/><path d="M17.4 21.5V8.4a2.8 2.8 0 0 1 5.6 0v13.1z" stroke-width="1.3"/><path d="M2.4 19.7l2.9-1.4M2.4 17.1l2.9-1.4M2.4 14.5l2.9-1.4" stroke-width="1.2"/><path d="M10.8 21.5v-7.3a1.2 1.2 0 0 1 2.4 0v7.3" stroke-width="1.1"/><path d="M11.25 18.6l.75-.75.75.75" stroke-width="0.85"/><polygon points="20.20,9.95 20.56,10.81 21.48,10.88 20.78,11.49 20.99,12.39 20.20,11.91 19.41,12.39 19.62,11.49 18.92,10.88 19.84,10.81" fill="currentColor" stroke="none"/><polygon points="20.20,13.45 20.56,14.31 21.48,14.38 20.78,14.99 20.99,15.89 20.20,15.41 19.41,15.89 19.62,14.99 18.92,14.38 19.84,14.31" fill="currentColor" stroke="none"/><polygon points="20.20,16.95 20.56,17.81 21.48,17.88 20.78,18.49 20.99,19.39 20.20,18.91 19.41,19.39 19.62,18.49 18.92,17.88 19.84,17.81" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
@@ -476,13 +476,13 @@
   <section class="view" id="view-favoriten" aria-label="Favoriten" hidden>
     <section class="panel" id="fav-leer">
       <h2>Noch keine Favoriten</h2>
-      <p class="hint">So fügst du welche hinzu: Auf den Seiten Rechner, Dienstgrade, Zulagen und Vergleich oben rechts auf den Stern tippen, um die Seite hier anzuheften. Einen Dienstgrad aufklappen und „Favorit“ wählen. Bei einer Zulage auf den Stern daneben tippen. Im Rechner unter dem Ergebnis „Als Favorit speichern“. Bei Taktische Zeichen im Baukasten „Zu meinen Zeichen“.</p>
+      <p class="hint">So fügst du welche hinzu: Auf den Seiten Rechner, Dienstgrade, Zulagen und Vergleich oben rechts auf den Stern tippen, um die Seite hier anzuheften. Einen Dienstgrad aufklappen und „Favorit“ wählen. Bei einer Zulage auf den Stern daneben tippen. Im Rechner unter dem Ergebnis „Als Favorit speichern“. Bei Militärische Symbole im Baukasten „Zu meinen Zeichen“.</p>
       <p class="hint">Favoriten werden nur in diesem Browser auf diesem Gerät gespeichert.</p>
     </section>
     <section class="panel fav-gruppe" id="fav-seiten-wrap" hidden><h2>Seiten</h2><nav class="tiles" id="fav-seiten" aria-label="Angeheftete Seiten"></nav></section>
     <section class="panel fav-gruppe" id="fav-calc-wrap" hidden><h2>Berechnungen</h2><div class="liste" id="fav-calc"></div></section>
     <section class="panel fav-gruppe" id="fav-dg-wrap" hidden><h2>Dienstgrade</h2><div class="liste" id="fav-dg"></div></section>
-    <section class="panel fav-gruppe" id="fav-zeichen-wrap" hidden><h2>Taktische Zeichen</h2><p class="hint">Tippe auf ein Zeichen, um es im Baukasten zu öffnen.</p><div class="msfav-raster" id="fav-zeichen"></div></section>
+    <section class="panel fav-gruppe" id="fav-zeichen-wrap" hidden><h2>Militärische Symbole</h2><p class="hint">Tippe auf ein Zeichen, um es im Baukasten zu öffnen.</p><div class="msfav-raster" id="fav-zeichen"></div></section>
     <section class="panel fav-gruppe" id="fav-zul-wrap" hidden><h2>Zulagen</h2><p class="hint" id="fav-zul-kopf"></p><div class="liste" id="fav-zul"></div></section>
   </section>
 
@@ -550,12 +550,12 @@
   </section>
 
   <!-- MEHR -->
-  <!-- TAKTISCHE ZEICHEN -->
-  <section class="view" id="view-symbole" aria-label="Taktische Zeichen" hidden>
+  <!-- MILITÄRISCHE SYMBOLE -->
+  <section class="view" id="view-symbole" aria-label="Militärische Symbole" hidden>
     <details class="panel erklaerung">
       <summary><h2>Erklärung: Was ist APP-6?</h2></summary>
       <div class="erkl-text">
-        <p><strong>APP-6</strong> ist der NATO-Standard für militärische Symbole (Allied Procedural Publication 6, „Military Symbology“). Die Bundeswehr nutzt ihn für taktische Zeichen auf Lagekarten und in Führungssystemen. Diese Seite folgt der Ausgabe <strong>APP-6D</strong>.</p>
+        <p><strong>APP-6</strong> ist der NATO-Standard für militärische Symbole (Allied Procedural Publication 6, „Military Symbology“). Die Bundeswehr nutzt ihn für militärische Symbole auf Lagekarten und in Führungssystemen. Diese Seite folgt der Ausgabe <strong>APP-6D</strong>.</p>
         <h3>So ist ein Zeichen aufgebaut</h3>
         <ul>
           <li><strong>Rahmen</strong> zeigt die Zugehörigkeit: Rechteck blau für eigene Kräfte, Raute rot für Feind, Quadrat grün für neutral, Kleeblatt gelb für unbekannt. Ein gestrichelter Rahmen heißt geplant oder vermutet.</li>
@@ -581,7 +581,7 @@
     <details class="panel erklaerung" id="foto-panel">
       <summary><h2>Zeichen aus Foto erkennen <span class="u-anz">Testphase</span></h2></summary>
       <div class="erkl-text">
-        <p>Fotografiere ein gezeichnetes oder gedrucktes taktisches Zeichen, zum Beispiel von Papier, Folie oder Whiteboard. Die Erkennung läuft nur auf diesem Gerät, das Foto wird nirgendwohin gesendet.</p>
+        <p>Fotografiere ein gezeichnetes oder gedrucktes militärisches Symbol, zum Beispiel von Papier, Folie oder Whiteboard. Die Erkennung läuft nur auf diesem Gerät, das Foto wird nirgendwohin gesendet.</p>
         <p class="hint" style="margin:0">Am besten: ein einzelnes Zeichen, dunkler Stift auf hellem Grund, gerade von oben, Zeichen füllt einen großen Teil des Bildes. Erkannt werden Rahmen (eigene, Feind, neutral, unbekannt), die Größe und 45 häufige Landeinheiten, dazu die Beschriftung links und rechts. Gedruckte oder sauber geschriebene Druckbuchstaben werden besser gelesen als Handschrift. Die Erkennung kann sich irren, prüfe den Vorschlag.</p>
       </div>
       <div class="dg-aktionen" style="margin-top:10px">
@@ -677,7 +677,7 @@
       <div class="erkl-text">
         <h3>Grundlage</h3>
         <p>Jede Lagekarte hat eine Grundlage: die <strong>topografische Karte</strong> (OpenTopoMap, mit Höhenlinien), die <strong>Straßenkarte</strong> (OpenStreetMap) oder ein <strong>eigenes Bild</strong>, zum Beispiel ein Foto einer Übungskarte. Das eigene Bild funktioniert ohne Internet. Du kannst beliebig viele Lagekarten anlegen und zwischen ihnen wechseln.</p>
-        <h3>Taktische Zeichen setzen</h3>
+        <h3>Militärische Symbole setzen</h3>
         <p>Im Baukasten ein Zeichen zusammenstellen und „Auf Lagekarte setzen“ tippen. Es erscheint in der Kartenmitte. Gedrückt halten und ziehen verschiebt es. Antippen öffnet ein Fenster mit Sperren, Bearbeiten und Löschen. Gesperrte Zeichen tragen ein Schloss und lassen sich nicht mehr verändern.</p>
         <h3>Führungszeichen zeichnen</h3>
         <p>Unter „Zeichnen“ ein Führungszeichen nach APP-6D auswählen, etwa Phasenlinie, Angriffsachse oder Verfügungsraum, und „APP-6 Zeichnen“ tippen. Dann die Punkte nacheinander auf die Karte tippen und „Fertig“. Bei Richtungen und Achsen kommt die Spitze an den letzten Punkt. Für eigene Skizzen gibt es freie Linien, Pfeile und Räume.</p>
@@ -1015,7 +1015,7 @@
         <h3>Formen und Gelände</h3>
         <p>Unter <strong>Formen</strong> schüttest du Hügel auf, gräbst Senken, glättest Kanten oder ebnest auf eine Höhe ein. Unter <strong>Gelände</strong> wischst du Wald, Wasser und Ortschaften auf den Sand, ziehst Straßen, Wege und Bäche und setzt Beschriftungen als Kärtchen, etwa „Kahler Berg“.</p>
         <h3>Lage und Phasen für die Befehlsausgabe</h3>
-        <p>Unter <strong>Lage</strong>: taktische Zeichen als Fähnchen (eigene, Feind, deine „Meine Zeichen“), Bewegungspfeile, Trennungslinie, Sicherungslinie, Sperre, Räume und Angriffsziel. Mit <strong>Auswählen, verschieben</strong> ziehst du Zeichen, Kärtchen und Linien an einen neuen Ort und gibst Zeichen einen Namen. Oben in der Mitte stehen die <strong>Phasen</strong>: Jede Phase hat ihre eigene Lage; „+ Neue Phase“ übernimmt die Lage der vorigen, die du dann weiterführst. Mit ‹ und › blätterst du bei der Befehlsausgabe durch, ▶ führt die Phasen nacheinander vor (alle 6 Sekunden die nächste, der Kasten dreht sich langsam; Antippen beendet). <strong>Aus Lagekarte übernehmen</strong> holt Zeichen, Pfeile, Grenzen, Sperren und Räume einer Lage aus der Lagekarte in die aktuelle Phase: bei echtem Gelände an ihre echte Stelle, sonst in den Kasten eingepasst.</p>
+        <p>Unter <strong>Lage</strong>: militärische Symbole als Fähnchen (eigene, Feind, deine „Meine Zeichen“), Bewegungspfeile, Trennungslinie, Sicherungslinie, Sperre, Räume und Angriffsziel. Mit <strong>Auswählen, verschieben</strong> ziehst du Zeichen, Kärtchen und Linien an einen neuen Ort und gibst Zeichen einen Namen. Oben in der Mitte stehen die <strong>Phasen</strong>: Jede Phase hat ihre eigene Lage; „+ Neue Phase“ übernimmt die Lage der vorigen, die du dann weiterführst. Mit ‹ und › blätterst du bei der Befehlsausgabe durch, ▶ führt die Phasen nacheinander vor (alle 6 Sekunden die nächste, der Kasten dreht sich langsam; Antippen beendet). <strong>Aus Lagekarte übernehmen</strong> holt Zeichen, Pfeile, Grenzen, Sperren und Räume einer Lage aus der Lagekarte in die aktuelle Phase: bei echtem Gelände an ihre echte Stelle, sonst in den Kasten eingepasst.</p>
         <h3>Ausbildung</h3>
         <p><strong>Beobachter, Sichtbereich:</strong> bis zu vier Beobachter setzen; rot getönt ist, was keiner von ihnen aus 2 m Augenhöhe sieht (Ziel stehend, 2 m). Wald verdeckt wie 15 m hohe Bäume, Häuser wie 8 m. <strong>Sichtlinie prüfen:</strong> Beobachter und Ziel antippen, du siehst, ob und wo die Sicht verdeckt ist. <strong>Entfernung messen:</strong> Punkte antippen, angezeigt werden Strecke und Höhenunterschied. <strong>Höhenprofil:</strong> Punkte antippen, unten erscheint das Profil entlang der Linie mit Wald, Häusern und Wasser und der größten Steigung. Unter <strong>Ansicht</strong> schaltest du Planquadrate (A–J, 1–10) mit Nordpfeil und Höhenlinien ein.</p>
         <h3>Speichern und Teilen</h3>
@@ -1265,7 +1265,7 @@
       <h2>Quellen und Lizenzen</h2>
       <ul class="recht-liste">
         <li>Schriften: Inter, Carlito und IBM Plex Mono unter der SIL Open Font License 1.1, auf dieser Seite selbst ausgeliefert.</li>
-        <li>Taktische Zeichen: milsymbol (MIT-Lizenz) nach NATO APP-6.</li>
+        <li>Militärische Symbole: milsymbol (MIT-Lizenz) nach NATO APP-6.</li>
         <li>Karten: Leaflet (BSD-2-Lizenz); Kartendaten © OpenStreetMap-Mitwirkende (ODbL), OpenTopoMap (CC-BY-SA).</li>
         <li>3D-Sandkasten: three.js (MIT-Lizenz); Höhendaten aus den Terrain Tiles (Mapzen, AWS), u. a. SRTM und Copernicus.</li>
         <li>Texterkennung: Tesseract (Apache-2.0-Lizenz).</li>

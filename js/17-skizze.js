@@ -34,7 +34,7 @@ SK_WERKZEUGE.forEach(function (g) { g[1].forEach(function (w) { SK_ART[w[0]] = {
 // NATO-Zeichen der Stellungsskizze: Code ohne Zugehörigkeit (die setzt eigene „3“ oder Feind „6“ ein)
 var SK_NATO = { schuetze: '15000011010300', mg: '15000011020200', mgs: '15000011020300', gran: '15000011030100', pzf: '15000011170100', pzabw: '15000011120100', gruppe: '10001312110000', trupp: '10001212110000' };
 // Weitere Zeichen aus „Meine Zeichen“ oder dem Baukasten tragen ihren eigenen Code (art 'nato')
-SK_ART.nato = { name: 'Taktisches Zeichen', form: 'punkt', n: 0 };
+SK_ART.nato = { name: 'Militärisches Symbol', form: 'punkt', n: 0 };
 var skNatoWahl = null, skBaukastenFuer = null;
 function skIstNato(e) { return !!(SK_NATO[e.art] || (e.art === 'nato' && e.sidc)); }
 function skNatoSidc(e) {
@@ -764,7 +764,7 @@ function skVollLeiste() {
   skVollKey = key;
   var h = '', fach = '';
   if (e) {
-    var art = e.art === 'nato' ? { name: e.titel || 'Taktisches Zeichen', form: 'punkt' } : SK_ART[e.art] || { name: e.art, form: 'punkt' }, info = e.gesperrt ? 'gesperrt' : 'Ziehen zum Verschieben';
+    var art = e.art === 'nato' ? { name: e.titel || 'Militärisches Symbol', form: 'punkt' } : SK_ART[e.art] || { name: e.art, form: 'punkt' }, info = e.gesperrt ? 'gesperrt' : 'Ziehen zum Verschieben';
     if (e.art === 'marsch') { var l = 0; for (var i = 1; i < e.pts.length; i++) l += skLaenge(e.pts[i - 1], e.pts[i]); info = skOhneMassstab(skAktiv()) ? 'Entfernungen der Reihe nach eintragen' : 'zusammen ' + skMeter(skAktiv(), l).toLocaleString('de-DE') + ' m'; }
     else if (e.art === 'gpunkt') info = 'Name und Entfernung eintippen; die Beschriftung lässt sich ziehen';
     else if (e.art === 'epunkt') info = !skStandort(skAktiv()) ? 'Zuerst den eigenen Standort setzen, dann rechnet sich die Entfernung' : skOhneMassstab(skAktiv()) ? 'Ohne Maßstab: Entfernung mit in den Namen schreiben' : 'Entfernung zum Standort ' + skEpunktEntf(skAktiv(), e);

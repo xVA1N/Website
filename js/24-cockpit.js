@@ -15,8 +15,8 @@ var CK_BEREICHE = [
     ['mehr', 'Erklärungen', 'i-book', 'Grundgehalt, Familienzuschlag und Stufen einfach erklärt', 'hilfe info']
   ]],
   ['Ausbildung und Taktik', 'g2', [
-    ['symbole', 'Symbole', 'i-flag', 'Taktische Zeichen nach APP-6 zusammenstellen', 'symbole zeichen taktische app-6 milsymbol'],
-    ['lage', 'Lagekarte', 'i-map', 'Taktische Zeichen auf eine Karte setzen', 'karte lage'],
+    ['symbole', 'Symbole', 'i-flag', 'Militärische Symbole nach APP-6 zusammenstellen', 'symbole zeichen taktische app-6 milsymbol'],
+    ['lage', 'Lagekarte', 'i-map', 'Militärische Symbole auf eine Karte setzen', 'karte lage'],
     ['skizze', 'Skizzen', 'i-skizze', 'Gelände-, Wege-, Stellungs-, Panorama- und Entfernungsskizzen', 'meldeblatt stellungsskizze entfernungsskizze'],
     ['sandkasten', 'Sandkasten', 'i-sandkasten', 'Gelände in 3D, Lage in Phasen, Befehlsausgabe als PDF', 'geländesandkasten 3d befehlsausgabe'],
     ['lernen', 'Lernen', 'i-lernen', 'Lernkarten und Quiz: Dienstgrade, Zeichen, Fahrzeuge', 'quiz lernkarten'],
