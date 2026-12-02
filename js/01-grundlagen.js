@@ -207,6 +207,12 @@ var eur = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
 var $ = function (id) { return document.getElementById(id); };
 var bgLabel = function (bg) { return bg.replace(/^([AB])/, '$1 '); };
 var istA = function (bg) { return bg.charAt(0) === 'A'; };
+// Besoldungsgruppe mit „Z“, wenn zum Dienstgrad eine Amtszulage gehört (immer, oder auf Wunsch die mögliche), z. B. „A 7 Z“
+function bgMitZ(id, bg, auchMoeglich) {
+  var az = D.amtszulagen[id], g = az && String(az.fussnote).match(/^([AB])\s?(\d+)/);
+  var passt = az && (az.art === 'immer' || auchMoeglich) && (!g || g[1] + g[2] === bg);
+  return bgLabel(bg) + (passt ? ' Z' : '');
+}
 
 var state = {
   tsk: 'heer',

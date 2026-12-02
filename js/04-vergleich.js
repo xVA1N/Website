@@ -146,7 +146,7 @@ function renderDienstgrade() {
       var offen = state.offenDg === d.id;
       return '<div class="dg-item' + (offen ? ' offen' : '') + '">' +
         '<button type="button" class="zeile mit-icon mit-pfeil" data-dg="' + d.id + '" aria-expanded="' + offen + '" aria-controls="dg-detail-' + d.id + '"' + (d.id === state.dienstgrad ? ' aria-current="true"' : '') + '>' +
-        '<span class="rk' + (state.tsk !== 'marine' ? ' bild' : '') + '">' + rangBild(d.id) + '</span><span class="n">' + d.n[state.tsk] + (abkuerzung(d.id) ? '<span class="abk">' + abkuerzung(d.id) + '</span>' : '') + '</span><span class="r">' + bgsLabel(d.bgs).replace(/ oder /g, ' / ') + '</span><span class="s">' + ab + '</span><span class="pfeil" aria-hidden="true"></span></button>' +
+        '<span class="rk' + (state.tsk !== 'marine' ? ' bild' : '') + '">' + rangBild(d.id) + '</span><span class="n">' + d.n[state.tsk] + (abkuerzung(d.id) ? '<span class="abk">' + abkuerzung(d.id) + '</span>' : '') + '</span><span class="r">' + d.bgs.map(function (b) { return bgMitZ(d.id, b); }).join(' / ') + '</span><span class="s">' + ab + '</span><span class="pfeil" aria-hidden="true"></span></button>' +
         (offen ? dgDetail(d, g) : '') + '</div>';
     }).join('');
     var offen = (g.id in gruppeOffen) ? gruppeOffen[g.id] : g.id === state.gruppe;
