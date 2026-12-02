@@ -162,6 +162,8 @@ function dienstzeitenHtml() {
   return '<div class="u-dz-tab"><span></span><span class="k">Beginn</span><span class="k">Ende</span><span class="k">Pause (Min.)</span><span class="k">Std.</span>' + zeilen + '</div>' +
     '<p class="hint" style="margin-top:8px">Ein Tag Dienstzeitausgleich zieht in der Urlaubskartei die Stunden dieses Wochentags vom Überstundenkonto ab. Ohne Beginn und Ende zählt der Tag nicht.</p>';
 }
+// Hat der Nutzer den Urlaub für das Jahr selbst eingetragen oder bestätigt? (Vorgabe allein zählt nicht)
+function uAnspruchGesetzt(j) { var k = UZ.konten[j] && UZ.konten[j].urlaub; return !!(k && typeof k.neu === 'number') || typeof UZ.anspruch[j] === 'number'; }
 function renderKonten(j) {
   var summe = {};
   KONTEN.forEach(function (k) { summe[k.art] = { gen: 0, gepl: 0, tage: 0 }; });
@@ -184,7 +186,9 @@ function renderKonten(j) {
       '<div class="felder">' +
       '<div><label for="' + id + '-neu">' + j + ehL + '</label><input type="number" id="' + id + '-neu" data-konto="' + k.art + '" data-feld="neu" min="0" max="' + (k.stunden ? 2000 : 366) + '" step="0.5" inputmode="decimal" value="' + neu + '"></div>' +
       '<div><label for="' + id + '-alt">Aus ' + (j - 1) + ehL + '</label><input type="number" id="' + id + '-alt" data-konto="' + k.art + '" data-feld="alt" min="0" max="' + (k.stunden ? 2000 : 366) + '" step="0.5" inputmode="decimal" value="' + alt + '"></div>' +
-      '</div><div class="stand">' + stand + '</div></div>';
+      '</div><div class="stand">' + stand + '</div>' +
+      (k.art === 'urlaub' && !uAnspruchGesetzt(j) ? '<div class="u-bestaetigen"><span>Steht dir ' + zahl(neu) + ' Tage Urlaub für ' + j + ' zu' + (alt ? ' und ' + zahl(alt) + ' aus ' + (j - 1) : '') + '? Sonst oben ändern.</span><button type="button" class="knopf sekundaer" data-u-bestaetigen>Passt so</button></div>' : '') +
+      '</div>';
   }).join('');
 }
 
@@ -373,6 +377,12 @@ $('u-land').addEventListener('change', function (e) { UZ.land = e.target.value; 
 function jahrWechsel(n) { uAnsicht.jahr += n; renderUrlaub(); }
 $('u-jahr-zurueck').addEventListener('click', function () { jahrWechsel(-1); });
 $('u-jahr-vor').addEventListener('click', function () { jahrWechsel(1); });
+$('u-konten').addEventListener('click', function (e) {
+  if (!e.target.closest('[data-u-bestaetigen]')) return;
+  var j = uAnsicht.jahr, k = UZ.konten[j] || (UZ.konten[j] = {}), w = k.urlaub || (k.urlaub = {});
+  w.neu = kontoWert('urlaub', 'neu', j); if (typeof w.alt !== 'number') w.alt = kontoWert('urlaub', 'alt', j);
+  uSpeichern(); renderUrlaub();
+});
 $('u-konten').addEventListener('change', function (e) {
   var art = e.target.getAttribute('data-konto'), feld = e.target.getAttribute('data-feld');
   if (!art || !feld) return;

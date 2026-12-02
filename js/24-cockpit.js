@@ -96,10 +96,7 @@ function ckBefoerderung(pr) {
   return null;
 }
 // Urlaub im laufenden Jahr: eingetragen ist er, wenn Anspruch oder Konto für das Jahr gesetzt sind
-function ckUrlaubGesetzt(j) {
-  var k = UZ.konten[j] && UZ.konten[j].urlaub;
-  return !!(k && typeof k.neu === 'number') || typeof UZ.anspruch[j] === 'number';
-}
+function ckUrlaubGesetzt(j) { return uAnspruchGesetzt(j); }
 function ckUrlaub() {
   var j = new Date().getFullYear(), genutzt = 0;
   UZ.eintraege.forEach(function (e) { if (e.art === 'urlaub') genutzt += arbeitstage(e.von, e.bis, j) || 0; });
@@ -113,7 +110,7 @@ function ckSchritte() {
     [!!pr, 'Dienstgrad und Stufe', 'Für Netto, Stufen und Beförderung', 'profil'],
     [!!pr && !!PROF.stkl, 'Steuerklasse und Familie', 'Damit das Netto stimmt', 'profil'],
     [!!pr && !!PROF.eintritt && (!pr.a || !!PROF.stufeSeit), 'Diensteintritt und „in der Stufe seit“', 'Für nächste Stufe und Beförderung', 'profil'],
-    [ckUrlaubGesetzt(j), 'Urlaubsanspruch ' + j, 'Für deinen Resturlaub', 'urlaub'],
+    [ckUrlaubGesetzt(j), 'Urlaubsanspruch ' + j, 'Eintragen oder die vorgegebenen ' + UD.standardAnspruch + ' Tage bestätigen', 'urlaub'],
     [!!ckBefoerderung(pr), 'Letzte Beförderung', 'Datum der Ernennung für den nächsten Termin', pr && BEF_FOLGE.indexOf(pr.d.id) >= 0 ? 'profil' : 'befoerderung'],
     [DUZ_DIENSTE.length > 0, 'Dienste eintragen', 'Wache, Nacht- und Wochenenddienste für die DuZ', 'duz']
   ];
@@ -125,7 +122,7 @@ function renderCockpit() {
   $('ck-avatar').innerHTML = pr ? rangBild(pr.d.id) : ckSym('i-home');
   $('ck-avatar').classList.toggle('leer', !pr);
   $('ck-gruss').textContent = pr ? (stunde < 11 ? 'Guten Morgen' : stunde < 18 ? 'Guten Tag' : 'Guten Abend') : 'Willkommen bei MeinKamerad';
-  $('ck-name').textContent = pr ? pr.name + ' · ' + bgLabel(pr.bg) : 'Leg dein Profil an';
+  $('ck-name').textContent = pr ? pr.name + ' · ' + bgMitZ(pr.d.id, pr.bg) : 'Leg dein Profil an';
 
   // Einrichtung
   var sch = ckSchritte(), offen = sch.filter(function (s) { return !s[0]; }).length, fertig = sch.length - offen;

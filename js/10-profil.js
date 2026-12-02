@@ -33,7 +33,7 @@ function profilAnwenden() {
 }
 function profilText() {
   var d = dgById(PROF.dienstgrad), bg = d.bgs.indexOf(PROF.bg) >= 0 ? PROF.bg : d.bgs[0];
-  var t = [(d.n[PROF.tsk] || d.n.heer || d.n.san), bgLabel(bg) + (istA(bg) ? ', Stufe ' + PROF.stufe : '')];
+  var t = [(d.n[PROF.tsk] || d.n.heer || d.n.san), bgMitZ(d.id, bg) + (istA(bg) ? ', Stufe ' + PROF.stufe : '')];
   if (PROF.verheiratet) t.push('verheiratet');
   if (PROF.kinder) t.push(PROF.kinder + (PROF.kinder === 1 ? ' Kind' : ' Kinder'));
   return t.join(' · ');

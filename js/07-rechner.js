@@ -197,7 +197,7 @@ $('netto-info').textContent = 'Steuerklasse ' + ['I', 'II', 'III', 'IV', 'V', 'V
   (state.pvMonat ? 'Berücksichtigt ist ein Beitrag zur privaten Pflegeversicherung von ' + eur.format(state.pvMonat) + ', den du selbst überweist. ' : 'Den Beitrag zur privaten Pflegeversicherung zahlst du selbst, eintragen kannst du ihn im Profil. ') +
   (avz || duz ? 'Auslandsverwendungszuschlag und DuZ sind als steuerfrei gerechnet. ' : '') +
   (state.kinder ? 'Kindergeld kommt zusätzlich. ' : '') + ST.hinweis;
-  $('kette').textContent = d.name + ' · ' + bgLabel(d.bg) + (a ? ' · Stufe ' + state.stufe : ' · feste Beträge, keine Stufen');
+  $('kette').textContent = d.name + ' · ' + bgMitZ(d.id, d.bg, state.amtHerausgehoben) + (a ? ' · Stufe ' + state.stufe : ' · feste Beträge, keine Stufen');
   $('z-grund').textContent = eur.format(grund);
   $('z-fam').textContent = eur.format(fam);
   $('z-amt').textContent = eur.format(amtBetrag);
