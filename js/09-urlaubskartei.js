@@ -187,7 +187,7 @@ function renderKonten(j) {
       '<div><label for="' + id + '-neu">' + j + ehL + '</label><input type="number" id="' + id + '-neu" data-konto="' + k.art + '" data-feld="neu" min="0" max="' + (k.stunden ? 2000 : 366) + '" step="0.5" inputmode="decimal" value="' + neu + '"></div>' +
       '<div><label for="' + id + '-alt">Aus ' + (j - 1) + ehL + '</label><input type="number" id="' + id + '-alt" data-konto="' + k.art + '" data-feld="alt" min="0" max="' + (k.stunden ? 2000 : 366) + '" step="0.5" inputmode="decimal" value="' + alt + '"></div>' +
       '</div><div class="stand">' + stand + '</div>' +
-      (k.art === 'urlaub' && !uAnspruchGesetzt(j) ? '<div class="u-bestaetigen"><span>Steht dir ' + zahl(neu) + ' Tage Urlaub für ' + j + ' zu' + (alt ? ' und ' + zahl(alt) + ' aus ' + (j - 1) : '') + '? Sonst oben ändern.</span><button type="button" class="knopf sekundaer" data-u-bestaetigen>Passt so</button></div>' : '') +
+      (k.art === 'urlaub' && !uAnspruchGesetzt(j) ? '<div class="u-bestaetigen"><span>Steht dir ' + zahl(neu) + ' Tage Urlaub für ' + j + ' zu' + (alt ? ' und ' + zahl(alt) + ' aus ' + (j - 1) : '') + '? Sonst oben ändern.</span><button type="button" class="u-haken" data-u-bestaetigen aria-label="Stimmt, so übernehmen" title="Stimmt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>' : '') +
       '</div>';
   }).join('');
 }
