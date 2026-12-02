@@ -1174,4 +1174,6 @@ input[data-datum][aria-invalid="true"] { border-color: var(--rot); box-shadow: 0
 .ck-feedback .ck-e-pfeil { margin-left: auto; }
 .recht-text a, .fb-panel a, #kontakt-box a { color: var(--accent); }
 .u-bestaetigen { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-line); font-size: .88rem; }
-.u-bestaetigen .knopf { flex: none; margin-left: auto; min-height: 40px; }
+.u-haken { flex: none; margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; cursor: pointer; }
+.u-haken svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.u-haken:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
