@@ -1,4 +1,4 @@
-/* MeinKamerad – Lagekarte: taktische Zeichen, Linien, Pfeile und Räume auf einer Online-Karte oder einem eigenen Bild.
+/* MeinKamerad – Lagekarte: militärische Symbole, Linien, Pfeile und Räume auf einer Online-Karte oder einem eigenen Bild.
    Mehrere Lagekarten, Koordinaten in MGRS. Teil von index.html, Reihenfolge der Skripte beachten. */
 'use strict';
 if (!window.MK_DATEN) throw new Error('daten.js fehlt');
@@ -255,7 +255,7 @@ function lageGrundlage() {
 var lageKachelHinweisZu = false;
 function lageAllesZeigen() { lageFormenZeigen(); lageZeichenZeigen(); lageKoordinateZeigen(); }
 
-/* ---------- Taktische Zeichen ---------- */
+/* ---------- Militärische Symbole ---------- */
 var SCHLOSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 var SCHLOSS_OFFEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>';
 function lageIcon(z) {

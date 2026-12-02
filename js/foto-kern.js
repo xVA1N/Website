@@ -1,5 +1,5 @@
 /* MeinKamerad – Fotoerkennung, Kern: Bildaufbereitung und Erkennungsnetz. Läuft vollständig im Browser, das Foto verlässt das Gerät nicht.
-   Wird nur auf der Seite Taktische Zeichen geladen. Dieselbe Aufbereitung wird beim Erzeugen der Trainingsbilder verwendet. */
+   Wird nur auf der Seite Militärische Symbole geladen. Dieselbe Aufbereitung wird beim Erzeugen der Trainingsbilder verwendet. */
 'use strict';
 
 var FOTO_N = 64;

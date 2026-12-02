@@ -1,4 +1,4 @@
-/* MeinKamerad – Taktische Zeichen nach NATO APP-6 (Baukasten). Teil von index.html, Reihenfolge der Skripte beachten. */
+/* MeinKamerad – Militärische Symbole nach NATO APP-6 (Baukasten). Teil von index.html, Reihenfolge der Skripte beachten. */
 'use strict';
 if (!window.MK_DATEN) throw new Error('daten.js fehlt');
 
@@ -227,7 +227,7 @@ function renderSymbol() {
   var sym = msSymbol(80);
   var v = typeof sym.isValid === 'function' && !sym.isValid() ? '<p class="hint">Diese Kombination ist in APP-6D nicht vorgesehen, das Zeichen ist unvollständig.</p>' : '';
   $('ms-vorschau').innerHTML = sym.asSVG() + v;
-  $('ms-vorschau').setAttribute('aria-label', 'Taktisches Zeichen: ' + msAuswahl().name);
+  $('ms-vorschau').setAttribute('aria-label', 'Militärisches Symbol: ' + msAuswahl().name);
   msFavKnopf();
 }
 

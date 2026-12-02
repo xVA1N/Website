@@ -1,5 +1,5 @@
 /* MeinKamerad – Geländesandkasten: Gelände in 3D formen oder echtes Gelände laden, Wald, Gewässer, Wege und Ortschaften setzen,
-   Lage in Phasen mit taktischen Zeichen, Linien, Räumen und Beschriftungen für die Befehlsausgabe,
+   Lage in Phasen mit militärischen Symbolen, Linien, Räumen und Beschriftungen für die Befehlsausgabe,
    Sichtbereich, Sichtlinie, Entfernung, Höhenlinien und Planquadrate für die Ausbildung.
    three.js liegt in vendor/ und wird erst hier geladen. Teil von index.html, Reihenfolge der Skripte beachten. */
 'use strict';
@@ -36,7 +36,7 @@ var SBX_LINIE = {
   ziel: { name: 'Angriffsziel', breite: 0.55, farbe: 0x111111, zu: true, strich: [1.6, 0.9], lage: true },
   linie_feind: { name: 'Linie Feind', breite: 0.5, farbe: 0xC62828, strich: [1.6, 0.9], lage: true }
 };
-// Taktische Zeichen nach APP-6D (Land, Einheit); Größen nach Bundeswehr-Brauch: Trupp •, Gruppe ••, Zug •••, Kompanie I
+// Militärische Symbole nach APP-6D (Land, Einheit); Größen nach Bundeswehr-Brauch: Trupp •, Gruppe ••, Zug •••, Kompanie I
 // Größen nach Bundeswehr-Brauch: Trupp • (12), Gruppe •• (13), Zug ••• (14), Kompanie I (15); Waffen und Gerät eigene im Sechseck wie in der Stellungsskizze
 var SBX_ZEICHEN = [
   ['Stellung', [['Schütze', '100X1500001101030000'], ['MG', '100X1500001102020000'], ['MG schwer', '100X1500001102030000'], ['Granatwerfer', '100X1500001103010000'],
@@ -58,7 +58,7 @@ function sbxHaeufigZaehlen(sidc, name, opt) {
 var SBX_DOCK = [
   ['Formen', [['huegel', 'Hügel aufschütten'], ['senke', 'Senke graben'], ['glaetten', 'Glätten'], ['ebnen', 'Einebnen']]],
   ['Gelände', [['wald', 'Wald'], ['wasser', 'Wasser, See'], ['ort', 'Ortschaft'], ['strasse', 'Straße'], ['weg', 'Weg'], ['fluss', 'Bach, Fluss'], ['bahn', 'Bahnlinie'], ['text', 'Beschriftung'], ['radieren', 'Fläche entfernen']]],
-  ['Lage', [['zeichen', 'Taktisches Zeichen'], ['pfeil_eigen', 'Bewegung eigene'], ['pfeil_feind', 'Bewegung Feind'], ['trenn', 'Trennungslinie'], ['sicherung', 'Sicherungslinie'], ['sperre', 'Sperre'],
+  ['Lage', [['zeichen', 'Militärisches Symbol'], ['pfeil_eigen', 'Bewegung eigene'], ['pfeil_feind', 'Bewegung Feind'], ['trenn', 'Trennungslinie'], ['sicherung', 'Sicherungslinie'], ['sperre', 'Sperre'],
     ['raum_eigen', 'Raum eigene'], ['raum_feind', 'Raum Feind'], ['ziel', 'Angriffsziel'], ['linie_feind', 'Linie Feind'], ['bewegen', 'Auswählen, verschieben'], ['entfernen', 'Entfernen'], ['lagekarte', 'Aus Lagekarte übernehmen']]],
   ['Ausbildung', [['beob', 'Beobachter, Sichtbereich'], ['sichtlinie', 'Sichtlinie prüfen'], ['messen', 'Entfernung messen'], ['profil', 'Höhenprofil']]],
   ['Ansicht', [['*raster', 'Planquadrate, Nordpfeil'], ['*hoehenlinien', 'Höhenlinien'], ['*karte', 'Kartenbild'], ['*ueb', 'Überhöhung'], ['*zstil', 'Zeichen'], ['*sperre', 'Zoomen beim Zeichnen sperren']]]
@@ -1211,7 +1211,7 @@ function sbxZeichenFach() {
     var sel = sbxZeichenWahl && sbxZeichenWahl.sidc === z.sidc && JSON.stringify(sbxZeichenWahl.opt || {}) === JSON.stringify(z.opt);
     var kopf = z.gruppe !== vorher ? '<p class="sk-v-fach-hinweis sbx-z-gruppe">' + esc(z.gruppe) + '</p>' : ''; vorher = z.gruppe;
     return kopf + '<button type="button" class="sk-v-wahl" data-sbx-z="' + i + '" aria-pressed="' + !!sel + '"><span class="sk-v-bild">' + sbxZeichenSvg(z, 22) + '</span><span>' + esc(z.name) + '</span></button>';
-  }).join('') + (meine.length ? '' : '<p class="sk-v-fach-hinweis">Unter „Taktische Zeichen“ gespeicherte „Meine Zeichen“ erscheinen hier ebenfalls.</p>') + '</div>';
+  }).join('') + (meine.length ? '' : '<p class="sk-v-fach-hinweis">Unter „Militärische Symbole“ gespeicherte „Meine Zeichen“ erscheinen hier ebenfalls.</p>') + '</div>';
   return h;
 }
 var sbxPhasenOffen = false;
