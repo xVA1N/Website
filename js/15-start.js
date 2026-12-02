@@ -12,6 +12,13 @@ route();
 // Als App: Service Worker nur auf der echten Website (https), nicht in der Vorschau oder als Datei
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !(window.claude && window.claude.use)) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* ohne Offline-Funktion weiter */ }); });
+  // Neue Version aktiv: einmal neu laden, damit Seite und Skripte zusammenpassen (nicht beim allerersten Besuch)
+  var swVorher = !!navigator.serviceWorker.controller, swNeuGeladen = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!swVorher || swNeuGeladen) return;
+    swNeuGeladen = true;
+    if (!document.querySelector('.sk-voll:not([hidden]), .lage-voll:not([hidden])')) location.reload();
+  });
 }
 // Installieren: Android und Chrome bieten einen eigenen Dialog an, iPhone über „Teilen“
 var installEreignis = null;

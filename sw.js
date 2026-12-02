@@ -2,7 +2,7 @@
    Strategie: immer zuerst aus dem Netz laden (damit neue Werte aus daten.js sofort ankommen),
    bei fehlender Verbindung die zuletzt gespeicherte Fassung nehmen.
    Bei neuen Dateien die Liste DATEIEN ergänzen und VERSION hochzählen. */
-var VERSION = 'meinkamerad-v43';
+var VERSION = 'meinkamerad-v44';
 var DATEIEN = [
   './', 'index.html', 'style.css', 'daten.js', 'manifest.webmanifest',
   'js/01-grundlagen.js', 'js/02-dienstgrade.js', 'js/03-favoriten.js', 'js/04-vergleich.js', 'js/05-duz.js',
@@ -14,7 +14,8 @@ var DATEIEN = [
 ];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(DATEIEN); }).then(function () { return self.skipWaiting(); }));
+  // cache: 'reload' umgeht den HTTP-Zwischenspeicher, damit keine alten Dateien in die neue Version geraten
+  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(DATEIEN.map(function (d) { return new Request(d, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener('activate', function (e) {
@@ -29,7 +30,9 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   var eigen = url.origin === self.location.origin;
   if (!eigen) return;
-  e.respondWith(fetch(req).then(function (res) {
+  // Immer beim Server nachfragen (no-cache), sonst können neues HTML und alte Skripte zusammenkommen
+  var frisch = req.mode === 'navigate' ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req, { cache: 'no-cache' });
+  e.respondWith(frisch.then(function (res) {
     if (res && res.ok) { var k = res.clone(); caches.open(VERSION).then(function (c) { c.put(req, k); }); }
     return res;
   }).catch(function () {
