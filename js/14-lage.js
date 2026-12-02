@@ -132,7 +132,14 @@ function lageSpeichern() {
 }
 function lageBildKey(k) { return LAGE_BILD_KEY + '-' + (k || LAGE).id; }
 function lageBild() { try { return localStorage.getItem(lageBildKey()) || ''; } catch (e) { return ''; } }
-function lageMeldung(t, fehler) { $('lage-meldung').className = 'u-meldung' + (fehler ? ' fehler' : ''); $('lage-meldung').textContent = t; }
+// Meldungen: in der geöffneten Lagekarte als kurzer Hinweis über der Leiste, in der Übersicht unter der Liste
+var lageMeldungUhr = null;
+function lageMeldung(t, fehler) {
+  var m = $('lage-meldung');
+  m.className = 'lage-v-meldung' + (fehler ? ' fehler' : ''); m.textContent = t; m.hidden = !t;
+  clearTimeout(lageMeldungUhr); if (t) lageMeldungUhr = setTimeout(function () { m.hidden = true; }, fehler ? 7000 : 4000);
+  $('lage-ablage-meldung').className = 'u-meldung' + (fehler ? ' fehler' : ''); $('lage-ablage-meldung').textContent = lageVollOffen ? '' : t;
+}
 function lageEbene() { return LAGE.modus === 'bild' ? 'bild' : 'karte'; }
 
 var lageKarte = null, lageGrund = null, lageMarker = {}, lageFormLayer = {}, lageBereit = null, lageWartend = null;
@@ -153,20 +160,69 @@ function zeigeLage() {
   if (lageBearbId) lageBearbeitenEnde();
   lageFavZeigen();
   renderLageWahl();
+  // Zurück aus dem Baukasten (neues oder bearbeitetes Symbol): Lagekarte gleich wieder öffnen
+  if (lageWartend || lageVollNochmal) lageVollAuf();
+}
+
+/* ---------- Lagekarte bildschirmfüllend ---------- */
+var lageVollOffen = false, lageVollNochmal = false, lageBlattOffen = '';
+function lageVollAuf(blatt) {
+  lageVollNochmal = false;
+  lageVollOffen = true;
+  $('lage-voll').hidden = false;
+  document.documentElement.classList.add('lage-offen');
+  $('lage-v-titel').textContent = LAGE.name;
+  $('lage-ablage-meldung').textContent = '';
+  lageBlatt(blatt || '');
   if (!lageBereit) {
-    lageBereit = Promise.all([ladeLeaflet(), ladeMilsymbol()]).then(function () { msGeladen = true; lageGrundlage(); }, function () {
+    lageBereit = Promise.all([ladeLeaflet(), ladeMilsymbol()]).then(function () { msGeladen = true; }, function (err) {
       lageBereit = null;
       $('lage-karte').innerHTML = '<p class="lage-leer">Die Kartenbibliothek konnte nicht geladen werden. Bitte die Verbindung prüfen und die Seite neu öffnen.</p>';
+      throw err;
     });
-  } else {
-    lageBereit.then(function () { lageGrundlage(); });
   }
+  lageBereit.then(function () { if (lageVollOffen) lageGrundlage(); }, function () { /* Hinweis steht schon auf der Karte */ });
+}
+function lageVollZu() {
+  if (!lageVollOffen) return;
+  lageZeichnenEnde(); lagePunkteEnde();
+  if (lageKarte) lageKarte.closePopup();
+  lageVollOffen = false;
+  $('lage-voll').hidden = true;
+  document.documentElement.classList.remove('lage-offen');
+  lageBlatt('');
+  renderLageWahl();
+}
+// Blatt über der Leiste: Symbole, Zeichnen, Karte oder Liste (nochmal tippen schließt)
+var LAGE_BLAETTER = { symbole: 'Symbole setzen', zeichnen: 'Führungszeichen und Linien', karte: 'Karte und Grundlage', liste: 'Auf der Karte' };
+function lageBlatt(name) {
+  lageBlattOffen = LAGE_BLAETTER[name] ? name : '';
+  $('lage-blatt').hidden = !lageBlattOffen;
+  $('lage-blatt-titel').textContent = LAGE_BLAETTER[lageBlattOffen] || '';
+  document.querySelectorAll('#lage-blatt [data-blatt]').forEach(function (el) { el.hidden = el.getAttribute('data-blatt') !== lageBlattOffen; });
+  document.querySelectorAll('.lage-dock [data-lage-blatt]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lage-blatt') === lageBlattOffen)); });
+  if (lageBlattOffen === 'symbole') lageFavZeigen();
+  if (lageBlattOffen === 'liste') renderLageListe();
+  $('lage-voll').classList.toggle('mit-blatt', !!lageBlattOffen);
+}
+// Übersicht: alle Lagekarten als Karten zum Öffnen
+var LAGE_MODUS_NAME = { topo: 'Topografische Karte', osm: 'Straßenkarte', bild: 'Eigenes Bild' };
+function renderLageAblage() {
+  $('lage-ablage').innerHTML = LAGE_ALLE.karten.map(function (k) {
+    var nz = k.zeichen.length, nf = k.formen.length;
+    return '<button type="button" class="lage-ablage-karte" data-lage-oeffnen="' + esc(k.id) + '"' + (k.id === LAGE.id ? ' aria-current="true"' : '') + '>' +
+      '<span class="lage-ablage-bild" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg></span>' +
+      '<span class="lage-ablage-text"><b>' + esc(k.name) + '</b><small>' + LAGE_MODUS_NAME[k.modus] + ' · ' + nz + (nz === 1 ? ' Symbol' : ' Symbole') + ' · ' + nf + (nf === 1 ? ' Form' : ' Formen') + '</small></span>' +
+      '<span class="lage-ablage-pfeil" aria-hidden="true">›</span></button>';
+  }).join('');
 }
 
 /* ---------- Auswahl der Lagekarte ---------- */
 function renderLageWahl() {
   $('lage-wahl').innerHTML = LAGE_ALLE.karten.map(function (k) { return '<option value="' + k.id + '">' + esc(k.name) + '</option>'; }).join('');
   $('lage-wahl').value = LAGE.id;
+  $('lage-v-titel').textContent = LAGE.name;
+  renderLageAblage();
 }
 function lageWechseln(id) {
   var k = LAGE_ALLE.karten.filter(function (x) { return x.id === id; })[0];
@@ -174,7 +230,7 @@ function lageWechseln(id) {
   lageZeichnenEnde(); lagePunkteEnde();
   LAGE = k; LAGE_ALLE.aktiv = k.id;
   lageSpeichern(); renderLageWahl(); lageMeldung('');
-  if (window.L && window.ms) lageGrundlage();
+  if (window.L && window.ms && lageVollOffen) lageGrundlage();
 }
 
 /* ---------- Karte und Grundlage ---------- */
@@ -286,7 +342,7 @@ function lageZeichenZeigen() {
   lageMarker = {};
   var ebene = lageEbene();
   if (ebene === 'bild' && !lageBild()) {
-    if (lageWartend) lageMeldung('Zuerst ein Bild wählen, dann wird das Zeichen daraufgesetzt.');
+    if (lageWartend) lageMeldung('Zuerst unter „Karte“ ein Bild wählen, dann wird das Symbol daraufgesetzt.');
     renderLageListe(); return;
   }
   if (lageWartend) {
@@ -295,7 +351,7 @@ function lageZeichenZeigen() {
     LAGE.zeichen.push({ id: 'z' + Date.now(), sidc: lageWartend.sidc, opt: lageWartend.opt, name: lageWartend.name, ebene: ebene, x: c.lng, y: c.lat });
     lageWartend = null;
     lageSpeichern();
-    lageMeldung('Zeichen in die Kartenmitte gesetzt. Zum Verschieben gedrückt halten und ziehen.');
+    lageMeldung('Symbol in die Kartenmitte gesetzt. Zum Verschieben gedrückt halten und ziehen.');
   }
   LAGE.zeichen.filter(function (z) { return z.ebene === ebene && lageSichtbarZ(z); }).forEach(function (z) {
     var m = L.marker([z.y, z.x], { icon: lageIcon(z), draggable: !z.gesperrt, keyboard: true, title: (z.name || '') + (z.gesperrt ? ' (gesperrt)' : ''), autoPan: true, zIndexOffset: 500 }).addTo(lageKarte);
@@ -482,6 +538,7 @@ function lageZeichnenStart(typ, code) {
   lagePunkteEnde();
   lageZeichnenEnde();
   lageZeichnen = { typ: typ, code: code || '', punkte: [], vorschau: null };
+  lageBlatt('');
   lageOptionenZeigen(typ);
   lageKarte.closePopup();
   lageKarte.doubleClickZoom.disable();
@@ -640,6 +697,7 @@ function lageBearbeiten(id) {
   $('ms-auf-karte').lastChild.textContent = 'Änderungen übernehmen';
   $('ms-bearb-abbrechen').hidden = false;
   $('ms-bearb-hinweis').hidden = false;
+  lageVollNochmal = true;
   go('symbole');
 }
 function lageBearbeitenEnde() {
@@ -663,7 +721,7 @@ function lageFormBearbeiten(id) {
   $('lage-form-bearb').hidden = false;
   $('lage-text2').value = f.text2 || '';
   $('lage-form-bearb-text').textContent = lageFormName(f) + ' bearbeiten: Farbe, Strich und Beschriftung oben ändern, dann übernehmen.';
-  $('lage-werkzeug').scrollIntoView({ block: 'center' });
+  lageBlatt('zeichnen');
 }
 function lageFormBearbeitenEnde() { lageFormBearbId = null; $('lage-form-bearb').hidden = true; lageOptionenZeigen(lageZeichnen ? lageZeichnen.typ : lageFzGewaehlt()); }
 function lageFzGewaehlt() { var z = LAGE_FZ[$('lage-fz').value]; return z ? z.art : ''; }
@@ -696,10 +754,11 @@ $('lage-karte-neu').addEventListener('click', function () {
   k.mitte = LAGE.mitte.slice(); k.zoom = LAGE.zoom; k.modus = LAGE.modus === 'bild' ? 'topo' : LAGE.modus;
   LAGE_ALLE.karten.push(k);
   lageWechseln(k.id);
-  lageMeldung('Neue Lagekarte „' + k.name + '“ angelegt. Den Namen kannst du mit „Umbenennen“ ändern.');
+  lageVollAuf('karte');
+  lageMeldung('Neue Lagekarte „' + k.name + '“. Grundlage wählen, zum Ort springen, Namen oben antippen.');
 });
 $('lage-karte-name').addEventListener('click', function () {
-  inlineAbfrage(this.parentNode, { text: 'Neuer Name der Lagekarte', wert: LAGE.name, ok: 'Speichern', fertig: function (n) { LAGE.name = n; lageSpeichern(); renderLageWahl(); } });
+  inlineAbfrage(this.parentNode, { text: 'Neuer Name der Lagekarte', wert: LAGE.name, ok: 'Speichern', fertig: function (n) { LAGE.name = n; lageSpeichern(); renderLageWahl(); lageMeldung('Umbenannt in „' + n + '“.'); } });
 });
 $('lage-karte-weg').addEventListener('click', function () {
   var letzte = LAGE_ALLE.karten.length < 2;
@@ -709,6 +768,7 @@ $('lage-karte-weg').addEventListener('click', function () {
     if (letzte) LAGE_ALLE.karten.push(lageNeu('Lage 1'));
     LAGE_ALLE.karten = LAGE_ALLE.karten.filter(function (k) { return k.id !== weg; });
     lageWechseln(LAGE_ALLE.karten[0].id);
+    lageVollZu();
     lageMeldung('Lagekarte gelöscht.');
   } });
 });
@@ -798,7 +858,7 @@ $('lage-liste').addEventListener('click', function (e) {
   var id = b.getAttribute('data-lage-zeige');
   if (lageMarker[id]) { lageKarte.panTo(lageMarker[id].getLatLng()); lageMarker[id].openPopup(); }
   else if (lageFormLayer[id]) { var h = lageFormLayer[id].haupt; lageKarte.fitBounds(h.getBounds(), { maxZoom: lageKarte.getZoom(), padding: [30, 30] }); h.openPopup(); }
-  $('lage-karte').scrollIntoView({ block: 'center' });
+  lageBlatt('');
 });
 $('lage-karte').addEventListener('click', function (e) {
   var b;
@@ -854,8 +914,9 @@ $('ms-auf-karte').addEventListener('click', function () {
     var z = lageZeichen(lageBearbId), a = msAuswahl();
     if (z) { z.sidc = a.sidc; z.opt = a.opt; z.name = a.name; lageSpeichern(); }
     lageBearbeitenEnde();
+    lageVollNochmal = true;
     go('lage');
-    lageMeldung('Zeichen geändert.');
+    lageMeldung('Symbol geändert.');
     return;
   }
   lageWartend = msAuswahl();
@@ -863,8 +924,9 @@ $('ms-auf-karte').addEventListener('click', function () {
 });
 // Meine Zeichen auf der Lagekarte: Antippen setzt das Zeichen in die Kartenmitte
 function lageFavZeigen() {
-  $('lage-fav-panel').hidden = !FAV.zeichen.length;
-  if (FAV.zeichen.length) msFavZeigen('lage-fav');
+  $('lage-fav-leer').hidden = FAV.zeichen.length > 0;
+  $('lage-fav-hinweis').hidden = !FAV.zeichen.length;
+  if (FAV.zeichen.length) msFavZeigen('lage-fav'); else $('lage-fav').innerHTML = '';
 }
 $('lage-fav').addEventListener('click', function (e) {
   var weg = e.target.closest('button[data-msfav-weg]');
@@ -873,6 +935,28 @@ $('lage-fav').addEventListener('click', function (e) {
   if (!z || !lageKarte) return;
   lageWartend = { sidc: z.sidc, opt: JSON.parse(JSON.stringify(z.opt || {})), name: z.name };
   lageZeichenZeigen();
-  $('lage-karte').scrollIntoView({ block: 'center' });
+  lageBlatt('');
 });
-$('ms-bearb-abbrechen').addEventListener('click', function () { lageBearbeitenEnde(); go('lage'); });
+$('ms-bearb-abbrechen').addEventListener('click', function () { lageBearbeitenEnde(); lageVollNochmal = true; go('lage'); });
+
+/* ---------- Bedienung der Vollbild-Ansicht ---------- */
+$('lage-ablage').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-lage-oeffnen]');
+  if (!b) return;
+  if (b.getAttribute('data-lage-oeffnen') !== LAGE.id) lageWechseln(b.getAttribute('data-lage-oeffnen'));
+  lageVollAuf();
+});
+$('lage-zu').addEventListener('click', lageVollZu);
+$('lage-blatt-zu').addEventListener('click', function () { lageBlatt(''); });
+document.querySelector('.lage-dock').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-lage-blatt]');
+  if (b) lageBlatt(lageBlattOffen === b.getAttribute('data-lage-blatt') ? '' : b.getAttribute('data-lage-blatt'));
+});
+$('lage-v-titel').addEventListener('click', function () { lageBlatt('karte'); $('lage-karte-name').click(); });
+$('lage-zum-baukasten').addEventListener('click', function () { lageVollNochmal = true; go('symbole'); });
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape' || !lageVollOffen || document.querySelector('.inline-abfrage')) return;
+  if (lageZeichnen || lagePunkteBearb) { lageZeichnenEnde(); lagePunkteEnde(); } else if (lageBlattOffen) lageBlatt(''); else lageVollZu();
+});
+// Seite verlassen: Lagekarte schließen
+window.addEventListener('hashchange', function () { if (location.hash !== '#lage') lageVollZu(); });
