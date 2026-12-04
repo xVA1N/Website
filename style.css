@@ -245,6 +245,9 @@ select:focus-visible, input[type="number"]:focus-visible, button:focus-visible, 
   overflow-wrap: anywhere;
 }
 .result .chain { font-size: .95rem; }
+.result .abschlag-check { border-color: currentColor; }
+.result .abschlag-check input { accent-color: var(--accent-ink); }
+.result .abschlag-check .sub { color: inherit; opacity: .85; }
 .lines { margin: 0; display: grid; }
 .lines div {
   display: flex; justify-content: space-between; gap: 12px; padding: 9px 0;

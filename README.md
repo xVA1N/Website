@@ -37,6 +37,12 @@ Wenn danach in der Seite der Hinweis „Die Datei daten.js fehlt oder enthält e
 
 Wenn die Zuordnung der Einsatzgebiete zu Stufen geprüft ist, `gebieteBeispiel: false` setzen. Dann verschwinden alle Beispiel-Hinweise auf der Seite.
 
+## Vorläufige Abschläge 2025/2026
+
+Solange das Gesetz zur Besoldungsanpassung 2025/2026 nicht verkündet ist, zahlt der Bund Abschläge unter Vorbehalt: +3 % ab 1. April 2025 und +2,8 % ab 1. Mai 2026 auf Grundgehalt (samt Erhöhungsbeträgen), Familienzuschlag Stufe 1 und Kinderbeträge, Amtszulagen und DuZ-Sätze. Stellen- und Führungszulagen, die Zusatzbeträge im Familienzuschlag für A 3 bis A 5 und der Auslandsverwendungszuschlag bleiben gleich. Quelle: Rundschreiben des BMI vom 3. September 2025 (D3.30200/199), Anlagen 1 und 7.
+
+Im Rechner schaltet „Vorläufige Abschläge einrechnen“ zwischen Abschlag (Voreinstellung) und den gesetzlichen Tabellen vom 1. März 2024 um (gespeichert unter `meinkamerad-abschlag`). Die Seite rechnet die Abschläge beim Laden aus den Tabellen in `daten.js` (`abschlag.schritte`, je Schritt auf volle Cent gerundet) und setzt sie überall ein: Rechner, Netto, Startseite, Vergleich, Zulagen, DuZ. `werkzeuge/abschlag-test.js` prüft die Beträge gegen die Anlagen des Rundschreibens. Kommt das Gesetz, die neuen Tabellen in `daten.js` eintragen, `stand` anpassen und `abschlag.aktiv: false` setzen.
+
 ## Text „Über MeinKamerad“
 
 Auf der Seite Mehr steht oben das Feld „Über MeinKamerad“. Den Text trägst du in `daten.js` ganz oben bei `ueber` ein, zum Beispiel:
@@ -137,6 +143,7 @@ Unter jeder Seite steht eine Fußzeile mit „Feedback geben“, Kontakt, Impres
 ## Quellen
 
 - Grundgehalt (Anlage IV), Familienzuschlag (Anlage V) und Stellenzulagen (Anlage IX) des Bundesbesoldungsgesetzes, gültig ab 1. März 2024, BGBl. 2023 I Nr. 414.
+- Vorläufige Abschläge ab 1. April 2025 und 1. Mai 2026: Rundschreiben des BMI vom 3. September 2025, D3.30200/199, Anlagen 1 und 7 (öffentlich über oeffentlicher-dienst.info).
 - Stellenzulage Combat Controller (Nr. 5b): BGBl. 2025 I Nr. 72.
 - Stellenzulagen fliegerische Verwendung (Nr. 6), Prüfpersonal (Nr. 6a), maritimer Bereich (Nr. 9a), Feuerwehr (Nr. 10), Rettungsmediziner/Gebietsärzte (Nr. 11): Voraussetzungen aus Anlage I, Beträge aus Anlage IX, gültig ab 1. März 2024.
 - Zulagen für Führungsfunktionen (Nr. 4 und 4a, Kompaniechef bis Kompaniefeldwebel): Anlage IX, gültig ab 1. März 2024, BGBl. 2023 I Nr. 414.
