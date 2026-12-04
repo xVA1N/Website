@@ -621,7 +621,6 @@ details.panel > summary:focus-visible { outline: 2px solid var(--accent); outlin
   border-radius: 16px;
 }
 .tabbar a[aria-current="page"] { color: #FFFFFF; background: rgba(255, 255, 255, .1); --ck-hex: #80E0FF; --ck-pfeil: #14201A; }
-.tabbar a[aria-current="page"]::after { content: ""; position: absolute; bottom: 5px; width: 4px; height: 4px; border-radius: 50%; background: var(--nav-punkt); }
 .tabbar .ic { width: 22px; height: 22px; }
 
 @media (prefers-reduced-motion: no-preference) {
