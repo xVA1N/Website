@@ -37,6 +37,10 @@ Wenn danach in der Seite der Hinweis „Die Datei daten.js fehlt oder enthält e
 
 Wenn die Zuordnung der Einsatzgebiete zu Stufen geprüft ist, `gebieteBeispiel: false` setzen. Dann verschwinden alle Beispiel-Hinweise auf der Seite.
 
+## Rechner: Auswahl des Dienstgrads
+
+Oben wählt man die Laufbahn (Mannschaften, Unteroffiziere, Offiziere), darunter erscheinen nur deren Dienstgradgruppen als Knöpfe (`LAUFBAHNEN` in `js/01-grundlagen.js`, bei Mannschaften entfällt die Unterauswahl). Danach Dienstgrad und Stufe. `werkzeuge/gruppen-test.js` prüft die Auswahl für alle Teilstreitkräfte.
+
 ## Vorläufige Abschläge 2025/2026
 
 Solange das Gesetz zur Besoldungsanpassung 2025/2026 nicht verkündet ist, zahlt der Bund Abschläge unter Vorbehalt: +3 % ab 1. April 2025 und +2,8 % ab 1. Mai 2026 auf Grundgehalt (samt Erhöhungsbeträgen), Familienzuschlag Stufe 1 und Kinderbeträge, Amtszulagen und DuZ-Sätze. Stellen- und Führungszulagen, die Zusatzbeträge im Familienzuschlag für A 3 bis A 5 und der Auslandsverwendungszuschlag bleiben gleich. Quelle: Rundschreiben des BMI vom 3. September 2025 (D3.30200/199), Anlagen 1 und 7.

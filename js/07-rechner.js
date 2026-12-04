@@ -28,6 +28,7 @@ function render() {
   var amtBetrag = az && (az.art === 'immer' || state.amtHerausgehoben) ? az.betrag : 0;
 
   document.querySelector('input[name="gruppe"][value="' + state.gruppe + '"]').checked = true;
+  zeigeLaufbahn();
   document.querySelector('input[name="tsk"][value="' + state.tsk + '"]').checked = true;
 
   $('stufen-feld').hidden = !a;

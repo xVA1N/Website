@@ -574,9 +574,32 @@ $('tsk').innerHTML = TSK.map(function (t) {
   return '<label><input type="radio" name="tsk" value="' + t.id + '"><span>' + t.name + '</span></label>';
 }).join('');
 
-$('gruppen').innerHTML = GRUPPEN.map(function (g) {
-  return '<label><input type="radio" name="gruppe" value="' + g.id + '"><span>' + g.name + '</span></label>';
+// Rechner: erst Laufbahn (Mannschaften, Unteroffiziere, Offiziere), darunter nur deren Dienstgradgruppen
+var LAUFBAHNEN = [
+  { id: 'm', name: 'Mannschaften', gruppen: ['mannschaft'], standard: 'mannschaft' },
+  { id: 'u', name: 'Unteroffiziere', gruppen: ['uffz_anw', 'uffz_ohne', 'fw_anw', 'uffz_mit'], standard: 'uffz_ohne',
+    kurz: { uffz_ohne: 'ohne Portepee', uffz_mit: 'mit Portepee' } },
+  { id: 'o', name: 'Offiziere', gruppen: ['anwaerter', 'leutnant', 'hauptmann', 'stabsoffz', 'general'], standard: 'leutnant' }
+];
+function laufbahnVon(gid) { return LAUFBAHNEN.filter(function (l) { return l.gruppen.indexOf(gid) >= 0; })[0]; }
+$('laufbahnen').innerHTML = LAUFBAHNEN.map(function (l) {
+  return '<label><input type="radio" name="laufbahn" value="' + l.id + '"><span>' + l.name + '</span></label>';
 }).join('');
+$('gruppen').innerHTML = LAUFBAHNEN.map(function (l) {
+  return l.gruppen.map(function (gid) {
+    var g = GRUPPEN.filter(function (x) { return x.id === gid; })[0];
+    return '<label data-lb="' + l.id + '"><input type="radio" name="gruppe" value="' + g.id + '" aria-label="' + g.name + '"><span>' + ((l.kurz && l.kurz[gid]) || g.name) + '</span></label>';
+  }).join('');
+}).join('');
+// Laufbahn passend zur gewählten Gruppe markieren und nur deren Gruppen zeigen
+function zeigeLaufbahn() {
+  var l = laufbahnVon(state.gruppe);
+  if (!l) return;
+  var r = document.querySelector('input[name="laufbahn"][value="' + l.id + '"]');
+  if (r) r.checked = true;
+  Array.prototype.forEach.call(document.querySelectorAll('#gruppen label'), function (el) { el.hidden = el.getAttribute('data-lb') !== l.id; });
+  $('gruppen').hidden = l.gruppen.length < 2;
+}
 
 var stufenHtml = '';
 for (var s = STUFE_MIN; s <= STUFE_MAX; s++) {
