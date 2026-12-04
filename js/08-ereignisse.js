@@ -10,6 +10,13 @@ $('gruppen').addEventListener('change', function (e) {
   fuelleDienstgrade();
   render();
 });
+$('laufbahnen').addEventListener('change', function (e) {
+  var l = LAUFBAHNEN.filter(function (x) { return x.id === e.target.value; })[0];
+  if (!l) return;
+  if (l.gruppen.indexOf(state.gruppe) < 0) waehleGruppe(l.standard);
+  fuelleDienstgrade();
+  render();
+});
 $('tsk').addEventListener('change', function (e) {
   var cur = DIENSTGRADE.filter(function (x) { return x.id === state.dienstgrad; })[0];
   state.tsk = e.target.value;
