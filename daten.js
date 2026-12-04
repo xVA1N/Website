@@ -37,7 +37,26 @@ window.MK_DATEN = {
     gueltigAb: "1. März 2024",
     fundstelle: "BGBl. 2023 I Nr. 414",
     gesetz: "Gesetz zur Anpassung der Bundesbesoldung und -versorgung für die Jahre 2023 und 2024",
-    hinweis: "Die Anpassung 2025/2026 war laut Recherche im November 2026 noch nicht verkündet. Bis dahin zahlt der Bund vorläufige Abschläge unter Vorbehalt, die im Rechner nicht enthalten sind."
+    hinweis: "Die Anpassung 2025/2026 war laut Recherche im Dezember 2026 noch nicht verkündet. Bis dahin zahlt der Bund vorläufige Abschläge unter Vorbehalt."
+  },
+
+  /* ---------- Vorläufige Abschläge 2025/2026 (bis das Anpassungsgesetz verkündet ist) ---------- */
+  // Quelle: Rundschreiben des Bundesministeriums des Innern vom 3. September 2025, D3.30200/199,
+  // „Abschlagszahlungen zur Besoldung 2025 und 2026“, Anlage 1 (ab 1. April 2025) und Anlage 7 (ab 1. Mai 2026).
+  // Die Abschläge stehen unter Vorbehalt und werden mit dem späteren Gesetz verrechnet.
+  // Erhöht werden nur: Grundgehalt (A und B) samt Erhöhungsbeträgen, Familienzuschlag Stufe 1 und Kinderbeträge
+  // (nicht die Zusatzbeträge für A 3 bis A 5), Amtszulagen und die Sätze für Dienst zu ungünstigen Zeiten.
+  // Stellenzulagen, Führungszulagen und Auslandsverwendungszuschlag bleiben gleich (so in Anlage 1 und 7).
+  // Jeder Schritt erhöht den vorigen Betrag und wird auf volle Cent gerundet; geprüft an den Beträgen der Anlagen.
+  // Wird das Gesetz verkündet: neue Tabellen oben eintragen, stand anpassen und hier aktiv: false setzen.
+  abschlag: {
+    aktiv: true,              // false: Schalter verschwindet, es gelten nur die Tabellen oben
+    standardAn: true,         // so ist der Schalter beim ersten Besuch eingestellt
+    quelle: "Rundschreiben des BMI vom 3. September 2025 (D3.30200/199), Anlagen 1 und 7",
+    schritte: [
+      { ab: "2025-04-01", text: "1. April 2025", faktor: 1.03 },
+      { ab: "2026-05-01", text: "1. Mai 2026", faktor: 1.028 }
+    ]
   },
 
   /* ---------- Anlage IV: Grundgehalt ---------- */

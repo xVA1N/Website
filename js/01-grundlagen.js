@@ -8,6 +8,60 @@ if (!D) {
     '<p class="notice" role="alert"><strong>Die Datei daten.js fehlt oder enthält einen Fehler.</strong> Bitte prüfen, ob sie neben index.html liegt und Kommas und Anführungszeichen stimmen.</p>');
   throw new Error('daten.js fehlt oder ist fehlerhaft');
 }
+
+/* ===== Vorläufige Abschläge (daten.js: abschlag). Schalter im Rechner, gespeichert unter meinkamerad-abschlag. ===== */
+// Gesetzliche Tabellen, bevor ein Abschlag eingerechnet wird (für Vergleich und Tests).
+var D_GESETZ = { stand: { gueltigAb: D.stand.gueltigAb, hinweis: D.stand.hinweis } };
+function abschlagGewuenscht() {
+  var A = D.abschlag;
+  if (!A || !A.aktiv) return false;
+  try {
+    var w = localStorage.getItem('meinkamerad-abschlag');
+    if (w === 'an') return true;
+    if (w === 'aus') return false;
+  } catch (e) { /* ohne Speicher gilt die Voreinstellung */ }
+  return !!A.standardAn;
+}
+// Schritte, die heute schon gelten
+function abschlagSchritte(heute) {
+  var t = heute || new Date(), iso = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+  return (D.abschlag && D.abschlag.schritte || []).filter(function (s) { return s.ab <= iso; });
+}
+// Betrag um faktor erhöhen und kaufmännisch auf volle Cent runden (Rechenungenauigkeit abgefangen)
+function abschlagRunden(betrag, faktor) {
+  var c = Math.round(Math.round(betrag * 100) * faktor * 1e6) / 1e6;
+  return Math.floor(c + 0.5) / 100;
+}
+var ABSCHLAG = null;  // { schritt: letzter geltender Schritt } wenn eingerechnet
+(function () {
+  if (!abschlagGewuenscht()) return;
+  var schritte = abschlagSchritte();
+  if (!schritte.length) return;
+  schritte.forEach(function (s) {
+    var f = s.faktor, k;
+    for (k in D.grundgehaltA) D.grundgehaltA[k] = D.grundgehaltA[k].map(function (b) { return abschlagRunden(b, f); });
+    for (k in D.grundgehaltB) D.grundgehaltB[k] = abschlagRunden(D.grundgehaltB[k], f);
+    D.erhoehungsbetraege.forEach(function (e) { e.betrag = abschlagRunden(e.betrag, f); });
+    ['verheiratet', 'erstesKind', 'zweitesKind', 'jedesWeitereKind'].forEach(function (n) {
+      D.familienzuschlag[n] = abschlagRunden(D.familienzuschlag[n], f);
+    });
+    for (k in D.amtszulagen) D.amtszulagen[k].betrag = abschlagRunden(D.amtszulagen[k].betrag, f);
+    for (k in D.duz.saetze) D.duz.saetze[k] = abschlagRunden(D.duz.saetze[k], f);
+  });
+  var letzter = schritte[schritte.length - 1];
+  ABSCHLAG = { schritt: letzter };
+  D.stand.gueltigAb = letzter.text + ' (vorläufiger Abschlag)';
+  D.stand.hinweis = 'Eingerechnet sind die vorläufigen Abschläge (' + D.abschlag.quelle + '): Grundgehalt, Familienzuschlag, Amtszulagen und Dienst zu ungünstigen Zeiten, ' +
+    schritte.map(function (s) { return '+' + String(Math.round((s.faktor - 1) * 1000) / 10).replace('.', ',') + ' % ab ' + s.text; }).join(' und ') +
+    '. Sie gelten unter Vorbehalt, bis das Anpassungsgesetz verkündet ist. Der Schalter im Rechner zeigt die Tabellen vom ' + D_GESETZ.stand.gueltigAb + '.';
+  D.duz.gueltigAb = letzter.text + ' (vorläufiger Abschlag)';
+  D.duz.fundstelle = D.abschlag.quelle;
+})();
+function abschlagUmschalten(an) {
+  try { localStorage.setItem('meinkamerad-abschlag', an ? 'an' : 'aus'); } catch (e) { /* nicht speicherbar */ }
+  location.reload();
+}
+
 var TAB_A = D.grundgehaltA;
 var TAB_B = D.grundgehaltB;
 var FZ = D.familienzuschlag;
@@ -502,6 +556,18 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-mk]'), function (e
 Array.prototype.forEach.call(document.querySelectorAll('[data-mk-avz-platzhalter]'), function (el) {
   el.hidden = !AVZ.gebieteBeispiel;
 });
+
+/* ===== Schalter für die vorläufigen Abschläge im Rechner ===== */
+(function () {
+  var schritte = abschlagSchritte();
+  if (!D.abschlag || !D.abschlag.aktiv || !schritte.length) return;
+  $('abschlag-wrap').hidden = false;
+  $('abschlag-check').checked = !!ABSCHLAG;
+  $('abschlag-sub').textContent = schritte.map(function (s) {
+    return '+' + String(Math.round((s.faktor - 1) * 1000) / 10).replace('.', ',') + ' % ab ' + s.text;
+  }).join(' und ') + '. So zahlt der Bund derzeit unter Vorbehalt, bis das Gesetz kommt. Ohne Haken: Tabellen vom ' + D_GESETZ.stand.gueltigAb + '.';
+  $('abschlag-check').addEventListener('change', function () { abschlagUmschalten(this.checked); });
+})();
 
 /* ===== Aufbau der Bedienelemente ===== */
 $('tsk').innerHTML = TSK.map(function (t) {
