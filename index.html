@@ -1091,7 +1091,7 @@
       </fieldset>
       <div class="sbx-echt-karte" id="sbx-echt-karte"></div>
       <p class="hint" id="sbx-echt-meldung" aria-live="polite"></p>
-      <p class="hint sbx-quelltext">Höhen: Terrain Tiles von Mapzen auf AWS (u. a. SRTM, Copernicus EU-DEM). Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap (CC-BY-SA). Karteninhalte: OpenStreetMap über Overpass. Ortssuche: Nominatim.</p>
+      <p class="hint sbx-quelltext">Höhen: Terrain Tiles von Mapzen auf AWS (u. a. SRTM, Copernicus EU-DEM). Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap (CC-BY-SA). Karteninhalte: OpenStreetMap über die Overpass API (private.coffee, ersatzweise overpass-api.de). Ortssuche: Nominatim.</p>
       <div class="dg-aktionen" style="margin-top:12px"><button type="button" class="knopf primaer" id="sbx-echt-laden">Diesen Ausschnitt laden</button><button type="button" class="knopf sekundaer" id="sbx-echt-zurueck">Zurück</button></div>
     </section>
     <div class="sk-voll sbx-voll" id="sbx-voll" hidden role="dialog" aria-label="Sandkasten bearbeiten">
@@ -1388,7 +1388,7 @@
       <ul class="recht-liste">
         <li><strong>Lagekarte und Geländesandkasten:</strong> Kartenbilder von OpenStreetMap (OpenStreetMap Foundation, Vereinigtes Königreich) und OpenTopoMap (Deutschland), also der angezeigte Kartenausschnitt.</li>
         <li><strong>Ortssuche:</strong> Nominatim der OpenStreetMap Foundation, also der eingegebene Suchbegriff.</li>
-        <li><strong>Echtes Gelände im Sandkasten:</strong> Höhendaten aus den Terrain Tiles bei Amazon Web Services (USA) und Karteninhalte über die Overpass API (overpass-api.de, Deutschland) für den gewählten Ausschnitt.</li>
+        <li><strong>Echtes Gelände im Sandkasten:</strong> Höhendaten aus den Terrain Tiles bei Amazon Web Services (USA) und Karteninhalte über die Overpass API für den gewählten Ausschnitt: zuerst bei private.coffee (overpass.private.coffee), ist dieser Dienst nicht erreichbar, bei FOSSGIS (overpass-api.de, Deutschland). Übertragen werden dabei nur der Kartenausschnitt und die gewünschten Inhalte, keine persönlichen Angaben; wie bei jedem Abruf sieht der Dienst deine IP-Adresse.</li>
         <li><strong>Links zu Quellen</strong> (Gesetze, Bundeswehr, Wikimedia): nur wenn du sie antippst.</li>
       </ul>
       <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; die Verbindung entsteht nur auf deine Aktion hin.</p>
