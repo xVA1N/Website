@@ -12,7 +12,7 @@ const K = path.join(__dirname, 'sandkasten-kacheln');
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::/.test(m.text())) errs.push(m.text()); });
   await p.route(/elevation-tiles-prod/, r => r.fulfill({ path: path.join(K, 'terrarium-berg.png'), contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' } }));
   await p.route(/tile\.openstreetmap\.org|tile\.opentopomap\.org/, r => r.fulfill({ path: path.join(K, 'karte-leer.png'), contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' } }));
-  await p.route(/overpass-api/, r => r.fulfill({ path: path.join(K, 'overpass.json'), contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' } }));
+  await p.route(/overpass-api|overpass\.private\.coffee/, r => r.fulfill({ path: path.join(K, 'overpass.json'), contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' } }));
   await p.route(/nominatim/, r => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify([{ lat: '52.93', lon: '10.09', display_name: 'Munster, Heidekreis, Niedersachsen' }]) }));
 
   await p.goto('http://localhost:8765/#sandkasten'); await p.waitForTimeout(300);

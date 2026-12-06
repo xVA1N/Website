@@ -1480,24 +1480,57 @@ function sbxKarteAnwenden() {
   }, function () { sbxMeldung('Kartenbild konnte nicht geladen werden. Bitte die Verbindung prüfen.'); });
 }
 /* ===== Karteninhalte aus OpenStreetMap (Overpass) übernehmen ===== */
-var SBX_OVERPASS = 'https://overpass-api.de/api/interpreter';
+// Erst private.coffee (ohne Rate-Limit), dann der Hauptserver von FOSSGIS. Jede Teilabfrage wird einzeln geholt,
+// damit eine überlastete Teilabfrage (z. B. Gebäude) nicht Straßen und Wald mitreißt.
+var SBX_OVERPASS = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter'];
+var SBX_OVERPASS_WARTEN = 45000;   // ms je Server, danach den nächsten versuchen
 var SBX_STRASSE = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|service)$/;
 var SBX_WEG = /^(track|path|footway|bridleway|cycleway)$/;
+// Teilabfragen: [Name für Meldungen, Overpass-QL]
 function sbxOsmAbfrage(b, opt) {
-  var bb = '(' + [b.s, b.w, b.n, b.o].map(function (v) { return v.toFixed(5); }).join(',') + ')', t = [];
-  if (opt.strassen) t.push('way["highway"]' + bb + ';');
-  if (opt.bahn) t.push('way["railway"~"^(rail|light_rail|narrow_gauge)$"]' + bb + ';');
-  if (opt.wasser) t.push('way["waterway"~"^(river|stream|canal|ditch|drain)$"]' + bb + ';', 'way["natural"="water"]' + bb + ';', 'relation["natural"="water"]' + bb + ';', 'way["landuse"="reservoir"]' + bb + ';');
-  if (opt.wald) t.push('way["landuse"="forest"]' + bb + ';', 'way["natural"="wood"]' + bb + ';', 'relation["landuse"="forest"]' + bb + ';', 'relation["natural"="wood"]' + bb + ';');
-  var q = '[out:json][timeout:40];' + (t.length ? '(' + t.join('') + ');out geom;' : '');
-  if (opt.gebaeude) q += 'way["building"]' + bb + ';out geom 4000;';
-  if (opt.namen) q += '(node["place"~"^(city|town|village|hamlet|suburb|isolated_dwelling|locality)$"]["name"]' + bb + ';node["natural"="peak"]["name"]' + bb + ';);out;';
-  return q;
+  var bb = '(' + [b.s, b.w, b.n, b.o].map(function (v) { return v.toFixed(5); }).join(',') + ')', kopf = '[out:json][timeout:60];', teile = [];
+  var linien = [];
+  if (opt.strassen) linien.push('way["highway"]' + bb + ';');
+  if (opt.bahn) linien.push('way["railway"~"^(rail|light_rail|narrow_gauge)$"]' + bb + ';');
+  if (opt.wasser) linien.push('way["waterway"~"^(river|stream|canal|ditch|drain)$"]' + bb + ';');
+  if (linien.length) teile.push([opt.strassen ? 'Straßen und Wege' : opt.bahn ? 'Bahnlinien' : 'Bäche und Flüsse', kopf + '(' + linien.join('') + ');out geom;']);
+  if (opt.wald) teile.push(['Wald', kopf + '(way["landuse"="forest"]' + bb + ';way["natural"="wood"]' + bb + ';relation["landuse"="forest"]' + bb + ';relation["natural"="wood"]' + bb + ';);out geom;']);
+  if (opt.wasser) teile.push(['Seen und Teiche', kopf + '(way["natural"="water"]' + bb + ';relation["natural"="water"]' + bb + ';way["landuse"="reservoir"]' + bb + ';);out geom;']);
+  if (opt.gebaeude) teile.push(['Gebäude', kopf + 'way["building"]' + bb + ';out geom 4000;']);
+  if (opt.namen) teile.push(['Ortsnamen', kopf + '(node["place"~"^(city|town|village|hamlet|suburb|isolated_dwelling|locality)$"]["name"]' + bb + ';node["natural"="peak"]["name"]' + bb + ';);out;']);
+  return teile;
 }
-function sbxOsmLaden(box, km, opt) {
-  return fetch(SBX_OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(sbxOsmAbfrage(box, opt)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
-    .then(function (r) { if (!r.ok) throw new Error('Overpass ' + r.status); return r.json(); })
-    .then(function (d) { return sbxOsmUmsetzen(d.elements || [], box, km); });
+// Eine Abfrage, bei Fehler, Zeitüberschreitung oder „Query timed out“ (kommt mit Status 200!) der nächste Server
+function sbxOverpass(q) {
+  var i = 0;
+  var versuch = function () {
+    var ctrl = window.AbortController ? new AbortController() : null, uhr = ctrl ? setTimeout(function () { ctrl.abort(); }, SBX_OVERPASS_WARTEN) : null;
+    return fetch(SBX_OVERPASS[i], { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('Overpass ' + r.status); return r.json(); })
+      .then(function (d) {
+        clearTimeout(uhr);
+        if (d && d.remark && /error|timed out|out of memory/i.test(d.remark)) throw new Error('Overpass: ' + d.remark);
+        return (d && d.elements) || [];
+      })
+      .catch(function (e) { clearTimeout(uhr); i++; if (i < SBX_OVERPASS.length) return versuch(); throw e; });
+  };
+  return versuch();
+}
+// Alle Teile nacheinander laden; Ergebnis { osm, fehlt: [Namen] }. Schlägt alles fehl: Fehler
+function sbxOsmLaden(box, km, opt, fortschritt) {
+  var teile = sbxOsmAbfrage(box, opt), alle = [], fehlt = [], gesehen = {}, kette = Promise.resolve();
+  teile.forEach(function (t, n) {
+    kette = kette.then(function () {
+      if (fortschritt) fortschritt(t[0], n + 1, teile.length);
+      return sbxOverpass(t[1]).then(function (el) {
+        el.forEach(function (e) { var k = e.type + e.id; if (!gesehen[k]) { gesehen[k] = 1; alle.push(e); } });   // doppelte Treffer nur einmal
+      }, function () { fehlt.push(t[0]); });
+    });
+  });
+  return kette.then(function () {
+    if (teile.length && fehlt.length === teile.length) throw new Error('Overpass nicht erreichbar');
+    return { osm: sbxOsmUmsetzen(alle, box, km), fehlt: fehlt };
+  });
 }
 // Liniensegment am Kasten abschneiden (Liang-Barsky), Ergebnis in Teilstücken
 function sbxKappen(pts) {
@@ -1685,9 +1718,12 @@ $('sbx-echt-laden').addEventListener('click', function () {
   var km = sbxEchtKm, box = sbxBox(c.lat, c.lng, km), hinweis = '';
   sbxEchtLaden(c.lat, c.lng, km).then(function (e) {
     if (!irgendwas) return { e: e, osm: null };
-    m.textContent = 'Straßen, Wald, Gewässer und Gebäude werden übernommen …';
-    return sbxOsmLaden(box, km, opt).then(function (osm) { return { e: e, osm: osm }; }, function () {
-      hinweis = 'Karteninhalte waren gerade nicht erreichbar, geladen wurde nur das Höhenrelief.'; return { e: e, osm: null };
+    m.textContent = 'Karteninhalte werden übernommen …';
+    return sbxOsmLaden(box, km, opt, function (name, n, von) { m.textContent = name + ' werden übernommen (' + n + ' von ' + von + ') …'; }).then(function (r) {
+      if (r.fehlt.length) hinweis = 'Nicht geladen: ' + r.fehlt.join(', ') + '. Der Kartendienst war gerade ausgelastet. Lege den Sandkasten später noch einmal an, dann klappt es meist.';
+      return { e: e, osm: r.osm };
+    }, function () {
+      hinweis = 'Karteninhalte waren gerade nicht erreichbar, geladen wurde nur das Höhenrelief. Bitte später noch einmal versuchen.'; return { e: e, osm: null };
     });
   }).then(function (r) {
     knopf.disabled = false; m.textContent = hinweis;
