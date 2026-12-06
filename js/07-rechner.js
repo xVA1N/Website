@@ -178,6 +178,9 @@ function render() {
   var brutto = Math.round((grund + amtBetrag + fam + fueBetrag + stelleBetrag + duz + avz) * 100) / 100;
 
   $('brutto').textContent = eur.format(brutto);
+  // Für den Rechner Dienstzeitende (js/27-dienstzeitende.js): Dienstbezüge ohne DuZ und Auslandsverwendungszuschlag
+  RECHNER_LETZT = { grund: grund, amt: amtBetrag, fue: fueBetrag, stelle: stelleBetrag, fam: fam, famStufe1: stufe1(state.verheiratet, state.partner),
+    text: d.name + ', ' + bgMitZ(d.id, d.bg) + (a ? ', Stufe ' + state.stufe : '') };
 // Netto: Lohnsteuer auf die steuerpflichtigen Bezüge. Auslandsverwendungszuschlag ist steuerfrei (§ 3 Nr. 64 EStG),
 // die Zulage für Dienst zu ungünstigen Zeiten wird als steuerfrei nach § 3b EStG angenommen.
 var stkl = state.stkl || stklVorschlag();

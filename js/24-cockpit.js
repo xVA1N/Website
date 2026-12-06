@@ -11,6 +11,7 @@ var CK_BEREICHE = [
     ['zulagen', 'Zulagen', 'i-plus', 'Stellenzulagen und Auslandsverwendungszuschlag', 'avz auslandseinsatz stellenzulage'],
     ['vergleich', 'Vergleich', 'i-vgl', 'Zwei oder mehr Dienstgrade nebeneinander', ''],
     ['duz', 'DuZ', 'i-clock', 'Dienste zu ungünstigen Zeiten, Zulage je Monat', 'wache nachtdienst wochenende zulage'],
+    ['dienstzeitende', 'Dienstzeitende', 'i-dze', 'SaZ: Berufsförderung, Übergangsgebührnisse und Übergangsbeihilfe', 'saz soldat auf zeit uegn übergangsgebührnisse übergangsbeihilfe bfd berufsförderung svg'],
     ['urlaub', 'Urlaub', 'i-cal', 'Urlaubskartei mit Überstunden, ATB, Feiertagen und Brückentagen', 'urlaubskartei dienstzeitausgleich feiertage'],
     ['mehr', 'Erklärungen', 'i-book', 'Grundgehalt, Familienzuschlag und Stufen einfach erklärt', 'hilfe info']
   ]],

@@ -71,7 +71,7 @@ Die Kürzel der Dienstgrade (hfw, ostgefr usw.) stehen als Liste direkt darüber
 
 ## Startseite
 
-Die Startseite (`js/24-cockpit.js`) zeigt oben Dienstgrad mit Abzeichen und eine Suche über Werkzeuge, Dienstgrade und Lexikon. Darunter stehen das geschätzte Netto des laufenden Monats (wie im Rechner: Grundgehalt, Amtszulage, Familienzuschlag, DuZ des Monats steuerfrei) und vier Karten: nächste Erfahrungsstufe, nächste Beförderung (aus dem Beförderungsrechner, bei Mannschaften aus dem Diensteintritt), Resturlaub laut Urlaubskartei und DuZ im laufenden Monat. Fehlt etwas, zeigt die Karte „… eintragen“ und führt an die richtige Stelle. Solange nicht alles eingetragen ist, steht oben „Richte MeinKamerad ein“ mit den offenen Schritten (Dienstgrad und Stufe, Steuerklasse und Familie, Diensteintritt und „in der Stufe seit“, Urlaubsanspruch, letzte Beförderung, Dienste); mit Profil lässt sich der Hinweis mit „Später“ ausblenden (`meinkamerad-start`). Darunter alle 16 Werkzeuge als Symbole und der Rechtsstand zum Aufklappen. `werkzeuge/start-test.js` prüft leere, teilweise und volle Daten, Netto gegen den Rechner, Suche und dunkle Darstellung.
+Die Startseite (`js/24-cockpit.js`) zeigt oben Dienstgrad mit Abzeichen und eine Suche über Werkzeuge, Dienstgrade und Lexikon. Darunter stehen das geschätzte Netto des laufenden Monats (wie im Rechner: Grundgehalt, Amtszulage, Familienzuschlag, DuZ des Monats steuerfrei) und vier Karten: nächste Erfahrungsstufe, nächste Beförderung (aus dem Beförderungsrechner, bei Mannschaften aus dem Diensteintritt), Resturlaub laut Urlaubskartei und DuZ im laufenden Monat. Fehlt etwas, zeigt die Karte „… eintragen“ und führt an die richtige Stelle. Solange nicht alles eingetragen ist, steht oben „Richte MeinKamerad ein“ mit den offenen Schritten (Dienstgrad und Stufe, Steuerklasse und Familie, Diensteintritt und „in der Stufe seit“, Urlaubsanspruch, letzte Beförderung, Dienste); mit Profil lässt sich der Hinweis mit „Später“ ausblenden (`meinkamerad-start`). Darunter alle 17 Werkzeuge als Symbole und der Rechtsstand zum Aufklappen. `werkzeuge/start-test.js` prüft leere, teilweise und volle Daten, Netto gegen den Rechner, Suche und dunkle Darstellung.
 
 ## Mein Profil
 
@@ -102,6 +102,14 @@ Die Seite „Checklisten“ (`js/22-checklisten.js`, Abschnitt „Ausbildung und
 ## Beförderungsrechner
 
 Die Seite „Beförderungsrechner“ (`js/21-befoerderung.js`, Abschnitt „Bewerbung und Karriere“) zeigt die frühestmöglichen Beförderungstermine. Er rechnet mit zwei Quellen und nimmt den späteren Termin: Soldatenlaufbahnverordnung 2021 (§§ 7, 11, 14, 18, 20, 24, 26, 46) und Zentrale Dienstvorschrift A-1340/49 „Beförderung, Einstellung, Übernahme und Zulassung von Soldatinnen und Soldaten“ (Stand Januar 2017, über FragDenStaat öffentlich; Nrn. 222, 227, 231, 232, 236, 237), nach der die Bundeswehr tatsächlich befördert – etwa Oberfeldwebel nach 5 Jahren Dienstzeit statt ein Jahr nach dem Feldwebel, Oberleutnant 2½ Jahre nach dem Leutnant. Die feste 16-Jahres-Frist zum Stabsfeldwebel ist seit 2026 entfallen (Hinweis statt Frist). Zum Hauptfeldwebel gilt zusätzlich zu 8 Jahren Dienstzeit eine Mindestzeit von 3 Jahren als Oberfeldwebel. Diese Frist stammt aus der aktuellen Praxis (Angabe eines Nutzers) und steht weder in der SLV noch in der A-1340/49 von 2017. Die Fundstelle wird nachgetragen. Laufbahnen: Mannschaften, Fachunteroffiziere, Feldwebel, Offiziere des Truppendienstes, militärfachlicher Dienst, Sanitätsoffiziere (§ 31 SLV, Nr. 228), Militärmusik (§ 36, Nr. 229) und Geoinformationsdienst (§ 41, Nr. 230); Reservisten mit den Wehrdiensttagen je Beförderung (Nrn. 317–326, `BF_RES_TAGE`); verkürzte Fristen für fliegendes Personal, Kampfschwimmer und KSK. Fristen mit Fundstelle in `BF_LAUFBAHNEN`. Vorschlag aus dem Profil, gespeichert im Browser (`meinkamerad-befoerderung`). „In den Kalender“ speichert die kommenden Termine als `.ics` mit Erinnerung eine Woche vorher (`kalenderDatei`); dieselbe Funktion nutzt der Zeitstrahl im Profil für Stufenaufstieg, nächste Beförderung (aus dem Beförderungsrechner) und Dienstzeitende (neues Profilfeld). `werkzeuge/befoerderung-test.js` und `werkzeuge/zeitstrahl-test.js` prüfen das.
+
+## Dienstzeitende SaZ
+
+Die Seite „Dienstzeitende SaZ“ (`js/27-dienstzeitende.js`, Abschnitt „Dienst und Geld“) rechnet für Soldaten auf Zeit Berufsförderung (§ 7 SVG), Übergangsgebührnisse (§ 16 SVG) und Übergangsbeihilfe (§ 19 SVG) nach dem Soldatenversorgungsgesetz in der Fassung ab 1. Januar 2026 (neu gefasst zum 1.1.2025; die früheren §§ 5, 11, 12 heißen jetzt §§ 7, 16, 19). Eingaben: Diensteintritt und Dienstzeitende (Vorschlag aus dem Profil), Grund des Ausscheidens, Dienstbezüge des letzten Monats (Knopf „Aus dem Rechner übernehmen“: Grundgehalt, Amts-, Führungs- und Stellenzulage, Familienzuschlag getrennt nach Stufe 1 und Kindern, ohne DuZ und Auslandsverwendungszuschlag), Minderungen nach § 7 Abs. 7 bis 9, Freistellung vom Dienst und Bildungszuschuss. Ab 20 Jahren: Minderung halbiert, Freistellung verkürzt nicht, Förderung 8 statt 7 Jahre nutzbar. Bei der Übergangsbeihilfe wird der volle Familienzuschlag genommen, weil § 19 Abs. 2 Satz 2 nur auf § 16 Abs. 3 Satz 1 verweist (eigene Auslegung). Nicht gerechnet: Studium auf Kosten des Bundes (§ 7 Abs. 10, Nummernverweis auf buzer.de nach der Änderung 2026 unklar), Eingliederungs-/Zulassungsschein, Verlängerung nach § 7 Abs. 13, § 16 Abs. 4, Steuern. Werte in `daten.js` unter `dienstzeitende`, gespeichert im Browser (`meinkamerad-dienstzeitende`). `werkzeuge/dienstzeitende-test.js` prüft die Staffeln und die Oberfläche.
+
+## Kalender
+
+Alle Kalender-Knöpfe (Urlaubskartei, DuZ, Beförderung, Dienstzeitende, Profil) laufen über `kalenderAusgeben()` in `js/26-kalender.js`. Auf iPhone und iPad legt die Seite die `.ics` in den Browser-Speicher (Cache `mk-kalender`), der Service Worker liefert sie unter `kalender/<name>.ics` als `text/calendar` aus, und Safari zeigt direkt das Kalender-Fenster mit „Alle hinzufügen“. Die Knöpfe heißen dort „In Apple Kalender übernehmen“. Ohne Service Worker (erster Besuch, andere Geräte) wird die Datei wie bisher heruntergeladen. Im Profil übernimmt „Alle meine Termine in den Kalender“ alle kommenden Termine auf einmal: Zeitstrahl, Urlaub und Markierungen, Dienste. Jeder Termin hat eine feste UID (`dienstzeitende@meinkamerad`, `stufe-5@meinkamerad`, Urlaubs- und Dienst-IDs). Ein Kalender-Abo, das sich selbst aktualisiert, ginge nur mit Server.
 
 ## Geländesandkasten
 
@@ -137,14 +145,16 @@ Unter jeder Seite steht eine Fußzeile mit „Feedback geben“, Kontakt, Impres
 
 ## Offene Punkte
 
-- **Apple Kalender:** Knopf „In Apple Kalender übernehmen“. Auf dem iPhone soll er direkt das Kalender-Fenster „Alle hinzufügen“ öffnen statt einen Download zu starten. Optional „Alle meine Termine“ gesammelt (Urlaub, Dienste, Stufe, Beförderung, Dienstzeitende), mit festen UIDs gegen doppelte Termine. Muss auf einem iPhone getestet werden. Ein Kalender-Abo, das sich selbst aktualisiert, ginge nur mit Server.
-- **Dienstzeitende SaZ:** Rechner für Übergangsgebührnisse, Übergangsbeihilfe und Berufsförderung. Wartet auf den aktuellen Text des SVG (§§ 5, 11, 12).
+- **Apple Kalender auf dem iPhone testen:** Öffnet sich das Fenster „Alle hinzufügen“ (in Safari und als App vom Home-Bildschirm)? Erkennt der Kalender beim zweiten Übernehmen dieselben Termine wieder, oder entstehen doppelte?
+- **Dienstzeitende SaZ:** Werte mit amtlicher Fassung (gesetze-im-internet.de, war beim Bau nicht erreichbar) gegenprüfen; Studium auf Kosten des Bundes (§ 7 Abs. 10) ergänzen.
 - **Netto:** Abweichung zur echten Gehaltsabrechnung prüfen (Zahlen der Abrechnung nötig).
 - **Lexikon:** Bilder für die übrigen Einträge.
 - **Über MeinKamerad:** Text folgt.
 - **Impressum:** Name, Anschrift und E-Mail in `daten.js` unter `betreiber` eintragen.
 
 ## Quellen
+
+- Dienstzeitende SaZ: §§ 7, 16, 19 Soldatenversorgungsgesetz in der Fassung ab 1. Januar 2026 (Art. 4 G. v. 20.08.2021, BGBl. I S. 3932; zuletzt geändert durch Art. 7 G. v. 22.12.2025, BGBl. 2025 I Nr. 370). Abgelesen auf buzer.de (konsolidiert, nicht amtlich) am 3. und 4. Dezember 2026.
 
 - Grundgehalt (Anlage IV), Familienzuschlag (Anlage V) und Stellenzulagen (Anlage IX) des Bundesbesoldungsgesetzes, gültig ab 1. März 2024, BGBl. 2023 I Nr. 414.
 - Vorläufige Abschläge ab 1. April 2025 und 1. Mai 2026: Rundschreiben des BMI vom 3. September 2025, D3.30200/199, Anlagen 1 und 7 (öffentlich über oeffentlicher-dienst.info).

@@ -320,6 +320,34 @@ window.MK_DATEN = {
                  { laufbahn: "Offiziere", betrag: 113 } ] }
   ],
 
+  /* ---------- Dienstzeitende Soldaten auf Zeit (Soldatenversorgungsgesetz) ---------- */
+  // SVG in der Fassung ab 1. Januar 2026 (neu gefasst zum 1.1.2025 durch Art. 4 G. v. 20.08.2021, BGBl. I S. 3932,
+  // zuletzt geändert durch Art. 7 G. v. 22.12.2025, BGBl. 2025 I Nr. 370). Die früheren §§ 5, 11, 12 heißen jetzt §§ 7, 16, 19.
+  // Werte abgelesen auf buzer.de (konsolidierte Fassung, nicht amtlich), Stand 3./4. Dezember 2026.
+  dienstzeitende: {
+    gueltigAb: "1. Januar 2026",
+    gesetz: "Soldatenversorgungsgesetz (SVG) in der Fassung ab 1. Januar 2026, zuletzt geändert durch Art. 7 G. v. 22.12.2025, BGBl. 2025 I Nr. 370",
+    quelle: "buzer.de, konsolidierte Fassung (nicht amtlich), abgerufen am 3. und 4. Dezember 2026",
+    // § 7 Abs. 5 (Förderungsdauer) und § 16 Abs. 2 Satz 1 (Bezugsdauer Übergangsgebührnisse): ab vollen Jahren Wehrdienstzeit, Monate
+    monateNachJahren: { 1: 1, 2: 2, 3: 3, 4: 12, 5: 18, 6: 24, 7: 30, 8: 36, 9: 42, 10: 48, 11: 54, 12: 60 },
+    // § 16 Abs. 3: 75 % der Dienstbezüge des letzten Monats, Familienzuschlag nur bis Stufe 1; Bildungszuschuss 25 %
+    uegProzent: 75, bildungszuschussProzent: 25,
+    // § 19 Abs. 2: Übergangsbeihilfe als Vielfaches der Dienstbezüge des letzten Monats
+    // [ab Monaten Wehrdienstzeit, Faktor]; über 6 Monate Wehrdienstzeit nötig (§ 19 Abs. 1)
+    uebFaktoren: [[6, 1.5], [18, 1.8], [24, 2], [48, 4], [60, 4.5], [72, 5], [84, 5.5], [96, 6], [108, 6.5], [120, 7], [132, 7.5], [144, 8], [156, 8.5], [168, 9],
+                  [180, 9.5], [192, 10], [204, 10.5], [216, 11], [228, 11.5], [240, 12], [252, 12.5], [264, 13], [276, 13.5], [288, 14], [300, 15]],
+    // § 7 Abs. 7 bis 9: Minderung der Förderungsdauer in Monaten; bei Gesamtdienstzeit ab 20 Jahren halbiert (§ 7 Abs. 6 Satz 2).
+    // Sie verkürzt auch die Übergangsgebührnisse (§ 16 Abs. 2 Satz 4).
+    minderungen: [
+      { id: "beruf", text: "Berufsabschluss durch die militärfachliche Ausbildung (z. B. anerkannter Ausbildungsberuf)", monate: 9, fundstelle: "§ 7 Abs. 7",
+        kurz: { text: "Die Ausbildung dazu dauerte nur 3 bis 12 Monate", monate: 3 } },
+      { id: "fortbildung", text: "Abgeschlossene Fortbildung mit öffentlich-rechtlicher Prüfung (z. B. Meister)", monate: 6, fundstelle: "§ 7 Abs. 8" },
+      { id: "fahrlehrer", text: "Fahrlehrerlaubnis durch die militärische Ausbildung", monate: 6, fundstelle: "§ 7 Abs. 9" }
+    ],
+    nutzungJahre: 7, nutzungJahre20: 8,   // § 7 Abs. 6 Satz 3: Förderung innerhalb von 7 (ab 20 Jahren Gesamtdienstzeit 8) Jahren nach Dienstzeitende
+    aufschubMonate: 24                     // § 16 Abs. 6 Satz 2: Aufschub/Unterbrechung höchstens zweimal, zusammen längstens 24 Monate
+  },
+
   /* ---------- Auslandsverwendungszuschlag ---------- */
   auslandsverwendung: {
     // Tagessätze nach § 3 Abs. 1 AuslVZV, Höchstsatz nach § 56 Abs. 3 BBesG

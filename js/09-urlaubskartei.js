@@ -347,29 +347,11 @@ function icsExport(nurJahr) {
   var liste = UZ.eintraege.filter(imJahr);
   var marks = UZ.markierungen.filter(function (m) { return imJahr(m) && tagById(m.tag); });
   if (!liste.length && !marks.length) { uMeldung('Keine Einträge zum Exportieren.', true); return; }
-  var stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  var z = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MeinKamerad//Urlaubskartei//DE', 'CALSCALE:GREGORIAN'];
-  liste.forEach(function (e) {
-    z.push('BEGIN:VEVENT', 'UID:' + e.id + '@meinkamerad', 'DTSTAMP:' + stamp,
-      'DTSTART;VALUE=DATE:' + e.von.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + iso(plusTage(vonIso(e.bis), 1)).replace(/-/g, ''),
-      'SUMMARY:' + icsText(ARTEN[e.art] + (e.status === 'genehmigt' ? '' : ' (geplant)')),
-      'DESCRIPTION:' + icsText(arbeitstage(e.von, e.bis) + ' Arbeitstag(e)' + (e.notiz ? '. ' + e.notiz : '')),
-      'TRANSP:OPAQUE', 'END:VEVENT');
-  });
-  marks.forEach(function (m) {
-    z.push('BEGIN:VEVENT', 'UID:' + m.id + '@meinkamerad', 'DTSTAMP:' + stamp,
-      'DTSTART;VALUE=DATE:' + m.von.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + iso(plusTage(vonIso(m.bis), 1)).replace(/-/g, ''),
-      'SUMMARY:' + icsText(tagById(m.tag).name), 'DESCRIPTION:' + icsText(m.notiz || ''), 'TRANSP:TRANSPARENT', 'END:VEVENT');
-  });
-  z.push('END:VCALENDAR');
-  var blob = new Blob([z.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'urlaub' + (nurJahr ? '-' + nurJahr : '') + '.ics';
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  var ics = icsHuelle('Urlaubskartei', urlaubVevents(liste, marks, icsStempel()));
   var anz = liste.length + marks.length;
-  uMeldung(anz + (anz === 1 ? ' Eintrag' : ' Einträge') + ' exportiert.');
+  kalenderAusgeben(ics, 'urlaub' + (nurJahr ? '-' + nurJahr : '') + '.ics').then(function (art) {
+    uMeldung(anz + (anz === 1 ? ' Eintrag' : ' Einträge') + (art === 'apple' ? ' an den Apple Kalender übergeben. Tippe dort auf „Alle hinzufügen“.' : ' exportiert.'));
+  });
 }
 
 $('u-land').innerHTML = Object.keys(UD.bundeslaender).map(function (k) { return '<option value="' + k + '">' + UD.bundeslaender[k] + '</option>'; }).join('');
@@ -656,22 +638,9 @@ $('duz-kal-zeigen').addEventListener('change', function (e) { diensteZeigen(e.ta
 $('u-dienste-zeigen').addEventListener('change', function (e) { diensteZeigen(e.target.checked); });
 function duzIcs(liste, dateiname) {
   if (!liste.length) { duzMeldung('Keine Dienste zum Exportieren.', true); return; }
-  var stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  var z = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MeinKamerad//DuZ//DE', 'CALSCALE:GREGORIAN'];
-  liste.forEach(function (x) {
-    var r = duzDienstAuswerten(x, '', UZ.land);
-    z.push('BEGIN:VEVENT', 'UID:' + x.id + '@meinkamerad', 'DTSTAMP:' + stamp,
-      'DTSTART:' + x.start.replace(/[-:]/g, '') + '00', 'DTEND:' + x.ende.replace(/[-:]/g, '') + '00',
-      'SUMMARY:Dienst', 'DESCRIPTION:' + icsText(stdText(r.dauer, true) + ', davon ' + stdText(r.so + r.sa + r.na, true) + ' zu ungünstigen Zeiten'),
-      'END:VEVENT');
+  kalenderAusgeben(icsHuelle('DuZ', duzVevents(liste, icsStempel())), dateiname).then(function (art) {
+    duzMeldung(liste.length + (liste.length === 1 ? ' Dienst' : ' Dienste') + (art === 'apple' ? ' an den Apple Kalender übergeben. Tippe dort auf „Alle hinzufügen“.' : ' exportiert.'));
   });
-  z.push('END:VCALENDAR');
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([z.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' }));
-  a.download = dateiname;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-  duzMeldung(liste.length + (liste.length === 1 ? ' Dienst' : ' Dienste') + ' exportiert.');
 }
 $('duz-export-monat').addEventListener('click', function () { duzIcs(DUZ_DIENSTE.filter(function (x) { return duzImMonat(x, state.duzMonat); }), 'dienste-' + state.duzMonat + '.ics'); });
 $('duz-export-alle').addEventListener('click', function () { duzIcs(DUZ_DIENSTE.slice(), 'dienste.ics'); });

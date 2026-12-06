@@ -259,6 +259,8 @@ DIENSTGRADE.forEach(function (x) {
 function zahlDe(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }
 var eur = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 var $ = function (id) { return document.getElementById(id); };
+// Beschriftung für Kalender-Knöpfe: auf iPhone/iPad „In Apple Kalender übernehmen“ (Funktion aus js/26-kalender.js)
+function kalenderLabel(normal) { return typeof kalenderDirektMoeglich === 'function' && kalenderDirektMoeglich() ? 'In Apple Kalender übernehmen' : normal; }
 var bgLabel = function (bg) { return bg.replace(/^([AB])/, '$1 '); };
 var istA = function (bg) { return bg.charAt(0) === 'A'; };
 // Besoldungsgruppe mit „Z“, wenn zum Dienstgrad eine Amtszulage gehört (immer, oder auf Wunsch die mögliche), z. B. „A 7 Z“
@@ -268,6 +270,7 @@ function bgMitZ(id, bg, auchMoeglich) {
   return bgLabel(bg) + (passt ? ' Z' : '');
 }
 
+var RECHNER_LETZT = null;
 var state = {
   tsk: 'heer',
   gruppe: 'uffz_mit',
@@ -392,7 +395,7 @@ function zeigeGruppe(slug) {
 }
 
 /* ===== Reiter ===== */
-var VIEWS = { start: 'Was möchtest du öffnen?', rechner: 'Rechner', dienstgrade: 'Dienstgrade', zulagen: 'Zulagen', mehr: 'Mehr', vergleich: 'Vergleich', favoriten: 'Favoriten', urlaub: 'Urlaubskartei', duz: 'DuZ-Rechner', profil: 'Mein Profil', symbole: 'Militärische Symbole', lage: 'Lagekarte', skizze: 'Skizzen', assessment: 'Assessment Trainer', lexikon: 'Lexikon', sandkasten: 'Geländesandkasten', befoerderung: 'Beförderungsrechner', checklisten: 'Checklisten', lernen: 'Lernkarten und Quiz', feedback: 'Kontakt und Feedback', impressum: 'Impressum', datenschutz: 'Datenschutz' };
+var VIEWS = { start: 'Was möchtest du öffnen?', rechner: 'Rechner', dienstgrade: 'Dienstgrade', zulagen: 'Zulagen', mehr: 'Mehr', vergleich: 'Vergleich', favoriten: 'Favoriten', urlaub: 'Urlaubskartei', duz: 'DuZ-Rechner', profil: 'Mein Profil', symbole: 'Militärische Symbole', lage: 'Lagekarte', skizze: 'Skizzen', assessment: 'Assessment Trainer', lexikon: 'Lexikon', sandkasten: 'Geländesandkasten', befoerderung: 'Beförderungsrechner', dienstzeitende: 'Dienstzeitende SaZ', checklisten: 'Checklisten', lernen: 'Lernkarten und Quiz', feedback: 'Kontakt und Feedback', impressum: 'Impressum', datenschutz: 'Datenschutz' };
 
 function show(v) {
   var titel = null, tab = v;
@@ -403,10 +406,10 @@ function show(v) {
   }
   if (!VIEWS[v] && v !== 'gruppe') v = tab = 'start';
   // Werkzeuge erreicht man über Start, deshalb ist dort der Reiter Start aktiv
-  if (['rechner', 'dienstgrade', 'zulagen', 'vergleich', 'gruppe', 'urlaub', 'duz', 'symbole', 'lage', 'skizze', 'assessment', 'lexikon', 'sandkasten', 'befoerderung', 'checklisten', 'lernen'].indexOf(v) >= 0) tab = 'start';
+  if (['rechner', 'dienstgrade', 'zulagen', 'vergleich', 'gruppe', 'urlaub', 'duz', 'symbole', 'lage', 'skizze', 'assessment', 'lexikon', 'sandkasten', 'befoerderung', 'dienstzeitende', 'checklisten', 'lernen'].indexOf(v) >= 0) tab = 'start';
   if (v === 'profil') tab = '';
   if (['feedback', 'impressum', 'datenschutz'].indexOf(v) >= 0) tab = 'mehr';
-  ['start', 'rechner', 'dienstgrade', 'zulagen', 'mehr', 'gruppe', 'vergleich', 'favoriten', 'urlaub', 'duz', 'profil', 'symbole', 'lage', 'skizze', 'assessment', 'lexikon', 'sandkasten', 'befoerderung', 'checklisten', 'lernen', 'feedback', 'impressum', 'datenschutz'].forEach(function (k) { $('view-' + k).hidden = k !== v; });
+  ['start', 'rechner', 'dienstgrade', 'zulagen', 'mehr', 'gruppe', 'vergleich', 'favoriten', 'urlaub', 'duz', 'profil', 'symbole', 'lage', 'skizze', 'assessment', 'lexikon', 'sandkasten', 'befoerderung', 'dienstzeitende', 'checklisten', 'lernen', 'feedback', 'impressum', 'datenschutz'].forEach(function (k) { $('view-' + k).hidden = k !== v; });
   document.querySelector('.wrap').setAttribute('data-view', v);
   aktuelleAnsicht = v;
   renderLeiste();
@@ -423,6 +426,7 @@ function show(v) {
   if (v === 'lexikon' && typeof zeigeLexikon === 'function') zeigeLexikon();
   if (v === 'sandkasten' && typeof zeigeSandkasten === 'function') zeigeSandkasten();
   if (v === 'befoerderung' && typeof zeigeBefoerderung === 'function') zeigeBefoerderung();
+  if (v === 'dienstzeitende' && typeof zeigeDienstzeitende === 'function') zeigeDienstzeitende();
   if (v === 'checklisten' && typeof zeigeChecklisten === 'function') zeigeChecklisten();
   if (v === 'lernen' && typeof zeigeLernen === 'function') zeigeLernen();
   if (v === 'feedback' && typeof zeigeFeedback === 'function') zeigeFeedback();

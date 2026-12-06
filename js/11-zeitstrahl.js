@@ -66,16 +66,8 @@ function renderZeitstrahl(p, d, bg) {
       '<span class="was"><b>' + esc(z.t) + '</b><small>' + esc(z.s) + (z.vorbei ? (z.t.indexOf('Beförderung') === 0 ? ' · Mindestzeit erfüllt' : ' · bereits erreicht') : '') + '</small></span></li>';
   }).join('') + '</ol>' : '') +
     (hinweise.length ? '<p class="hint">' + hinweise.map(esc).join(' ') + '</p>' : '') +
-    (zeilen.some(function (z) { return !z.vorbei; }) ? '<div class="dg-aktionen"><button type="button" class="knopf sekundaer" id="p-kalender">Termine in den Kalender</button></div><p class="u-meldung" id="p-kalender-meldung" aria-live="polite"></p>' : '') +
+    '<div class="dg-aktionen"><button type="button" class="knopf sekundaer" id="p-kalender">' + kalenderLabel('Alle meine Termine in den Kalender') + '</button></div>' +
+    '<p class="hint" style="margin-top:6px">Übernimmt alle kommenden Termine auf einmal: Zeitstrahl, Urlaub und Markierungen aus der Urlaubskartei sowie Dienste aus dem DuZ-Rechner. Jeder Termin hat eine feste Kennung, damit dein Kalender ihn beim erneuten Übernehmen wiedererkennen kann.</p>' +
+    '<p class="u-meldung" id="p-kalender-meldung" aria-live="polite"></p>' +
     '<p class="hint">Der Stufenaufstieg setzt anforderungsgerechte Leistungen voraus, Zeiten ohne Bezüge verschieben ihn (§ 27 BBesG). Ob befördert wird, hängt von Eignung, Leistung und freien Stellen ab.</p>';
 }
-// Kommende Termine aus dem Zeitstrahl als Kalenderdatei (Stufenaufstieg, Beförderung, Dienstzeitende)
-document.addEventListener('click', function (ev) {
-  if (!ev.target || ev.target.id !== 'p-kalender' || typeof kalenderDatei !== 'function') return;
-  kalenderDatei('meine-termine.ics', ZS_TERMINE.map(function (z) {
-    var d = z.t.indexOf('Stufe') === 0 ? new Date(z.d.getFullYear(), z.d.getMonth(), 1) : z.d;
-    return { d: d, titel: z.t.indexOf('Stufe') === 0 ? 'Stufenaufstieg: ' + z.t + ' (' + z.s + ')' : z.t, text: z.s + ' – berechnet mit MeinKamerad, ohne Gewähr.' };
-  }));
-  var m = document.getElementById('p-kalender-meldung');
-  if (m) m.textContent = ZS_TERMINE.length + (ZS_TERMINE.length === 1 ? ' Termin' : ' Termine') + ' als Kalenderdatei gespeichert, jeweils mit Erinnerung eine Woche vorher.';
-});
