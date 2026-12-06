@@ -1222,7 +1222,8 @@ function sbxPhasenKarte() {
   }).join('') + '</div>';
   h += '<input type="text" class="sk-v-name" id="sbx-ph-name" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="Name der Phase" value="' + esc(sbxPh().name) + '">';
   h += '<div class="sk-v-knoepfe"><button type="button" class="sk-v-knopf gefahr" data-sbx-ph-weg' + (sbxAkt.phasen.length > 1 ? '' : ' disabled') + '>Phase löschen</button><button type="button" class="sk-v-knopf" data-sbx-ph-name-ok>Umbenennen</button><button type="button" class="sk-v-knopf primaer" data-sbx-ph-neu>+ Neue Phase</button></div>';
-  h += '<button type="button" class="sk-v-knopf sbx-pdf-knopf" data-sbx-pdf>Befehlsausgabe als PDF (' + sbxAkt.phasen.length + (sbxAkt.phasen.length === 1 ? ' Seite' : ' Seiten') + ')</button>';
+  h += '<div class="sk-v-knoepfe"><button type="button" class="sk-v-knopf sbx-pdf-knopf" data-sbx-pdf>Befehlsausgabe als PDF (' + sbxAkt.phasen.length + (sbxAkt.phasen.length === 1 ? ' Seite' : ' Seiten') + ')</button>' +
+    '<button type="button" class="sk-v-knopf sbx-pdf-knopf" data-sbx-pptx>Als PowerPoint</button></div>';
   return h;
 }
 
@@ -1375,19 +1376,37 @@ function sbxTeilen(s) {
     navigator.share({ files: [datei], title: s.name }).catch(function () { /* abgebrochen */ });
   } else msLaden(blob, name);
 }
+// Sandkasten aus Datei oder geteiltem Link übernehmen (als neuer Eintrag), gibt ihn zurück
+function sbxUebernehmen(d) {
+  if (!d || typeof d.h !== 'string') throw new Error('kein Sandkasten');
+  var s = JSON.parse(JSON.stringify(d));
+  s.id = sbxId('sbx'); s.datum = new Date().toISOString(); delete s.bild;
+  sbxNormalisieren(s);
+  SBX.liste.unshift(s);
+  if (!sbxSpeichern()) { SBX.liste.shift(); throw Object.assign(new Error('Speicher voll: Der Sandkasten konnte nicht übernommen werden.'), { nutzer: true }); }
+  return s;
+}
+function sbxTeilenDaten(s) { var d = JSON.parse(JSON.stringify(s)); delete d.bild; return d; }
+// Weitergeben: Link, Einbetten, Datei; PowerPoint nur im geöffneten Sandkasten (braucht die 3D-Ansicht)
+function sbxWeitergeben(s) {
+  var offen = sbxAkt && sbxAkt.id === s.id && sbxT;
+  if (offen) sbxSichern();
+  weitergeben({
+    typ: 'sandkasten', name: s.name,
+    daten: function () { return sbxTeilenDaten(s); },
+    datei: function () { sbxTeilen(s); },
+    pptx: offen ? function () { return { dateiname: sbxDateiname(s) + '-befehlsausgabe', seiten: sbxSeiten(true) }; } : null,
+    pptxHinweis: offen ? 'Eine Folie je Phase in der aktuellen Ansicht, wie bei der Befehlsausgabe als PDF.' : 'Öffne den Sandkasten und tippe oben auf „Weitergeben“, dann kannst du ihn als PowerPoint speichern (eine Folie je Phase).'
+  });
+}
 function sbxEinlesen(datei) {
   var r = new FileReader();
   r.onload = function () {
     var m = $('sbx-meldung-ablage');
     try {
-      var d = JSON.parse(r.result), s = d && d.meinkamerad === 'sandkasten' ? d.sandkasten : null;
-      if (!s || typeof s.h !== 'string') throw new Error('kein Sandkasten');
-      s.id = sbxId('sbx'); s.datum = new Date().toISOString(); delete s.bild;
-      sbxNormalisieren(s);
-      SBX.liste.unshift(s);
-      if (!sbxSpeichern()) { SBX.liste.shift(); m.textContent = 'Speicher voll: Die Datei konnte nicht übernommen werden.'; return; }
+      var d = JSON.parse(r.result), s = sbxUebernehmen(d && d.meinkamerad === 'sandkasten' ? d.sandkasten : null);
       sbxAblageZeigen(); m.textContent = '„' + s.name + '“ übernommen.';
-    } catch (e) { m.textContent = 'Diese Datei ist kein Sandkasten von MeinKamerad.'; }
+    } catch (e) { m.textContent = e && e.nutzer ? e.message : 'Diese Datei ist kein Sandkasten von MeinKamerad.'; }
   };
   r.readAsText(datei);
 }
@@ -1635,7 +1654,7 @@ $('sbx-liste').addEventListener('click', function (ev) {
   if (b.hasAttribute('data-sbx-auf')) { sbxOeffnen(b.getAttribute('data-sbx-auf')); return; }
   var id = b.getAttribute('data-sbx-name') || b.getAttribute('data-sbx-weg') || b.getAttribute('data-sbx-teilen'), s = SBX.liste.filter(function (x) { return x.id === id; })[0];
   if (!s) return;
-  if (b.hasAttribute('data-sbx-teilen')) { sbxTeilen(s); return; }
+  if (b.hasAttribute('data-sbx-teilen')) { sbxWeitergeben(s); return; }
   if (b.hasAttribute('data-sbx-name')) {
     inlineAbfrage(b.parentNode, { text: 'Neuer Name', wert: s.name, ok: 'Speichern', fertig: function (t) { t = (t || '').trim(); if (t) { s.name = t.slice(0, 40); sbxSpeichern(); } sbxAblageZeigen(); } });
   } else {
@@ -1683,6 +1702,7 @@ $('sbx-ansicht').addEventListener('click', function () {
   var oben = sbxKam.phi > 0.3; sbxAnsichtZuruecksetzen(oben);
   sbxMeldung(oben ? 'Ansicht von oben' : 'Schräge Ansicht');
 });
+$('sbx-teilen').addEventListener('click', function () { if (sbxAkt) sbxWeitergeben(sbxAkt); });
 $('sbx-bild').addEventListener('click', function () {
   if (!sbxT) return;
   sbxKameraSetzen(); sbxT.renderer.render(sbxT.scene, sbxT.cam);
@@ -1743,6 +1763,11 @@ $('sbx-unten-karte').addEventListener('click', function (ev) {
   if (b.hasAttribute('data-sbx-ph-geh')) { sbxPhaseWechseln(+b.getAttribute('data-sbx-ph-geh')); sbxUntenZeigen(); return; }
   if (b.hasAttribute('data-sbx-ph-name-ok')) { sbxPhaseName(); return; }
   if (b.hasAttribute('data-sbx-pdf')) { sbxPdfSpeichern(); return; }
+  if (b.hasAttribute('data-sbx-pptx')) {
+    try { var sp = sbxSeiten(true); msLaden(pptxBauen(sp, sbxAkt.name), sbxDateiname(sbxAkt) + '-befehlsausgabe.pptx'); sbxMeldung('PowerPoint mit ' + sp.length + (sp.length === 1 ? ' Folie' : ' Folien') + ' gespeichert'); }
+    catch (e) { sbxMeldung('Die PowerPoint-Datei konnte nicht erstellt werden.'); }
+    return;
+  }
   if (b.hasAttribute('data-sbx-ph-neu')) {
     sbxMerken();
     var neu = JSON.parse(JSON.stringify(sbxPh())); neu.name = 'Phase ' + (sbxAkt.phasen.length + 1);
@@ -1837,8 +1862,10 @@ function sbxPdfBauen(seiten) {
   return new Blob(teile, { type: 'application/pdf' });
 }
 // Jede Phase in der aktuellen Ansicht aufnehmen (weißer Hintergrund unter dem Bild, weil JPEG keine Transparenz kennt)
-function sbxPhasenBilder() {
+function sbxPhasenBilder(quer) {
   var alt = sbxAkt.phase, q = sbxT.renderer.domElement, bilder = [];
+  // Für PowerPoint im Querformat 16:9 aufnehmen, auch wenn das Handy hochkant gehalten wird
+  if (quer) { sbxT.renderer.setSize(1600, 900, false); sbxT.cam.aspect = 16 / 9; sbxT.cam.updateProjectionMatrix(); }
   sbxKameraSetzen();
   sbxAkt.phasen.forEach(function (p, i) {
     sbxAkt.phase = i; sbxLinienAktualisieren(); sbxZeichenAktualisieren();
@@ -1850,23 +1877,25 @@ function sbxPhasenBilder() {
     bilder.push({ jpeg: u, w: c.width, h: c.height, name: p.name });
   });
   sbxAkt.phase = alt; sbxLinienAktualisieren(); sbxZeichenAktualisieren();
+  if (quer) sbxGroesse();
   sbxT.renderer.render(sbxT.scene, sbxT.cam);
   return bilder;
 }
-function sbxPdfSpeichern() {
-  if (!sbxT || !sbxAkt) return;
+// Seiten für PDF und PowerPoint: je Phase ein Bild mit Titel, Unterzeile und Quellenangabe
+function sbxSeiten(quer) {
   var s = sbxAkt, n = s.phasen.length, name = s.name || 'Sandkasten';
   var quelle = s.art === 'echt' ? ' · Höhen: Mapzen/AWS Terrain Tiles · Karte © OpenStreetMap-Mitwirkende' : '';
   var heute = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return sbxPhasenBilder(quer).map(function (b, i) {
+    return { jpeg: b.jpeg, w: b.w, h: b.h, titel: 'Phase ' + (i + 1) + ': ' + b.name,
+      unter: name + ' · Befehlsausgabe · ' + n + (n === 1 ? ' Phase' : ' Phasen'), fuss: 'Erstellt mit MeinKamerad am ' + heute + ' · Übungslage, keine echten Daten' + quelle };
+  });
+}
+function sbxPdfSpeichern() {
+  if (!sbxT || !sbxAkt) return;
+  var s = sbxAkt, n = s.phasen.length;
   try {
-    var seiten = sbxPhasenBilder().map(function (b, i) {
-      return {
-        jpeg: b.jpeg, w: b.w, h: b.h,
-        titel: 'Phase ' + (i + 1) + ': ' + b.name,
-        unter: name + ' · Befehlsausgabe · ' + n + (n === 1 ? ' Phase' : ' Phasen'),
-        fuss: 'Erstellt mit MeinKamerad am ' + heute + ' · Übungslage, keine echten Daten' + quelle
-      };
-    });
+    var seiten = sbxSeiten();
     msLaden(sbxPdfBauen(seiten), sbxDateiname(s) + '-befehlsausgabe.pdf');
     sbxMeldung('PDF mit ' + n + (n === 1 ? ' Seite' : ' Seiten') + ' gespeichert');
   } catch (e) { sbxMeldung('Das PDF konnte nicht erstellt werden.'); }

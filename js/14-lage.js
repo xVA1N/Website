@@ -803,15 +803,94 @@ function lageDateiname() {
   var t = LAGE.name.toLowerCase().replace(/[äöüß]/g, function (c) { return { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' }[c]; }).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return 'lagekarte-' + (t || 'lage') + '.json';
 }
-$('lage-export').addEventListener('click', function () {
+function lageDateiSpeichern() {
   var daten = { app: 'MeinKamerad', typ: 'lagekarte', version: 1, gesichert: new Date().toISOString(), karte: LAGE, bild: lageBild() || null };
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(daten)], { type: 'application/json' }));
-  a.download = lageDateiname();
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  msLaden(new Blob([JSON.stringify(daten)], { type: 'application/json' }), lageDateiname());
   lageMeldung('Lagekarte „' + LAGE.name + '“ als Datei gespeichert.');
+}
+// Weitergeben: Link, Einbetten, PowerPoint, Datei (js/28-teilen.js)
+$('lage-export').addEventListener('click', function () {
+  weitergeben({
+    typ: 'lagekarte', name: LAGE.name,
+    daten: function () { return { karte: LAGE, bild: lageBild() || null }; },
+    datei: lageDateiSpeichern,
+    pptx: function () {
+      return lageAlsBildQuer().then(function (r) {
+        var b = canvasAlsJpeg(r.canvas, 0.86), heute = new Date().toLocaleDateString('de-DE');
+        var quelle = LAGE.modus === 'bild' ? '' : ' · Karte: ' + String(LAGE_KARTEN[LAGE.modus] ? LAGE_KARTEN[LAGE.modus].quelle : '').replace(/<[^>]+>/g, '').replace(/&copy;/g, '©');
+        return { dateiname: lageDateiname().replace(/\.json$/, ''), hinweis: r.hinweis, seiten: [{ jpeg: b.jpeg, w: b.w, h: b.h, titel: LAGE.name,
+          unter: 'Lagekarte · ' + LAGE.zeichen.length + ' Symbole, ' + LAGE.formen.length + ' Führungszeichen', fuss: 'Erstellt mit MeinKamerad am ' + heute + ' · Übungslage, keine echten Daten' + quelle }] };
+      });
+    },
+    pptxHinweis: 'Eine Folie mit dem aktuellen Kartenausschnitt, so wie du ihn gerade siehst, mit Titel und Quellenangabe.'
+  });
 });
+// Für PowerPoint: Karte kurz auf 16:9 (1600 × 900) vergrößern, aufnehmen, zurücksetzen
+function lageAlsBildQuer() {
+  if (!lageKarte || !lageVollOffen) return lageAlsBild();
+  var box = $('lage-karte'), alt = box.getAttribute('style') || '';
+  box.style.cssText = alt + ';position:fixed;left:0;top:0;width:1600px;height:900px;z-index:-1';
+  var mitte = lageKarte.getCenter(), zoom = lageKarte.getZoom();
+  lageKarte.invalidateSize({ pan: true, animate: false });
+  // Eigenes Bild: ganz auf die Folie bringen
+  if (LAGE.modus === 'bild' && lageGrund && lageGrund.getBounds) lageKarte.fitBounds(lageGrund.getBounds(), { animate: false, padding: [10, 10] });
+  var zurueck = function () { box.setAttribute('style', alt); lageKarte.invalidateSize({ pan: false, animate: false }); lageKarte.setView(mitte, zoom, { animate: false }); };
+  return new Promise(function (ok) {
+    // warten, bis die Kacheln geladen sind (höchstens 4 Sekunden)
+    var fertig = false, ende = function () { if (!fertig) { fertig = true; ok(); } };
+    if (lageGrund && lageGrund.on && LAGE.modus !== 'bild') { lageGrund.once('load', function () { setTimeout(ende, 150); }); setTimeout(ende, 4000); } else setTimeout(ende, 300);
+  }).then(lageAlsBild).then(function (r) { zurueck(); return r; }, function (e) { zurueck(); throw e; });
+}
+// Kartenausschnitt als Bild: Kacheln bzw. eigenes Bild, Linien und Flächen, Symbole. Ergebnis { canvas, hinweis }
+function lageAlsBild() {
+  if (!lageKarte || !lageVollOffen) return Promise.reject(Object.assign(new Error('Öffne die Lagekarte, dann geht es.'), { nutzer: true }));
+  var box = $('lage-karte'), r0 = box.getBoundingClientRect(), f = 2, w = Math.round(r0.width), h = Math.round(r0.height);
+  var c = document.createElement('canvas'); c.width = w * f; c.height = h * f;
+  var k = c.getContext('2d'); k.scale(f, f); k.fillStyle = '#FFFFFF'; k.fillRect(0, 0, w, h);
+  var ort = function (el) { var r = el.getBoundingClientRect(); return { x: r.left - r0.left, y: r.top - r0.top, w: r.width, h: r.height }; };
+  var bild = function (src, cors) { return new Promise(function (ok) { var i = new Image(); if (cors) i.crossOrigin = 'anonymous'; i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; }); };
+  var svgBild = function (el) {
+    var p = ort(el), x = el.cloneNode(true);
+    x.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); x.setAttribute('width', p.w); x.setAttribute('height', p.h); x.removeAttribute('style');
+    return bild('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(x)), false).then(function (i) { return { i: i, p: p }; });
+  };
+  var grund = [].slice.call(box.querySelectorAll('.leaflet-tile-pane img.leaflet-tile-loaded, .leaflet-overlay-pane img.leaflet-image-layer'));
+  var fehlt = 0;
+  return Promise.all(grund.map(function (t) {
+    return bild(t.src, !/^data:/.test(t.src)).then(function (i) { return { i: i, p: ort(t), o: parseFloat(getComputedStyle(t).opacity) || 1 }; });
+  })).then(function (liste) {
+    liste.forEach(function (x) { if (!x.i) { fehlt++; return; } try { k.globalAlpha = x.o; k.drawImage(x.i, x.p.x, x.p.y, x.p.w, x.p.h); } catch (e) { fehlt++; } });
+    k.globalAlpha = 1;
+    return Promise.all([].slice.call(box.querySelectorAll('.leaflet-overlay-pane svg')).map(svgBild));
+  }).then(function (svgs) {
+    svgs.forEach(function (x) { if (x.i) k.drawImage(x.i, x.p.x, x.p.y, x.p.w, x.p.h); });
+    return Promise.all([].slice.call(box.querySelectorAll('.leaflet-marker-pane .lage-zeichen > svg')).map(svgBild));
+  }).then(function (zeichen) {
+    zeichen.forEach(function (x) { if (x.i) k.drawImage(x.i, x.p.x, x.p.y, x.p.w, x.p.h); });
+    // Quellenangabe der Karte unten rechts
+    if (LAGE.modus !== 'bild' && LAGE_KARTEN[LAGE.modus]) {
+      var q = String(LAGE_KARTEN[LAGE.modus].quelle).replace(/<[^>]+>/g, '').replace(/&copy;/g, '©');
+      k.font = '10px sans-serif'; var tw = k.measureText(q).width;
+      k.fillStyle = 'rgba(255,255,255,.85)'; k.fillRect(w - tw - 10, h - 16, tw + 10, 16); k.fillStyle = '#333'; k.fillText(q, w - tw - 5, h - 4);
+    }
+    // Test, ob das Bild ausgelesen werden darf (fremde Kacheln ohne Freigabe sperren das)
+    try { c.toDataURL('image/jpeg', 0.1); } catch (e) { throw Object.assign(new Error('Die Kartenkacheln lassen sich nicht in ein Bild übernehmen.'), { nutzer: true }); }
+    return { canvas: c, hinweis: fehlt ? 'Ein Teil des Kartenhintergrunds fehlt (' + fehlt + (fehlt === 1 ? ' Kachel' : ' Kacheln') + ' nicht geladen).' : '' };
+  });
+}
+// Lagekarte aus Datei oder geteiltem Link übernehmen (als neue Karte), gibt die Karte zurück
+function lageDatenUebernehmen(j) {
+  if (!j || j.app !== 'MeinKamerad' || j.typ !== 'lagekarte' || !j.karte) throw new Error('falsch');
+  var k = lageKartePruefen(j.karte);
+  k.id = lageNeu('').id;
+  if (LAGE_ALLE.karten.some(function (x) { return x.name === k.name; })) k.name = (k.name + ' (eingelesen)').slice(0, 40);
+  if (typeof j.bild === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(j.bild)) {
+    try { localStorage.setItem(lageBildKey(k), j.bild); } catch (err) { throw Object.assign(new Error('Das Bild der Lagekarte passt nicht in den Speicher dieses Browsers.'), { nutzer: true }); }
+  } else if (k.modus === 'bild') k.modus = 'topo';
+  LAGE_ALLE.karten.push(k);
+  lageWechseln(k.id);
+  return k;
+}
 $('lage-import-knopf').addEventListener('click', function () { $('lage-import').click(); });
 $('lage-import').addEventListener('change', function (e) {
   var f = e.target.files && e.target.files[0];
@@ -820,18 +899,9 @@ $('lage-import').addEventListener('change', function (e) {
   var r = new FileReader();
   r.onload = function () {
     try {
-      var j = JSON.parse(String(r.result));
-      if (!j || j.app !== 'MeinKamerad' || j.typ !== 'lagekarte' || !j.karte) throw new Error('falsch');
-      var k = lageKartePruefen(j.karte);
-      k.id = lageNeu('').id;
-      if (LAGE_ALLE.karten.some(function (x) { return x.name === k.name; })) k.name = (k.name + ' (eingelesen)').slice(0, 40);
-      if (typeof j.bild === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(j.bild)) {
-        try { localStorage.setItem(lageBildKey(k), j.bild); } catch (err) { lageMeldung('Das Bild der Lagekarte passt nicht in den Speicher dieses Browsers.', true); return; }
-      } else if (k.modus === 'bild') k.modus = 'topo';
-      LAGE_ALLE.karten.push(k);
-      lageWechseln(k.id);
+      var k = lageDatenUebernehmen(JSON.parse(String(r.result)));
       lageMeldung('Lagekarte „' + k.name + '“ eingelesen.');
-    } catch (err) { lageMeldung('Diese Datei enthält keine Lagekarte von MeinKamerad.', true); }
+    } catch (err) { lageMeldung(err && err.nutzer ? err.message : 'Diese Datei enthält keine Lagekarte von MeinKamerad.', true); return; }
   };
   r.readAsText(f);
 });

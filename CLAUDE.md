@@ -21,13 +21,13 @@ MeinKamerad ist eine statische Hilfe-Website für Soldaten der Bundeswehr: Besol
 
 ## Technik
 
-- Reines HTML/CSS/JS ohne Build. Skripte `js/01-…` bis `js/27-…` werden in `index.html` in fester Reihenfolge geladen; alles liegt im globalen Bereich.
+- Reines HTML/CSS/JS ohne Build. Skripte `js/00-…` bis `js/29-…` werden in `index.html` in fester Reihenfolge geladen; alles liegt im globalen Bereich.
 - Alle Beträge und Stände nur in `daten.js`.
 - **Neue Ansicht anlegen** (`js/01-grundlagen.js`): in `VIEWS` eintragen, in beide Listen in `show()` aufnehmen, `if (v === 'x' && typeof zeigeX === 'function') zeigeX();` ergänzen; am Ende des eigenen Skripts `if (aktuelleAnsicht === 'x') zeigeX();`. In `style.css` bei Bedarf `.tskbox` und `#rechtsstand` für die Ansicht ausblenden. Kachel auf der Startseite in `CK_BEREICHE` (`js/24-cockpit.js`).
 - **Service Worker:** Bei jeder Änderung `VERSION` in `sw.js` hochzählen (`meinkamerad-vNN`); neue Dateien in `DATEIEN` aufnehmen.
 - Farben nur über die Variablen in `:root` (hell und dunkel gepflegt). Mobil zuerst, unten schwebende Leiste beachten (genug Abstand unten).
 - Vollbild-Werkzeuge (Skizze, Sandkasten, Lagekarte) folgen demselben Muster: Übersicht → bildschirmfüllende Ansicht mit Leiste unten und Blättern statt Scrollen.
-- Hilfsfunktionen: `esc()`, `$()`, `inlineAbfrage()` (statt prompt/confirm), `msLaden()` (Download), `kalenderAusgeben()` / `kalenderDatei()` (.ics, auf dem iPhone direkt in den Kalender, `js/26-kalender.js`), `datumLesen/datumSetzen/datumWert` (Datum eintippen), `bgMitZ()`.
+- Hilfsfunktionen: `esc()`, `$()`, `inlineAbfrage()` (statt prompt/confirm), `msLaden()` (Download), `kalenderAusgeben()` / `kalenderDatei()` (.ics, auf dem iPhone direkt in den Kalender, `js/26-kalender.js`), `datumLesen/datumSetzen/datumWert` (Datum eintippen), `bgMitZ()`, `weitergeben()` (Link, Einbetten, PowerPoint; `js/28-teilen.js`), `pptxBauen()` (`js/29-pptx.js`).
 - Dateien mit JavaScript-Inhalt über das Write-Werkzeug anlegen und dann mit Python/Node verarbeiten (lange Heredocs mit JS werden von der Bash-Prüfung teils abgelehnt).
 
 ## Tests

@@ -123,7 +123,9 @@ const K = path.join(__dirname, 'sandkasten-kacheln');
   pruef(await p.evaluate(v => sbxPh().zeichen.length === v - 2 && sbxAkt.beob.length === 2, vorher), 'Rückgängig nimmt die Übernahme aus der Lagekarte zurück, Beobachter bleiben');
   // Schließen, Teilen, Datei öffnen
   await p.click('#sbx-zu'); await p.waitForTimeout(300);
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-sbx-teilen]')]);
+  await p.click('[data-sbx-teilen]'); await p.waitForSelector('#tl-dialog[open]');
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#tl-datei')]);
+  await p.click('#tl-zu');
   const datei = path.join(aus, 'test.sandkasten.json'); await dl.saveAs(datei);
   const inhalt = JSON.parse(fs.readFileSync(datei, 'utf8'));
   pruef(inhalt.meinkamerad === 'sandkasten' && inhalt.sandkasten.phasen.length === 2 && !inhalt.sandkasten.bild, 'Datei geteilt: ' + dl.suggestedFilename());
