@@ -119,7 +119,7 @@ p { margin: 0; }
 .notice strong { font-weight: 600; }
 .wrap[data-view="start"] .short { display: none; }
 .wrap:not([data-view="start"]) .full { display: none; }
-.wrap[data-view="start"] .tskbox, .wrap[data-view="mehr"] .tskbox, .wrap[data-view="gruppe"] .tskbox, .wrap[data-view="zulagen"] .tskbox, .wrap[data-view="favoriten"] .tskbox, .wrap[data-view="urlaub"] .tskbox, .wrap[data-view="duz"] .tskbox, .wrap[data-view="profil"] .tskbox, .wrap[data-view="symbole"] .tskbox, .wrap[data-view="lage"] .tskbox, .wrap[data-view="skizze"] .tskbox, .wrap[data-view="assessment"] .tskbox, .wrap[data-view="lexikon"] .tskbox, .wrap[data-view="sandkasten"] .tskbox, .wrap[data-view="checklisten"] .tskbox, .wrap[data-view="feedback"] .tskbox, .wrap[data-view="impressum"] .tskbox, .wrap[data-view="datenschutz"] .tskbox { display: none; }
+.wrap[data-view="start"] .tskbox, .wrap[data-view="mehr"] .tskbox, .wrap[data-view="gruppe"] .tskbox, .wrap[data-view="zulagen"] .tskbox, .wrap[data-view="favoriten"] .tskbox, .wrap[data-view="urlaub"] .tskbox, .wrap[data-view="duz"] .tskbox, .wrap[data-view="profil"] .tskbox, .wrap[data-view="symbole"] .tskbox, .wrap[data-view="lage"] .tskbox, .wrap[data-view="skizze"] .tskbox, .wrap[data-view="assessment"] .tskbox, .wrap[data-view="lexikon"] .tskbox, .wrap[data-view="sandkasten"] .tskbox, .wrap[data-view="checklisten"] .tskbox, .wrap[data-view="dienstzeitende"] .tskbox, .wrap[data-view="feedback"] .tskbox, .wrap[data-view="impressum"] .tskbox, .wrap[data-view="datenschutz"] .tskbox { display: none; }
 .tskbox .label { display: block; }
 .tskbox .hint { margin-top: 6px; }
 
@@ -657,7 +657,7 @@ details.panel > summary:focus-visible { outline: 2px solid var(--accent); outlin
 .ms-code { margin: 10px 0 0; font-size: .82rem; color: var(--muted); text-align: center; }
 .ms-code span { font-family: var(--font-mono); color: var(--fg); overflow-wrap: anywhere; }
 .p-felder input[type="text"] { width: 100%; min-height: 44px; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; box-sizing: border-box; }
-.wrap[data-view="symbole"] #rechtsstand, .wrap[data-view="profil"] #rechtsstand, .wrap[data-view="lage"] #rechtsstand, .wrap[data-view="skizze"] #rechtsstand, .wrap[data-view="assessment"] #rechtsstand, .wrap[data-view="lexikon"] #rechtsstand, .wrap[data-view="sandkasten"] #rechtsstand, .wrap[data-view="befoerderung"] #rechtsstand, .wrap[data-view="checklisten"] #rechtsstand, .wrap[data-view="lernen"] #rechtsstand, .wrap[data-view="feedback"] #rechtsstand, .wrap[data-view="impressum"] #rechtsstand, .wrap[data-view="datenschutz"] #rechtsstand { display: none; }
+.wrap[data-view="symbole"] #rechtsstand, .wrap[data-view="profil"] #rechtsstand, .wrap[data-view="lage"] #rechtsstand, .wrap[data-view="skizze"] #rechtsstand, .wrap[data-view="assessment"] #rechtsstand, .wrap[data-view="lexikon"] #rechtsstand, .wrap[data-view="sandkasten"] #rechtsstand, .wrap[data-view="befoerderung"] #rechtsstand, .wrap[data-view="dienstzeitende"] #rechtsstand, .wrap[data-view="checklisten"] #rechtsstand, .wrap[data-view="lernen"] #rechtsstand, .wrap[data-view="feedback"] #rechtsstand, .wrap[data-view="impressum"] #rechtsstand, .wrap[data-view="datenschutz"] #rechtsstand { display: none; }
 
 /* Lagekarte */
 .warn-lage { margin: 0; }
@@ -1232,3 +1232,13 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
   .lage-v-unten { left: auto; right: max(16px, env(safe-area-inset-right)); width: 400px; margin: 0; }
   .lage-blatt { max-height: calc(100vh - 200px); }
 }
+
+/* Dienstzeitende SaZ */
+.dze-felder { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.dze-unter { margin-left: 28px; }
+.dze-dauer { display: grid; gap: 4px; margin: 0 0 12px; }
+.dze-dauer small, .dze-karte small { color: var(--muted); font-size: .85rem; display: block; }
+.dze-karte { display: grid; gap: 4px; padding: 12px 14px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.dze-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 700; }
+.dze-kopf small { font-weight: 400; }
+.dze-zahl { font-size: 1.35rem; font-variant-numeric: tabular-nums; color: var(--accent); }

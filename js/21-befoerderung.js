@@ -219,7 +219,7 @@ function zeigeBefoerderung() {
     return '<li' + (x.erreicht ? ' class="bf-erreicht"' : '') + '><span class="bf-dg">' + esc(x.name) + '</span><span class="bf-datum">' + bfText(x.termin) + '</span>' +
       '<small>' + esc(x.grund) + '</small>' + (x.hinweis ? '<small class="bf-hinweis">' + esc(x.hinweis) + '</small>' : '') + '</li>';
   }).join('') + '</ol>' +
-    '<div class="dg-aktionen" style="margin-top:12px"><button type="button" class="knopf sekundaer" id="bf-kalender">In den Kalender</button></div><p class="u-meldung" id="bf-kalender-meldung" aria-live="polite"></p>';
+    '<div class="dg-aktionen" style="margin-top:12px"><button type="button" class="knopf sekundaer" id="bf-kalender">' + kalenderLabel('In den Kalender') + '</button></div><p class="u-meldung" id="bf-kalender-meldung" aria-live="polite"></p>';
   BF_LETZTE = r.liste;
 }
 var BF_LETZTE = [];
@@ -233,25 +233,19 @@ function bfTageText(e, n) {
 
 /* ===== Termine als Kalenderdatei (.ics), auch für den Zeitstrahl im Profil ===== */
 function kalenderDatei(dateiname, termine) {
-  var stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z'), z = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MeinKamerad//Termine//DE', 'CALSCALE:GREGORIAN'];
-  termine.forEach(function (t, i) {
-    var bis = new Date(t.d.getFullYear(), t.d.getMonth(), t.d.getDate() + 1), tag = function (d) { return bfIso(d).replace(/-/g, ''); };
-    z.push('BEGIN:VEVENT', 'UID:' + tag(t.d) + '-' + i + '-' + (t.titel.replace(/[^A-Za-z0-9]/g, '').slice(0, 20) || 'termin') + '@meinkamerad', 'DTSTAMP:' + stamp,
-      'DTSTART;VALUE=DATE:' + tag(t.d), 'DTEND;VALUE=DATE:' + tag(bis), 'SUMMARY:' + icsText(t.titel), 'DESCRIPTION:' + icsText(t.text || ''), 'TRANSP:TRANSPARENT',
-      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsText(t.titel), 'TRIGGER:-P7D', 'END:VALARM', 'END:VEVENT');
-  });
-  z.push('END:VCALENDAR');
-  msLaden(new Blob([z.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' }), dateiname);
+  return kalenderAusgeben(icsHuelle('Termine', terminVevents(termine, icsStempel())), dateiname);
 }
 function bfKalender() {
   var heute = new Date(); heute.setHours(0, 0, 0, 0);
   var t = BF_LETZTE.filter(function (x) { return x.termin > heute; }).map(function (x) {
-    return { d: x.termin, titel: 'Frühestmögliche Beförderung: ' + x.name, text: x.grund + (x.hinweis ? '. ' + x.hinweis : '') + '. Mindestzeit, kein Anspruch – berechnet mit MeinKamerad.' };
+    return { d: x.termin, uid: 'befoerderung-' + x.id, titel: 'Frühestmögliche Beförderung: ' + x.name, text: x.grund + (x.hinweis ? '. ' + x.hinweis : '') + '. Mindestzeit, kein Anspruch – berechnet mit MeinKamerad.' };
   });
   var m = $('bf-kalender-meldung');
   if (!t.length) { m.textContent = 'Alle Termine liegen in der Vergangenheit.'; return; }
-  kalenderDatei('befoerderung.ics', t);
-  m.textContent = t.length + (t.length === 1 ? ' Termin' : ' Termine') + ' als Kalenderdatei gespeichert, jeweils mit Erinnerung eine Woche vorher.';
+  kalenderDatei('befoerderung.ics', t).then(function (art) {
+    kalenderMeldung(m, art, t.length, t.length === 1 ? 'Termin' : 'Termine');
+    m.textContent += ' Erinnerung jeweils eine Woche vorher.';
+  });
 }
 function bfAusFormular(ev) {
   var t = ev.target, vorher = JSON.stringify(BF);
