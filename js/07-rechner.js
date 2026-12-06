@@ -2,6 +2,67 @@
 'use strict';
 if (!window.MK_DATEN) throw new Error('daten.js fehlt');
 
+function stelleBerechnen(sz, d, dauer) {
+  var stelleBetrag = 0;
+  var stelleInfo = 'Die Höhe hängt von der Verwendung und von der Besoldungsgruppe ab.';
+  if (sz.nurDienstgrade && sz.nurDienstgrade.indexOf(d.id) < 0) {
+    stelleInfo = 'Diese Zulage gibt es nur für ' + sz.nurDienstgradeText + '.';
+  } else if (sz.nurGruppen && !inGruppen(d.bg, sz.nurGruppen)) {
+    stelleInfo = 'Diese Zulage gibt es nur in ' + gruppenText(sz.nurGruppen) + ', nicht für ' + bgLabel(d.bg) + '.';
+  } else if (sz.dauer) {
+    stelleBetrag = sz.dauer[(dauer || 0)].betrag;
+  } else if (sz.betrag) {
+    var sb = sz.betrag(d);
+    if (sb === null) { stelleInfo = 'Für ' + bgLabel(d.bg) + ' ist für diese Zulage kein Betrag hinterlegt.'; }
+    else { stelleBetrag = sb; }
+  }
+  return { betrag: stelleBetrag, info: stelleInfo };
+}
+
+function zulagenRegeln(fz, sz, d, fueBetrag, stelleBetrag, amtBetrag, avz) {
+  var regeln = [];
+  if (stelleBetrag && sz.nichtNebenAVZ && avz) {
+    regeln.push('Die Zulage Nr. ' + sz.nr + ' wird nicht neben dem Auslandsverwendungszuschlag gezahlt, deshalb 0 €.');
+    stelleBetrag = 0;
+  }
+  if (fueBetrag && fz.nichtNebenAmtszulageIn && d.bg === fz.nichtNebenAmtszulageIn && amtBetrag) {
+    regeln.push('Neben einer Amtszulage in ' + bgLabel(d.bg) + ' wird die Zulage Nr. ' + fz.nr.split(' ')[0] + ' nicht gezahlt (Nr. 4 Abs. 3).');
+    fueBetrag = 0;
+  }
+  if (fueBetrag && stelleBetrag) {
+    var nrF = fz.nr.split(' ')[0];
+    var fRed = fz.nebenAnderen === 'differenz';
+    var sRed = (sz.nebenAnderen === 'differenz' && sz.vollNeben.indexOf(nrF) < 0) || sz.differenzNeben.indexOf(nrF) >= 0;
+    if (fRed && sRed) {
+      regeln.push('Beide Zulagen werden nebeneinander nur gezahlt, soweit sie die andere übersteigen. Gezahlt wird deshalb nur die höhere.');
+      if (fueBetrag >= stelleBetrag) stelleBetrag = 0; else fueBetrag = 0;
+    } else if (fRed) {
+      regeln.push('Die Führungszulage wird neben der Stellenzulage nur gezahlt, soweit sie diese übersteigt (Nr. 4 Abs. 3): ' +
+        eur.format(fueBetrag) + ' − ' + eur.format(stelleBetrag) + ' = ' + eur.format(Math.max(0, fueBetrag - stelleBetrag)) + '.');
+      fueBetrag = Math.max(0, fueBetrag - stelleBetrag);
+    } else if (sRed) {
+      regeln.push('Die Stellenzulage Nr. ' + sz.nr + ' wird neben der Zulage Nr. ' + nrF + ' nur gezahlt, soweit sie diese übersteigt: ' +
+        eur.format(stelleBetrag) + ' − ' + eur.format(fueBetrag) + ' = ' + eur.format(Math.max(0, stelleBetrag - fueBetrag)) + '.');
+      stelleBetrag = Math.max(0, stelleBetrag - fueBetrag);
+    } else {
+      regeln.push('Beide Zulagen werden nebeneinander voll gezahlt.');
+    }
+  }
+  return { fue: fueBetrag, stelle: stelleBetrag, regeln: regeln };
+}
+
+// Amts-, Führungs- und Stellenzulage mit den Regeln aus Anlage I, ohne Oberfläche (Profil, Startseite, Dienstzeitende)
+// d: { id, bg }, o: { fuehrung, stelle, dauer, amtHerausgehoben, avz }
+function zulagenRechnen(d, o) {
+  var az = D.amtszulagen[d.id];
+  var amt = az && (az.art === 'immer' || o.amtHerausgehoben) ? az.betrag : 0;
+  var fz = FUEHRUNG.filter(function (f) { return f.id === o.fuehrung; })[0] || FUEHRUNG[0];
+  var sz = STELLENZULAGEN.filter(function (z) { return z.id === o.stelle; })[0] || STELLENZULAGEN[0];
+  var dauer = sz.dauer && o.dauer >= 0 && o.dauer < sz.dauer.length ? o.dauer : 0;
+  var r = zulagenRegeln(fz, sz, d, fuehrungBetrag(fz, d) || 0, stelleBerechnen(sz, d, dauer).betrag, amt, o.avz || 0);
+  return { amt: amt, fue: r.fue, stelle: r.stelle, regeln: r.regeln, summe: Math.round((amt + r.fue + r.stelle) * 100) / 100 };
+}
+
 /* ===== Darstellung des Rechners ===== */
 function render() {
   var d = aktuell();
@@ -84,19 +145,7 @@ function render() {
     }
     $('dauer').value = String(state.dauer);
   }
-  var stelleBetrag = 0;
-  var stelleInfo = 'Die Höhe hängt von der Verwendung und von der Besoldungsgruppe ab.';
-  if (sz.nurDienstgrade && sz.nurDienstgrade.indexOf(d.id) < 0) {
-    stelleInfo = 'Diese Zulage gibt es nur für ' + sz.nurDienstgradeText + '.';
-  } else if (sz.nurGruppen && !inGruppen(d.bg, sz.nurGruppen)) {
-    stelleInfo = 'Diese Zulage gibt es nur in ' + gruppenText(sz.nurGruppen) + ', nicht für ' + bgLabel(d.bg) + '.';
-  } else if (sz.dauer) {
-    stelleBetrag = sz.dauer[state.dauer].betrag;
-  } else if (sz.betrag) {
-    var sb = sz.betrag(d);
-    if (sb === null) { stelleInfo = 'Für ' + bgLabel(d.bg) + ' ist für diese Zulage kein Betrag hinterlegt.'; }
-    else { stelleBetrag = sb; }
-  }
+  var zs = stelleBerechnen(sz, d, state.dauer), stelleBetrag = zs.betrag, stelleInfo = zs.info;
   if (stelleBetrag) {
     stelleInfo = 'Nr. ' + sz.nr + ' der Vorbemerkungen zu den Besoldungsordnungen A und B: ' + eur.format(stelleBetrag) + ' pro Monat (' + (sz.quelle || 'Anlage IX, gültig ab ' + D.stand.gueltigAb) + ').' + (sz.hinweis ? ' ' + sz.hinweis : '');
   }
@@ -113,34 +162,8 @@ function render() {
     : 'Ohne Auslandsverwendung entfällt der Zuschlag.';
 
   // Regeln aus Anlage I, wenn mehrere Zulagen zusammentreffen
-  var regeln = [];
-  if (stelleBetrag && sz.nichtNebenAVZ && avz) {
-    regeln.push('Die Zulage Nr. ' + sz.nr + ' wird nicht neben dem Auslandsverwendungszuschlag gezahlt, deshalb 0 €.');
-    stelleBetrag = 0;
-  }
-  if (fueBetrag && fz.nichtNebenAmtszulageIn && d.bg === fz.nichtNebenAmtszulageIn && amtBetrag) {
-    regeln.push('Neben einer Amtszulage in ' + bgLabel(d.bg) + ' wird die Zulage Nr. ' + fz.nr.split(' ')[0] + ' nicht gezahlt (Nr. 4 Abs. 3).');
-    fueBetrag = 0;
-  }
-  if (fueBetrag && stelleBetrag) {
-    var nrF = fz.nr.split(' ')[0];
-    var fRed = fz.nebenAnderen === 'differenz';
-    var sRed = (sz.nebenAnderen === 'differenz' && sz.vollNeben.indexOf(nrF) < 0) || sz.differenzNeben.indexOf(nrF) >= 0;
-    if (fRed && sRed) {
-      regeln.push('Beide Zulagen werden nebeneinander nur gezahlt, soweit sie die andere übersteigen. Gezahlt wird deshalb nur die höhere.');
-      if (fueBetrag >= stelleBetrag) stelleBetrag = 0; else fueBetrag = 0;
-    } else if (fRed) {
-      regeln.push('Die Führungszulage wird neben der Stellenzulage nur gezahlt, soweit sie diese übersteigt (Nr. 4 Abs. 3): ' +
-        eur.format(fueBetrag) + ' − ' + eur.format(stelleBetrag) + ' = ' + eur.format(Math.max(0, fueBetrag - stelleBetrag)) + '.');
-      fueBetrag = Math.max(0, fueBetrag - stelleBetrag);
-    } else if (sRed) {
-      regeln.push('Die Stellenzulage Nr. ' + sz.nr + ' wird neben der Zulage Nr. ' + nrF + ' nur gezahlt, soweit sie diese übersteigt: ' +
-        eur.format(stelleBetrag) + ' − ' + eur.format(fueBetrag) + ' = ' + eur.format(Math.max(0, stelleBetrag - fueBetrag)) + '.');
-      stelleBetrag = Math.max(0, stelleBetrag - fueBetrag);
-    } else {
-      regeln.push('Beide Zulagen werden nebeneinander voll gezahlt.');
-    }
-  }
+  var zr = zulagenRegeln(fz, sz, d, fueBetrag, stelleBetrag, amtBetrag, avz), regeln = zr.regeln;
+  fueBetrag = zr.fue; stelleBetrag = zr.stelle;
   $('zul-regel').hidden = !regeln.length;
   $('zul-regel').textContent = regeln.join(' ');
 
