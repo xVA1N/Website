@@ -43,11 +43,11 @@ function ckProfil() {
   var tsk = d.n[PROF.tsk] ? PROF.tsk : (d.n.heer ? 'heer' : 'san'), bg = d.bgs.indexOf(PROF.bg) >= 0 ? PROF.bg : d.bgs[0];
   return { d: d, bg: bg, a: istA(bg), name: d.n[tsk], stufe: PROF.stufe >= STUFE_MIN && PROF.stufe <= STUFE_MAX ? PROF.stufe : STUFE_MIN };
 }
-// Netto im laufenden Monat wie im Rechner: Grundgehalt, Amtszulage (wenn immer gezahlt), Familienzuschlag, DuZ steuerfrei
+// Netto im laufenden Monat wie im Rechner: Grundgehalt, Zulagen aus dem Profil, Familienzuschlag, DuZ steuerfrei
 function ckGeld(pr) {
   var dd = { id: pr.d.id, gruppe: pr.d.gruppe, bg: pr.bg };
   var grund = (pr.a ? TAB_A[pr.bg][pr.stufe - STUFE_MIN] : TAB_B[pr.bg]) + erhoehung(dd);
-  var az = D.amtszulagen[pr.d.id], amt = az && az.art === 'immer' ? az.betrag : 0;
+  var zul = zulagenRechnen(dd, profilZulagen(PROF)), amt = zul.summe;
   var verh = !!PROF.verheiratet, partner = verh && !!PROF.partner, kinder = Math.max(0, Math.min(6, +PROF.kinder || 0));
   var fam = familienzuschlag(pr.bg, verh, kinder, partner, PROF.kgBei !== 'partner');
   var duz = ckDuz(pr);

@@ -30,12 +30,28 @@ function profilAnwenden() {
   state.stkl = [1, 2, 3, 4, 5, 6].indexOf(PROF.stkl) >= 0 ? PROF.stkl : 0;
   state.kirche = !!PROF.kirche;
   state.pvMonat = Math.max(0, Math.min(500, +PROF.pvMonat || 0));
+  // Zulagen aus dem Profil (Führungsfunktion, Stellenzulage, herausgehobene Amtszulage)
+  if (!('fuehrung' in PROF)) return;   // ältere Profile ohne Zulagen: Rechner unverändert lassen
+  var z = profilZulagen(PROF);
+  state.fuehrung = z.fuehrung; state.frageFue = z.fuehrung !== 'keine';
+  state.stelle = z.stelle; state.frageStelle = z.stelle !== 'keine'; state.dauer = z.dauer;
+  state.amtHerausgehoben = z.amtHerausgehoben;
+}
+// Gültige Zulagen-Angaben aus einem Profil
+function profilZulagen(p) {
+  var fue = FUEHRUNG.some(function (f) { return f.id === p.fuehrung; }) ? p.fuehrung : 'keine';
+  var sz = STELLENZULAGEN.filter(function (z) { return z.id === p.stelle; })[0] || STELLENZULAGEN[0];
+  var dauer = sz.dauer && +p.dauer >= 0 && +p.dauer < sz.dauer.length ? +p.dauer : 0;
+  return { fuehrung: fue, stelle: sz.id, dauer: dauer, amtHerausgehoben: !!p.amtHerausgehoben };
 }
 function profilText() {
   var d = dgById(PROF.dienstgrad), bg = d.bgs.indexOf(PROF.bg) >= 0 ? PROF.bg : d.bgs[0];
   var t = [(d.n[PROF.tsk] || d.n.heer || d.n.san), bgMitZ(d.id, bg) + (istA(bg) ? ', Stufe ' + PROF.stufe : '')];
   if (PROF.verheiratet) t.push('verheiratet');
   if (PROF.kinder) t.push(PROF.kinder + (PROF.kinder === 1 ? ' Kind' : ' Kinder'));
+  var z = profilZulagen(PROF);
+  if (z.fuehrung !== 'keine') t.push(FUEHRUNG.filter(function (f) { return f.id === z.fuehrung; })[0].name.replace(/ oder vergleichbare.*$/, ''));
+  if (z.stelle !== 'keine') t.push('Stellenzulage');
   return t.join(' · ');
 }
 function profilGleichState() {
@@ -43,7 +59,15 @@ function profilGleichState() {
   return PROF && state.tsk === PROF.tsk && d.id === PROF.dienstgrad && d.bg === (dgById(PROF.dienstgrad).bgs.indexOf(PROF.bg) >= 0 ? PROF.bg : d.bgs[0]) &&
     (!istA(d.bg) || state.stufe === PROF.stufe) && state.verheiratet === !!PROF.verheiratet && state.kinder === (+PROF.kinder || 0) &&
     state.partner === (!!PROF.verheiratet && !!PROF.partner) && (!state.partner || !state.kinder || state.kgBei === PROF.kgBei) &&
-    state.stkl === ([1, 2, 3, 4, 5, 6].indexOf(PROF.stkl) >= 0 ? PROF.stkl : 0) && state.kirche === !!PROF.kirche;
+    state.stkl === ([1, 2, 3, 4, 5, 6].indexOf(PROF.stkl) >= 0 ? PROF.stkl : 0) && state.kirche === !!PROF.kirche &&
+    profilZulagenGleich();
+}
+function profilZulagenGleich() {
+  if (!('fuehrung' in PROF)) return true;
+  var z = profilZulagen(PROF), az = D.amtszulagen[PROF.dienstgrad];
+  var fue = state.frageFue ? state.fuehrung : 'keine', st = state.frageStelle ? state.stelle : 'keine';
+  return fue === z.fuehrung && st === z.stelle && (st === 'keine' || !STELLENZULAGEN.filter(function (x) { return x.id === st; })[0].dauer || state.dauer === z.dauer) &&
+    (!(az && az.art === 'moeglich') || !!state.amtHerausgehoben === z.amtHerausgehoben);
 }
 function renderProfilHinweis() {
   var zeigen = !!PROF && !profilGleichState();
@@ -51,7 +75,8 @@ function renderProfilHinweis() {
   if (zeigen) $('r-profil-text').textContent = 'Mein Profil: ' + profilText();
 }
 function renderProfil() {
-  var p = PROF || { tsk: state.tsk, dienstgrad: state.dienstgrad, bg: aktuell().bg, stufe: state.stufe, verheiratet: state.verheiratet, partner: state.partner, kinder: state.kinder, kgBei: state.kgBei, stkl: state.stkl, kirche: state.kirche, pvMonat: state.pvMonat };
+  var p = PROF || { tsk: state.tsk, dienstgrad: state.dienstgrad, bg: aktuell().bg, stufe: state.stufe, verheiratet: state.verheiratet, partner: state.partner, kinder: state.kinder, kgBei: state.kgBei, stkl: state.stkl, kirche: state.kirche, pvMonat: state.pvMonat,
+    fuehrung: state.frageFue ? state.fuehrung : 'keine', stelle: state.frageStelle ? state.stelle : 'keine', dauer: state.dauer, amtHerausgehoben: state.amtHerausgehoben };
   var d = dgById(p.dienstgrad), tsk = TSK.some(function (t) { return t.id === p.tsk; }) ? p.tsk : 'heer';
   if (!d.n[tsk]) d = DIENSTGRADE.filter(function (x) { return x.n[tsk]; })[0];
   var bg = d.bgs.indexOf(p.bg) >= 0 ? p.bg : d.bgs[0];
@@ -83,12 +108,36 @@ function renderProfil() {
   $('p-stkl').value = String([1, 2, 3, 4, 5, 6].indexOf(p.stkl) >= 0 ? p.stkl : 0);
   $('p-kirche').checked = !!p.kirche;
   $('p-pv').value = p.pvMonat ? p.pvMonat : '';
+  renderProfilZulagen(p, d, bg);
   datumSetzen($('p-eintritt'), p.eintritt); datumSetzen($('p-stufe-seit'), p.stufeSeit); datumSetzen($('p-dzende'), p.dzEnde);
   renderZeitstrahl(p, d, bg);
   $('p-land').innerHTML = $('u-land').innerHTML;
   $('p-land').value = UZ.land;
   $('p-dz').innerHTML = dienstzeitenHtml();
   $('p-dz-summe').textContent = zahl(wochenStunden()) + ' Std. je Woche';
+}
+function renderProfilZulagen(p, d, bg) {
+  var z = profilZulagen(p), az = D.amtszulagen[d.id];
+  $('p-fue').innerHTML = FUEHRUNG.map(function (f) { return '<option value="' + f.id + '">' + esc(f.id === 'keine' ? 'Keine' : f.name.replace(/ oder vergleichbare (Führungs- oder Ausbildungsfunktion)/, ' (oder vergleichbar)')) + '</option>'; }).join('');
+  $('p-fue').value = z.fuehrung;
+  $('p-stelle').innerHTML = STELLENZULAGEN.map(function (x) { return '<option value="' + x.id + '">' + esc(x.id === 'keine' ? 'Keine' : x.name) + '</option>'; }).join('');
+  $('p-stelle').value = z.stelle;
+  var sz = STELLENZULAGEN.filter(function (x) { return x.id === z.stelle; })[0];
+  $('p-dauer-wrap').hidden = !sz.dauer;
+  if (sz.dauer) {
+    $('p-dauer-label').textContent = sz.auswahlLabel || 'Dauer in dieser Verwendung';
+    $('p-dauer').innerHTML = sz.dauer.map(function (x, i) { return '<option value="' + i + '">' + esc(x.label) + '</option>'; }).join('');
+    $('p-dauer').value = String(z.dauer);
+  }
+  $('p-amt-wrap').hidden = !(az && az.art === 'moeglich');
+  $('p-amt').checked = z.amtHerausgehoben;
+  if (az) $('p-amt-text').textContent = 'Herausgehobene Funktion: Amtszulage ' + eur.format(az.betrag);
+  var r = zulagenRechnen({ id: d.id, gruppe: d.gruppe, bg: bg }, z), teile = [];
+  if (r.amt) teile.push('Amtszulage ' + eur.format(r.amt));
+  if (r.fue) teile.push('Führungszulage ' + eur.format(r.fue));
+  if (r.stelle) teile.push('Stellenzulage ' + eur.format(r.stelle));
+  var info = teile.length ? 'Für ' + bgMitZ(d.id, bg) + ': ' + teile.join(', ') + ' im Monat.' : (z.fuehrung !== 'keine' || z.stelle !== 'keine' ? 'Für ' + bgMitZ(d.id, bg) + ' gibt es für diese Auswahl keinen Betrag. Details im Rechner.' : 'Rechner und Startseite rechnen sie mit ein.');
+  $('p-zul-info').textContent = info + (r.regeln.length ? ' ' + r.regeln.join(' ') : '');
 }
 function profilAusFormular() {
   var vorher = JSON.stringify(PROF);
@@ -101,7 +150,9 @@ function profilAusFormular() {
     stkl: +$('p-stkl').value || 0, kirche: $('p-kirche').checked, pvMonat: Math.max(0, Math.min(500, parseFloat(String($('p-pv').value).replace(',', '.')) || 0)),
     eintritt: datumWert($('p-eintritt'), PROF && PROF.eintritt),
     stufeSeit: datumWert($('p-stufe-seit'), PROF && PROF.stufeSeit),
-    dzEnde: datumWert($('p-dzende'), PROF && PROF.dzEnde) };
+    dzEnde: datumWert($('p-dzende'), PROF && PROF.dzEnde),
+    fuehrung: $('p-fue').value || 'keine', stelle: $('p-stelle').value || 'keine',
+    dauer: $('p-stelle').value === (PROF && PROF.stelle) ? +$('p-dauer').value || 0 : 0, amtHerausgehoben: $('p-amt').checked };
   if (JSON.stringify(PROF) === vorher) return;
   profilSpeichern();
   profilAnwenden();
@@ -109,7 +160,7 @@ function profilAusFormular() {
   render();
   renderProfil();
 }
-['p-tsk', 'p-dg', 'p-bg', 'p-stufe', 'p-verh', 'p-partner', 'p-kinder', 'p-kg', 'p-stkl', 'p-kirche', 'p-pv', 'p-eintritt', 'p-stufe-seit', 'p-dzende'].forEach(function (id) { $(id).addEventListener('change', profilAusFormular); });
+['p-fue', 'p-stelle', 'p-dauer', 'p-amt', 'p-tsk', 'p-dg', 'p-bg', 'p-stufe', 'p-verh', 'p-partner', 'p-kinder', 'p-kg', 'p-stkl', 'p-kirche', 'p-pv', 'p-eintritt', 'p-stufe-seit', 'p-dzende'].forEach(function (id) { $(id).addEventListener('change', profilAusFormular); });
 ['p-eintritt', 'p-stufe-seit', 'p-dzende'].forEach(function (id) { $(id).addEventListener('input', function () { if (datumKomplett(this)) profilAusFormular(); }); });
 $('p-land').addEventListener('change', function (e) { UZ.land = e.target.value; uSpeichern(); renderUrlaub(); render(); });
 $('p-dz').addEventListener('change', function (e) {
