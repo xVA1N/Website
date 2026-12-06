@@ -894,22 +894,56 @@ $('sk-blatt').addEventListener('pointerup', skFingerWeg);
 $('sk-blatt').addEventListener('pointercancel', skFingerWeg);
 
 /* ===== Export als Bild ===== */
-$('sk-png').addEventListener('click', function () {
-  var s = skAktiv(), px = 12;
+// Skizze als Bild (Canvas), px = Pixel je Einheit des Blatts
+function skBildCanvas(s, px) {
   var quelle = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + SK_B + ' ' + SK_H + '" width="' + SK_B * px + '" height="' + SK_H * px + '" font-family="Carlito, Calibri, Arial, sans-serif">' + skSvg(s, false) + '</svg>';
-  var img = new Image();
-  img.onload = function () {
-    var c = document.createElement('canvas');
-    c.width = SK_B * px; c.height = SK_H * px;
-    c.getContext('2d').drawImage(img, 0, 0);
-    var name = 'skizze-' + (s.name.toLowerCase().replace(/[äöüß]/g, function (x) { return { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' }[x]; }).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'meldeblatt') + '.png';
-    c.toBlob(function (b) { if (b) msLaden(b, name); }, 'image/png');
-  };
-  img.onerror = function () { skMeldung('Das Bild konnte nicht erzeugt werden.', true); };
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(quelle);
+  return new Promise(function (ok, fehler) {
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement('canvas');
+      c.width = SK_B * px; c.height = SK_H * px;
+      c.getContext('2d').drawImage(img, 0, 0);
+      ok(c);
+    };
+    img.onerror = function () { fehler(new Error('bild')); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(quelle);
+  });
+}
+function skDateiname(s) { return 'skizze-' + (s.name.toLowerCase().replace(/[äöüß]/g, function (x) { return { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' }[x]; }).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'meldeblatt'); }
+$('sk-png').addEventListener('click', function () {
+  var s = skAktiv();
+  skBildCanvas(s, 12).then(function (c) {
+    c.toBlob(function (b) { if (b) msLaden(b, skDateiname(s) + '.png'); }, 'image/png');
+  }, function () { skMeldung('Das Bild konnte nicht erzeugt werden.', true); });
 });
+// Weitergeben: Link, Einbetten, PowerPoint (js/28-teilen.js)
+$('sk-teilen').addEventListener('click', function () {
+  var s = skAktiv(); if (!s) return;
+  weitergeben({
+    typ: 'skizze', name: s.name,
+    daten: function () { return s; },
+    datei: null,
+    pptx: function () {
+      return skBildCanvas(s, 8).then(function (c) {
+        var b = canvasAlsJpeg(c, 0.9), a = SK_ARTEN[skArt(s)];
+        return { dateiname: skDateiname(s), seiten: [{ jpeg: b.jpeg, w: b.w, h: b.h, titel: s.name,
+          unter: a.name + (s.massstab ? ' · Maßstab 1:' + s.massstab.toLocaleString('de-DE') : ''), fuss: 'Erstellt mit MeinKamerad am ' + new Date().toLocaleDateString('de-DE') + ' · Übungslage, keine echten Daten' }] };
+      });
+    },
+    pptxHinweis: 'Eine Folie mit der Skizze als Bild, Titel und Art der Skizze.'
+  });
+});
+// Skizze aus einem geteilten Link übernehmen (als neue Skizze), gibt sie zurück
+function skUebernehmen(d) {
+  if (!d || !Array.isArray(d.elemente) || typeof d.name !== 'string') throw new Error('falsch');
+  var s = JSON.parse(JSON.stringify(d));
+  s.id = 's' + Date.now(); s.name = s.name.slice(0, 40) || 'Skizze';
+  if (SK.liste.some(function (x) { return x.name === s.name; })) s.name = (s.name + ' (geteilt)').slice(0, 40);
+  SK.liste.unshift(s); SK.aktiv = s.id; skSpeichern();
+  return s;
+}
 if (window.claude && typeof window.claude.use === 'function') {
-  $('sk-png').hidden = true;
+  $('sk-png').hidden = true; $('sk-teilen').hidden = true;
   $('sk-download-hinweis').hidden = false;
 }
 

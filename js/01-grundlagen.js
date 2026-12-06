@@ -395,7 +395,7 @@ function zeigeGruppe(slug) {
 }
 
 /* ===== Reiter ===== */
-var VIEWS = { start: 'Was möchtest du öffnen?', rechner: 'Rechner', dienstgrade: 'Dienstgrade', zulagen: 'Zulagen', mehr: 'Mehr', vergleich: 'Vergleich', favoriten: 'Favoriten', urlaub: 'Urlaubskartei', duz: 'DuZ-Rechner', profil: 'Mein Profil', symbole: 'Militärische Symbole', lage: 'Lagekarte', skizze: 'Skizzen', assessment: 'Assessment Trainer', lexikon: 'Lexikon', sandkasten: 'Geländesandkasten', befoerderung: 'Beförderungsrechner', dienstzeitende: 'Dienstzeitende SaZ', checklisten: 'Checklisten', lernen: 'Lernkarten und Quiz', feedback: 'Kontakt und Feedback', impressum: 'Impressum', datenschutz: 'Datenschutz' };
+var VIEWS = { start: 'Was möchtest du öffnen?', rechner: 'Rechner', dienstgrade: 'Dienstgrade', zulagen: 'Zulagen', mehr: 'Mehr', vergleich: 'Vergleich', favoriten: 'Favoriten', urlaub: 'Urlaubskartei', duz: 'DuZ-Rechner', profil: 'Mein Profil', symbole: 'Militärische Symbole', lage: 'Lagekarte', skizze: 'Skizzen', assessment: 'Assessment Trainer', lexikon: 'Lexikon', sandkasten: 'Geländesandkasten', befoerderung: 'Beförderungsrechner', dienstzeitende: 'Dienstzeitende SaZ', geteilt: 'Geteilte Lage', checklisten: 'Checklisten', lernen: 'Lernkarten und Quiz', feedback: 'Kontakt und Feedback', impressum: 'Impressum', datenschutz: 'Datenschutz' };
 
 function show(v) {
   var titel = null, tab = v;
@@ -406,10 +406,10 @@ function show(v) {
   }
   if (!VIEWS[v] && v !== 'gruppe') v = tab = 'start';
   // Werkzeuge erreicht man über Start, deshalb ist dort der Reiter Start aktiv
-  if (['rechner', 'dienstgrade', 'zulagen', 'vergleich', 'gruppe', 'urlaub', 'duz', 'symbole', 'lage', 'skizze', 'assessment', 'lexikon', 'sandkasten', 'befoerderung', 'dienstzeitende', 'checklisten', 'lernen'].indexOf(v) >= 0) tab = 'start';
+  if (['rechner', 'dienstgrade', 'zulagen', 'vergleich', 'gruppe', 'urlaub', 'duz', 'symbole', 'lage', 'skizze', 'assessment', 'lexikon', 'sandkasten', 'befoerderung', 'dienstzeitende', 'geteilt', 'checklisten', 'lernen'].indexOf(v) >= 0) tab = 'start';
   if (v === 'profil') tab = '';
   if (['feedback', 'impressum', 'datenschutz'].indexOf(v) >= 0) tab = 'mehr';
-  ['start', 'rechner', 'dienstgrade', 'zulagen', 'mehr', 'gruppe', 'vergleich', 'favoriten', 'urlaub', 'duz', 'profil', 'symbole', 'lage', 'skizze', 'assessment', 'lexikon', 'sandkasten', 'befoerderung', 'dienstzeitende', 'checklisten', 'lernen', 'feedback', 'impressum', 'datenschutz'].forEach(function (k) { $('view-' + k).hidden = k !== v; });
+  ['start', 'rechner', 'dienstgrade', 'zulagen', 'mehr', 'gruppe', 'vergleich', 'favoriten', 'urlaub', 'duz', 'profil', 'symbole', 'lage', 'skizze', 'assessment', 'lexikon', 'sandkasten', 'befoerderung', 'dienstzeitende', 'geteilt', 'checklisten', 'lernen', 'feedback', 'impressum', 'datenschutz'].forEach(function (k) { $('view-' + k).hidden = k !== v; });
   document.querySelector('.wrap').setAttribute('data-view', v);
   aktuelleAnsicht = v;
   renderLeiste();
@@ -426,6 +426,7 @@ function show(v) {
   if (v === 'lexikon' && typeof zeigeLexikon === 'function') zeigeLexikon();
   if (v === 'sandkasten' && typeof zeigeSandkasten === 'function') zeigeSandkasten();
   if (v === 'befoerderung' && typeof zeigeBefoerderung === 'function') zeigeBefoerderung();
+  if (v === 'geteilt' && typeof zeigeGeteilt === 'function') zeigeGeteilt();
   if (v === 'dienstzeitende' && typeof zeigeDienstzeitende === 'function') zeigeDienstzeitende();
   if (v === 'checklisten' && typeof zeigeChecklisten === 'function') zeigeChecklisten();
   if (v === 'lernen' && typeof zeigeLernen === 'function') zeigeLernen();
@@ -442,7 +443,8 @@ function show(v) {
   }
   window.scrollTo(0, 0);
 }
-function route() { show((location.hash || '').replace('#', '')); }
+// Geteilte Links (#t=… öffnen, #e=… eingebettet) zeigen die Ansicht „geteilt“ (js/28-teilen.js)
+function route() { var h = (location.hash || '').replace('#', ''); show(/^[te]=/.test(h) ? 'geteilt' : h); }
 /* ===== Datum eintippen (TT.MM.JJJJ oder MM.JJJJ) für weit zurückliegende Daten statt Kalender oder Drehrad ===== */
 // Felder: <input type="text" data-datum="tag"> oder data-datum="monat". Gespeichert wird weiter als ISO (JJJJ-MM-TT bzw. JJJJ-MM).
 function datumIstMonat(el) { return el.getAttribute('data-datum') === 'monat'; }
