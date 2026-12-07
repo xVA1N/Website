@@ -45,6 +45,11 @@
   <symbol id="i-sandkasten" viewBox="0 0 24 24"><path d="M3 15l9 5 9-5-9-5z"/><path d="M3 15v2.5l9 5 9-5V15"/><path d="M8 13.2c1.2-2.4 2.6-3.6 4-3.6s2.4 1 3.4 2.6"/></symbol>
   <symbol id="i-befoerderung" viewBox="0 0 24 24"><path d="M7.5 21V8.5a4.5 4.5 0 0 1 9 0V21z"/><path d="M12 18.5v-7.5M9.3 13.7L12 11l2.7 2.7"/></symbol>
   <symbol id="i-dze" viewBox="0 0 24 24"><rect x="3.5" y="5" width="12" height="15" rx="2"/><path d="M3.5 10h12M7 3v4M12 3v4"/><path d="M13 15h7.5M17.5 12l3 3-3 3"/></symbol>
+  <symbol id="i-befehl" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/></symbol>
+  <symbol id="i-kompass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2l-1.6 4-4 1.6 1.6-4z"/></symbol>
+  <symbol id="i-funk" viewBox="0 0 24 24"><rect x="7.5" y="8" width="9" height="13" rx="1.5"/><path d="M10 8V3M10 12h4M10 15h4"/></symbol>
+  <symbol id="i-bft" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M10 3h4M12 3v2.5"/></symbol>
+  <symbol id="i-reise" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M9 8V5.5h6V8M4 13h16"/></symbol>
   <symbol id="i-checkliste" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 9l1.5 1.5 3-3M8.5 15l1.5 1.5 3-3M15 9.5h1M15 15.5h1"/></symbol>
   <symbol id="i-lernen" viewBox="0 0 24 24"><rect x="3.5" y="6" width="13" height="13" rx="2"/><path d="M7.5 6V4.5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-2.5"/><path d="M8 11.5a2 2 0 1 1 2.5 1.9V14.5M10 16.8v.1"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></symbol>
@@ -1221,6 +1226,179 @@
     </section>
   </section>
 
+  <!-- BEFEHLSAUSGABE -->
+  <section class="view" id="view-befehl" aria-label="Befehlsausgabe" hidden>
+    <section class="panel">
+      <h2>Meine Befehle</h2>
+      <div class="be-kopfleiste"><label class="label" for="be-auswahl" style="display:block">Befehl</label><select id="be-auswahl"></select></div>
+      <div class="dg-aktionen"><button type="button" class="knopf sekundaer" id="be-neu">Neuer Befehl</button><button type="button" class="knopf sekundaer" id="be-loeschen">Löschen</button></div>
+      <p class="u-meldung" id="be-meldung" aria-live="polite"></p>
+    </section>
+    <section class="panel" id="be-assistent" hidden>
+      <nav class="be-schritte" id="be-schritte" aria-label="Schritte"></nav>
+      <div id="be-inhalt"></div>
+      <div class="be-nav"><button type="button" class="knopf sekundaer" id="be-zurueck">Zurück</button><button type="button" class="knopf primaer" id="be-weiter">Weiter</button></div>
+    </section>
+  </section>
+
+  <!-- GELÄNDE-WERKZEUGE -->
+  <section class="view" id="view-gelaende" aria-label="Gelände-Werkzeuge" hidden>
+    <section class="panel">
+      <div class="wz-kacheln" id="gl-kacheln"></div>
+    </section>
+    <section class="panel" id="gl-umrechnen" hidden>
+      <h2>Grad und Strich</h2>
+      <div class="u-felder p-felder" style="grid-template-columns:1fr 1fr">
+        <div><label class="label" for="gl-grad" style="display:block">Grad</label><input type="text" inputmode="decimal" id="gl-grad" autocomplete="off"></div>
+        <div><label class="label" for="gl-strich" style="display:block">Strich</label><input type="text" inputmode="decimal" id="gl-strich" autocomplete="off"></div>
+      </div>
+      <div id="gl-um-erg" aria-live="polite"></div>
+      <p class="hint">Vollkreis = 6400 Strich = 360°. Gegenrichtung: ± 3200 Strich.</p>
+    </section>
+    <section class="panel" id="gl-strichformel" hidden>
+      <h2>Strichformel</h2>
+      <p class="hint" style="margin-top:0">Entfernung = Breite (bzw. Höhe) × 1000 ÷ Strich. Zwei Werte eintragen, der dritte wird berechnet.</p>
+      <div class="u-felder p-felder einspaltig">
+        <div><label class="label" for="gl-sf-b" style="display:block">Breite oder Höhe des Ziels (m)</label><input type="text" inputmode="decimal" id="gl-sf-b" autocomplete="off"></div>
+        <div><label class="label" for="gl-sf-s" style="display:block">Gemessener Winkel (Strich)</label><input type="text" inputmode="decimal" id="gl-sf-s" autocomplete="off"></div>
+        <div><label class="label" for="gl-sf-e" style="display:block">Entfernung (m)</label><input type="text" inputmode="decimal" id="gl-sf-e" autocomplete="off"></div>
+      </div>
+      <div id="gl-sf-erg" aria-live="polite"></div>
+      <div class="dg-aktionen"><button type="button" class="knopf sekundaer" id="gl-sf-leeren">Leeren</button></div>
+    </section>
+    <section class="panel" id="gl-koordinaten" hidden>
+      <h2>Koordinaten umrechnen</h2>
+      <label class="label" for="gl-ko-ein" style="display:block">Koordinate (MGRS, UTM oder Grad)</label>
+      <input type="text" id="gl-ko-ein" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="32U MV 12345 67890">
+      <div class="dg-aktionen"><button type="button" class="knopf sekundaer" id="gl-ko-hier">Mein Standort</button></div>
+      <div id="gl-ko-erg" aria-live="polite"></div>
+      <p class="hint">Bezugssystem WGS84. Militärische Karten können ein anderes Bezugssystem haben; maßgeblich ist die Angabe am Kartenrand.</p>
+    </section>
+    <section class="panel" id="gl-strecke" hidden>
+      <h2>Richtung und Entfernung</h2>
+      <div class="u-felder p-felder einspaltig">
+        <div><label class="label" for="gl-st-a" style="display:block">Start</label><input type="text" id="gl-st-a" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="32U MV 12345 67890"></div>
+        <div><label class="label" for="gl-st-b" style="display:block">Ziel</label><input type="text" id="gl-st-b" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="32U MV 14000 69500"></div>
+        <div><label class="label" for="gl-st-na" style="display:block">Nadelabweichung (Strich, östlich positiv, optional)</label><input type="text" inputmode="decimal" id="gl-st-na" autocomplete="off"></div>
+      </div>
+      <div class="dg-aktionen"><button type="button" class="knopf sekundaer" id="gl-st-hier">Start = mein Standort</button></div>
+      <div id="gl-st-erg" aria-live="polite"></div>
+    </section>
+  </section>
+
+  <!-- FUNK-TRAINER -->
+  <section class="view" id="view-funk" aria-label="Funk-Trainer" hidden>
+    <section class="panel">
+      <h2>Karteikarten</h2>
+      <div class="wz-umschalter" role="group" aria-label="Art der Abfrage"><button type="button" id="fk-m-buchstabe">Buchstabe → Wort</button><button type="button" id="fk-m-wort">Wort → Buchstabe</button><button type="button" id="fk-m-kennung">Kennungen</button></div>
+      <div class="fk-karte" id="fk-karte" role="button" tabindex="0"></div>
+      <div class="be-nav" id="fk-bewerten" hidden><button type="button" class="knopf sekundaer" id="fk-nochmal">Nochmal</button><button type="button" class="knopf primaer" id="fk-gewusst">Gewusst</button><button type="button" class="knopf primaer" id="fk-weiter">Nächste</button></div>
+      <div class="fk-stand" id="fk-stand"></div>
+    </section>
+    <section class="panel">
+      <h2>Selbst buchstabieren</h2>
+      <label class="label" for="fk-ein" style="display:block">Text oder Kennung</label>
+      <input type="text" id="fk-ein" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="KDO 7">
+      <p class="fk-aus" id="fk-aus" aria-live="polite"></p>
+    </section>
+    <section class="panel">
+      <h2>NATO-Alphabet</h2>
+      <div class="fk-tafel" id="fk-tafel"></div>
+      <p class="hint">Quelle: bundeswehr.de, „NATO-Alphabet“ (06.02.2026). In der Tabelle dort steht „Alpha“, im Text „Alfa“. Zahlen und Betriebsworte folgen, sobald eine Quelle vorliegt.</p>
+      <div class="dg-aktionen"><button type="button" class="knopf sekundaer" id="fk-zuruecksetzen">Lernstand zurücksetzen</button></div>
+    </section>
+  </section>
+
+  <!-- BASIS-FITNESS-TEST -->
+  <section class="view" id="view-bft" aria-label="Basis-Fitness-Test" hidden>
+    <section class="panel">
+      <h2>Ergebnis eintragen</h2>
+      <form id="bft-form" novalidate>
+        <div class="u-felder p-felder" style="grid-template-columns:1fr 1fr">
+          <div><label class="label" for="bft-datum" style="display:block">Datum</label><input type="text" inputmode="numeric" autocomplete="off" data-datum="tag" placeholder="TT.MM.JJJJ" maxlength="10" id="bft-datum"></div>
+          <div><label class="label" for="bft-sprint" style="display:block">11 × 10 m Sprint (s)</label><input type="text" inputmode="decimal" id="bft-sprint" placeholder="48,2" autocomplete="off"></div>
+          <div><label class="label" for="bft-klimmhang" style="display:block">Klimmhang (s)</label><input type="text" inputmode="decimal" id="bft-klimmhang" placeholder="32" autocomplete="off"></div>
+          <div><label class="label" for="bft-lauf" style="display:block">1000 m Lauf (min:s)</label><input type="text" inputmode="text" id="bft-lauf" placeholder="4:05" autocomplete="off"></div>
+        </div>
+        <div class="dg-aktionen"><button type="submit" class="knopf primaer">Speichern</button></div>
+        <p class="u-meldung" id="bft-meldung" aria-live="polite"></p>
+      </form>
+      <p class="hint">Mindestanforderungen: Sprint unter 60 s, Klimmhang länger als 5 s, 1000 m unter 6:30 min (bundeswehr.de, „Soldatengrundfitness“). Punkte nach Alter und Geschlecht sind noch nicht enthalten.</p>
+    </section>
+    <section class="panel"><h2>Verlauf</h2><div id="bft-verlauf"></div></section>
+    <section class="panel"><h2>Ergebnisse</h2><div id="bft-liste"></div></section>
+  </section>
+
+  <!-- REISEKOSTEN UND TRENNUNGSGELD -->
+  <section class="view" id="view-reise" aria-label="Reisekosten und Trennungsgeld" hidden>
+    <section class="panel">
+      <div class="wz-kacheln">
+        <button type="button" class="wz-kachel" id="rk-k-dienstreise" data-rk-art="dienstreise"><b>Dienstreise</b><small>Tagegeld, km, Übernachtung</small></button>
+        <button type="button" class="wz-kachel" id="rk-k-trennungsgeld" data-rk-art="trennungsgeld"><b>Trennungsgeld</b><small>Pendeln oder vor Ort</small></button>
+      </div>
+    </section>
+    <div id="rk-dienstreise" hidden>
+      <section class="panel">
+        <h2>Dienstreise</h2>
+        <div class="u-felder p-felder" style="grid-template-columns:1fr 1fr">
+          <div><label class="label" for="rk-von" style="display:block">Beginn</label><input type="text" inputmode="numeric" autocomplete="off" data-datum="tag" placeholder="TT.MM.JJJJ" maxlength="10" id="rk-von" data-rk="von"></div>
+          <div><label class="label" for="rk-von-zeit" style="display:block">Abfahrt</label><input type="time" id="rk-von-zeit" data-rk="vonZeit"></div>
+          <div><label class="label" for="rk-bis" style="display:block">Ende</label><input type="text" inputmode="numeric" autocomplete="off" data-datum="tag" placeholder="TT.MM.JJJJ" maxlength="10" id="rk-bis" data-rk="bis"></div>
+          <div><label class="label" for="rk-bis-zeit" style="display:block">Rückkehr</label><input type="time" id="rk-bis-zeit" data-rk="bisZeit"></div>
+        </div>
+        <label class="check" id="rk-lang-wrap" style="margin-top:10px" hidden><input type="checkbox" id="rk-lang" data-rk="langerAufenthalt"><span class="t">Die ganze Zeit am selben Geschäftsort (ab dem 15. Tag ermäßigtes Tagegeld, § 8 BRKG)</span></label>
+        <div style="margin-top:12px"><label class="label" for="rk-fahrt" style="display:block">Fahrt</label><select id="rk-fahrt" data-rk="fahrt"><option value="keine">Dienstfahrzeug oder keine Kosten</option><option value="karte">Bahn, Bus, Flug (Fahrkarten)</option><option value="kfz">Privat-Kfz</option></select></div>
+        <div id="rk-karte-wrap" hidden style="margin-top:8px"><label class="label" for="rk-karte" style="display:block">Kosten der Fahrkarten €</label><input type="text" inputmode="decimal" id="rk-karte" data-rk="karte"></div>
+        <div id="rk-kfz-wrap" hidden style="margin-top:8px">
+          <label class="label" for="rk-km" style="display:block">Gefahrene km (gesamt)</label><input type="text" inputmode="decimal" id="rk-km" data-rk="km">
+          <label class="check" style="margin-top:8px"><input type="checkbox" id="rk-erheblich" data-rk="erheblich"><span class="t">Erhebliches dienstliches Interesse am Kfz, vorher festgestellt (30 Cent je km)</span></label>
+          <div id="rk-hoechst-wrap" style="margin-top:8px"><label class="label" for="rk-hoechst" style="display:block">Höchstbetrag</label><select id="rk-hoechst" data-rk="hoechst"><option value="130">130 € (§ 5 Abs. 1 Satz 2 BRKG)</option><option value="150">150 € (wenn so festgesetzt, Satz 3)</option></select></div>
+        </div>
+        <div style="margin-top:12px"><label class="label" for="rk-nacht" style="display:block">Übernachtung</label><select id="rk-nacht" data-rk="nacht"><option value="pauschal">Pauschal 20 € je Nacht</option><option value="beleg">Nach Belegen</option><option value="gestellt">Unentgeltlich gestellt</option></select></div>
+        <div id="rk-beleg-wrap" hidden style="margin-top:8px"><label class="label" for="rk-beleg" style="display:block">Übernachtungskosten laut Belegen (gesamt) €</label><input type="text" inputmode="decimal" id="rk-beleg" data-rk="beleg"></div>
+        <div id="rk-mahl" style="margin-top:14px"></div>
+      </section>
+      <section class="panel" aria-live="polite"><h2>Ergebnis</h2><div id="rk-d-erg"></div>
+        <p class="hint" style="margin-bottom:0">Grobe Schätzung ohne Gewähr. Nicht berücksichtigt: Nebenkosten, Auslandsreisen, Dreimonatsfrist. Maßgeblich ist die Abrechnung (Travel Management). Quellen: BRKG §§ 4–8, EStG § 9 Abs. 4a.</p></section>
+    </div>
+    <div id="rk-trennungsgeld" hidden>
+      <section class="panel">
+        <h2>Trennungsgeld</h2>
+        <div class="u-felder p-felder" style="grid-template-columns:1fr 1fr">
+          <div><label class="label" for="rk-t-abw" style="display:block">Abwesenheit je Tag (Std.)</label><input type="text" inputmode="decimal" id="rk-t-abw" data-rk="abwesend"></div>
+          <div><label class="label" for="rk-t-fz" style="display:block">Fahrzeit hin und zurück (Std.)</label><input type="text" inputmode="decimal" id="rk-t-fz" data-rk="fahrzeit"></div>
+        </div>
+        <div style="margin-top:12px"><label class="label" for="rk-t-modus" style="display:block">Wie wohnst du?</label><select id="rk-t-modus" data-rk="modus"><option value="pendeln">Ich pendle täglich (§ 6 TGV)</option><option value="verbleib">Ich bleibe am Dienstort (§ 3 TGV)</option></select></div>
+        <div id="rk-t-pendeln" style="margin-top:12px">
+          <div class="u-felder p-felder" style="grid-template-columns:1fr 1fr">
+            <div><label class="label" for="rk-t-tage" style="display:block">Arbeitstage im Monat</label><input type="text" inputmode="numeric" id="rk-t-tage" data-rk="tage"></div>
+            <div><label class="label" for="rk-t-tage11" style="display:block">Davon mehr als 11 Std. weg</label><input type="text" inputmode="numeric" id="rk-t-tage11" data-rk="tage11"></div>
+            <div><label class="label" for="rk-t-kmalt" style="display:block">Bisheriger Weg (km, einfach)</label><input type="text" inputmode="decimal" id="rk-t-kmalt" data-rk="kmAlt"></div>
+          </div>
+          <div style="margin-top:8px"><label class="label" for="rk-t-mittel" style="display:block">Verkehrsmittel</label><select id="rk-t-mittel" data-rk="mittel"><option value="kfz">Privat-Kfz</option><option value="oepnv">Bahn oder Bus</option></select></div>
+          <div id="rk-t-km-wrap" style="margin-top:8px"><label class="label" for="rk-t-km" style="display:block">Neuer Weg (km, einfach)</label><input type="text" inputmode="decimal" id="rk-t-km" data-rk="km_t"></div>
+          <div id="rk-t-oepnv-wrap" hidden style="margin-top:8px"><label class="label" for="rk-t-oepnv" style="display:block">Fahrkosten im Monat €</label><input type="text" inputmode="decimal" id="rk-t-oepnv" data-rk="oepnv"></div>
+        </div>
+        <div id="rk-t-verbleib" hidden style="margin-top:12px">
+          <div class="u-felder p-felder" style="grid-template-columns:1fr 1fr">
+            <div><label class="label" for="rk-t-reise" style="display:block">Tage 1–14 (Trennungsreisegeld)</label><input type="text" inputmode="numeric" id="rk-t-reise" data-rk="tageReise"></div>
+            <div><label class="label" for="rk-t-tagegeld" style="display:block">Tage ab Tag 15 im Monat</label><input type="text" inputmode="numeric" id="rk-t-tagegeld" data-rk="tageTage"></div>
+          </div>
+          <label class="check" style="margin-top:8px"><input type="checkbox" id="rk-t-gv" data-rk="gv"><span class="t">Gemeinschaftsverpflegung wird gestellt</span></label>
+          <div id="rk-t-gvk-wrap" hidden style="margin-top:8px"><label class="label" for="rk-t-gvk" style="display:block">Meine Kosten dafür je Tag €</label><input type="text" inputmode="decimal" id="rk-t-gvk" data-rk="gvKosten"></div>
+          <div style="margin-top:8px"><label class="label" for="rk-t-unterkunft" style="display:block">Unterkunftskosten im Monat (Belege) €</label><input type="text" inputmode="decimal" id="rk-t-unterkunft" data-rk="unterkunft"></div>
+          <div class="u-felder p-felder" style="grid-template-columns:1fr 1fr;margin-top:8px">
+            <div><label class="label" for="rk-t-heim" style="display:block">Heimfahrten im Monat</label><input type="text" inputmode="numeric" id="rk-t-heim" data-rk="heim"></div>
+            <div><label class="label" for="rk-t-heimkm" style="display:block">Heimweg km (einfach)</label><input type="text" inputmode="decimal" id="rk-t-heimkm" data-rk="heimKm"></div>
+          </div>
+          <div style="margin-top:8px"><label class="label" for="rk-t-heimkarte" style="display:block">oder Fahrkarte je Heimfahrt €</label><input type="text" inputmode="decimal" id="rk-t-heimkarte" data-rk="heimKarte"></div>
+        </div>
+      </section>
+      <section class="panel" aria-live="polite"><h2>Ergebnis</h2><div id="rk-t-erg"></div>
+        <p class="hint" style="margin-bottom:0">Grobe Schätzung ohne Gewähr. Nicht berücksichtigt: monatlicher Höchstbetrag für Unterkunft am Dienstort, Umzugskostenzusage, Sonderfälle. Maßgeblich ist die Bewilligung (KompZ Travel Management Bw). Quellen: TGV §§ 3, 5, 6; BRKG §§ 5–8; Merkblatt Trennungsgeld (Stand 01.02.2021).</p></section>
+    </div>
+  </section>
+
   <!-- LERNEN -->
   <section class="view" id="view-lernen" aria-label="Lernkarten und Quiz" hidden>
     <section class="panel" id="ln-start">
@@ -1453,5 +1631,10 @@
 <script src="js/27-dienstzeitende.js"></script>
 <script src="js/28-teilen.js"></script>
 <script src="js/29-pptx.js"></script>
+<script src="js/30-befehl.js"></script>
+<script src="js/31-gelaende.js"></script>
+<script src="js/32-funk.js"></script>
+<script src="js/33-bft.js"></script>
+<script src="js/34-reise.js"></script>
 </body>
 </html>

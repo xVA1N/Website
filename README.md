@@ -71,7 +71,7 @@ Die Kürzel der Dienstgrade (hfw, ostgefr usw.) stehen als Liste direkt darüber
 
 ## Startseite
 
-Die Startseite (`js/24-cockpit.js`) zeigt oben Dienstgrad mit Abzeichen und eine Suche über Werkzeuge, Dienstgrade und Lexikon. Darunter stehen das geschätzte Netto des laufenden Monats (wie im Rechner: Grundgehalt, Amtszulage, Familienzuschlag, DuZ des Monats steuerfrei) und vier Karten: nächste Erfahrungsstufe, nächste Beförderung (aus dem Beförderungsrechner, bei Mannschaften aus dem Diensteintritt), Resturlaub laut Urlaubskartei und DuZ im laufenden Monat. Fehlt etwas, zeigt die Karte „… eintragen“ und führt an die richtige Stelle. Solange nicht alles eingetragen ist, steht oben „Richte MeinKamerad ein“ mit den offenen Schritten (Dienstgrad und Stufe, Steuerklasse und Familie, Diensteintritt und „in der Stufe seit“, Urlaubsanspruch, letzte Beförderung, Dienste); mit Profil lässt sich der Hinweis mit „Später“ ausblenden (`meinkamerad-start`). Darunter alle 17 Werkzeuge als Symbole und der Rechtsstand zum Aufklappen. `werkzeuge/start-test.js` prüft leere, teilweise und volle Daten, Netto gegen den Rechner, Suche und dunkle Darstellung.
+Die Startseite (`js/24-cockpit.js`) zeigt oben Dienstgrad mit Abzeichen und eine Suche über Werkzeuge, Dienstgrade und Lexikon. Darunter stehen das geschätzte Netto des laufenden Monats (wie im Rechner: Grundgehalt, Amtszulage, Familienzuschlag, DuZ des Monats steuerfrei) und vier Karten: nächste Erfahrungsstufe, nächste Beförderung (aus dem Beförderungsrechner, bei Mannschaften aus dem Diensteintritt), Resturlaub laut Urlaubskartei und DuZ im laufenden Monat. Fehlt etwas, zeigt die Karte „… eintragen“ und führt an die richtige Stelle. Solange nicht alles eingetragen ist, steht oben „Richte MeinKamerad ein“ mit den offenen Schritten (Dienstgrad und Stufe, Steuerklasse und Familie, Diensteintritt und „in der Stufe seit“, Urlaubsanspruch, letzte Beförderung, Dienste); mit Profil lässt sich der Hinweis mit „Später“ ausblenden (`meinkamerad-start`). Darunter alle 22 Werkzeuge als Symbole und der Rechtsstand zum Aufklappen. `werkzeuge/start-test.js` prüft leere, teilweise und volle Daten, Netto gegen den Rechner, Suche und dunkle Darstellung.
 
 ## Mein Profil
 
@@ -110,6 +110,15 @@ Die Seite „Dienstzeitende SaZ“ (`js/27-dienstzeitende.js`, Abschnitt „Dien
 ## Kalender
 
 Alle Kalender-Knöpfe (Urlaubskartei, DuZ, Beförderung, Dienstzeitende, Profil) laufen über `kalenderAusgeben()` in `js/26-kalender.js`. Auf iPhone und iPad legt die Seite die `.ics` in den Browser-Speicher (Cache `mk-kalender`), der Service Worker liefert sie unter `kalender/<name>.ics` als `text/calendar` aus, und Safari zeigt direkt das Kalender-Fenster mit „Alle hinzufügen“. Die Knöpfe heißen dort „In Apple Kalender übernehmen“. Ohne Service Worker (erster Besuch, andere Geräte) wird die Datei wie bisher heruntergeladen. Im Profil übernimmt „Alle meine Termine in den Kalender“ alle kommenden Termine auf einmal: Zeitstrahl, Urlaub und Markierungen, Dienste. Jeder Termin hat eine feste UID (`dienstzeitende@meinkamerad`, `stufe-5@meinkamerad`, Urlaubs- und Dienst-IDs). Ein Kalender-Abo, das sich selbst aktualisiert, ginge nur mit Server.
+
+## Befehlsausgabe, Gelände, Funk, BFT, Reisekosten
+
+- **Befehlsausgabe** (`js/30-befehl.js`, Ansicht `befehl`): Assistent Schritt für Schritt (Kopf, 1 Lage, 2 Auftrag, 3 Durchführung, 4 Logistik, 5 Führung und Fernmeldewesen, Anlagen, Fertig). Gliederung aus `daten.js` unter `befehl`, Quelle: Grundmuster Operationsbefehl nach J. Schnell (GenLt a. D.), Lehrunterlage UniBw München. Anlagen: Skizzen aus MeinKamerad und eigene Bilder (verkleinert auf 1600 px, höchstens 8). Ausgabe als PowerPoint (Textfolien über `pxTextFolie()` in `js/29-pptx.js`) oder als Text. Leere Punkte erscheinen als „entfällt“. Speicher: `meinkamerad-befehle`.
+- **Gelände-Werkzeuge** (`js/31-gelaende.js`, Ansicht `gelaende`): Grad ↔ Strich (6400) mit Gegenrichtung, Strichformel (zwei von drei Werten), Koordinaten (MGRS, UTM-Text, Dezimalgrad, Grad/Minuten/Sekunden; Umrechnung über `js/13-koordinaten.js`, dort Rundung auf mm vor dem Abschneiden ergänzt), Richtung und Entfernung zwischen zwei Punkten mit Gitterrichtung und Marschzahl bei eingegebener Nadelabweichung. Geprüft gegen veröffentlichte Werte (19TDJ3858897366, 48PUV7729983035).
+- **Funk-Trainer** (`js/32-funk.js`, Ansicht `funk`): NATO-Alphabet als Karteikarten (Buchstabe → Wort, Wort → Buchstabe, Kennungen), Karteikasten mit 5 Fächern, Buchstabier-Feld. Quelle bundeswehr.de (06.02.2026). Zahlen und Betriebsworte fehlen noch (keine Bundeswehr-Quelle gefunden). Speicher: `meinkamerad-funk`.
+- **BFT** (`js/33-bft.js`, Ansicht `bft`): Ergebnisse eintragen, Mindestanforderungen prüfen (Sprint < 60 s, Klimmhang > 5 s, 1000 m < 6:30 min; bundeswehr.de „Soldatengrundfitness“), Verlauf je Disziplin. Keine Punktetabelle (nicht öffentlich gefunden). Speicher: `meinkamerad-bft`.
+- **Reisekosten und Trennungsgeld** (`js/34-reise.js`, Ansicht `reise`): zwei Kacheln. Dienstreise: Tagegeld 14/28 € (EStG § 9 Abs. 4a über BRKG § 6), Einbehalt 20/40/40 % je gestellter Mahlzeit, Übernachtung 20 € pauschal oder Belege, km 0,20 € bis 130 € (wählbar 150 €) bzw. 0,30 €, ab Tag 15 am selben Ort 50 % (BRKG § 8). Trennungsgeld: Pendeln (§ 6 TGV: Fahrtkosten, Abzug 0,08 €/km des alten Wegs ab 5 km, Verpflegungszuschuss 2,05 € über 11 Std.) oder Verbleib (§ 3 TGV: Trennungsreisegeld 14 Tage, dann Trennungstagegeld 14 €, Unterkunft nach Belegen, Heimfahrten). Zumutbarkeit nach § 3 Abs. 1 Satz 2 TGV. Grobe Schätzung. Werte in `daten.js` unter `reise`.
+`werkzeuge/neue-werkzeuge-test.js` prüft alle fünf.
 
 ## Weitergeben: Link, Einbetten, PowerPoint
 
@@ -154,6 +163,9 @@ Unter jeder Seite steht eine Fußzeile mit „Feedback geben“, Kontakt, Impres
 ## Offene Punkte
 
 - **Apple Kalender auf dem iPhone testen:** Öffnet sich das Fenster „Alle hinzufügen“ (in Safari und als App vom Home-Bildschirm)? Erkennt der Kalender beim zweiten Übernehmen dieselben Termine wieder, oder entstehen doppelte?
+- **BFT-Punkte:** Punktetabelle nach Alter und Geschlecht mit Quelle eintragen, sobald vorhanden.
+- **Funk:** Zahlen und Betriebsworte der Bundeswehr mit Quelle ergänzen.
+- **Trennungsgeld:** Monatlicher Höchstbetrag für Unterkunft am Dienstort und amtliche TGV-Fassung prüfen.
 - **Weitergeben in PowerPoint (Microsoft) öffnen:** Die .pptx ist nur mit LibreOffice und Schema-Prüfung getestet, nicht in Microsoft PowerPoint oder Keynote. Kartenkacheln von OpenTopoMap im PowerPoint-Bild auf dem iPhone prüfen (CORS).
 - **Dienstzeitende SaZ:** Werte mit amtlicher Fassung (gesetze-im-internet.de, war beim Bau nicht erreichbar) gegenprüfen; Studium auf Kosten des Bundes (§ 7 Abs. 10) ergänzen.
 - **Netto:** Abweichung zur echten Gehaltsabrechnung prüfen (Zahlen der Abrechnung nötig).

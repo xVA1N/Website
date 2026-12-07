@@ -119,7 +119,7 @@ p { margin: 0; }
 .notice strong { font-weight: 600; }
 .wrap[data-view="start"] .short { display: none; }
 .wrap:not([data-view="start"]) .full { display: none; }
-.wrap[data-view="start"] .tskbox, .wrap[data-view="mehr"] .tskbox, .wrap[data-view="gruppe"] .tskbox, .wrap[data-view="zulagen"] .tskbox, .wrap[data-view="favoriten"] .tskbox, .wrap[data-view="urlaub"] .tskbox, .wrap[data-view="duz"] .tskbox, .wrap[data-view="profil"] .tskbox, .wrap[data-view="symbole"] .tskbox, .wrap[data-view="lage"] .tskbox, .wrap[data-view="skizze"] .tskbox, .wrap[data-view="assessment"] .tskbox, .wrap[data-view="lexikon"] .tskbox, .wrap[data-view="sandkasten"] .tskbox, .wrap[data-view="checklisten"] .tskbox, .wrap[data-view="dienstzeitende"] .tskbox, .wrap[data-view="geteilt"] .tskbox, .wrap[data-view="feedback"] .tskbox, .wrap[data-view="impressum"] .tskbox, .wrap[data-view="datenschutz"] .tskbox { display: none; }
+.wrap[data-view="start"] .tskbox, .wrap[data-view="mehr"] .tskbox, .wrap[data-view="gruppe"] .tskbox, .wrap[data-view="zulagen"] .tskbox, .wrap[data-view="favoriten"] .tskbox, .wrap[data-view="urlaub"] .tskbox, .wrap[data-view="duz"] .tskbox, .wrap[data-view="profil"] .tskbox, .wrap[data-view="symbole"] .tskbox, .wrap[data-view="lage"] .tskbox, .wrap[data-view="skizze"] .tskbox, .wrap[data-view="assessment"] .tskbox, .wrap[data-view="lexikon"] .tskbox, .wrap[data-view="sandkasten"] .tskbox, .wrap[data-view="checklisten"] .tskbox, .wrap[data-view="dienstzeitende"] .tskbox, .wrap[data-view="geteilt"] .tskbox, .wrap[data-view="reise"] .tskbox, .wrap[data-view="bft"] .tskbox, .wrap[data-view="funk"] .tskbox, .wrap[data-view="gelaende"] .tskbox, .wrap[data-view="befehl"] .tskbox, .wrap[data-view="feedback"] .tskbox, .wrap[data-view="impressum"] .tskbox, .wrap[data-view="datenschutz"] .tskbox { display: none; }
 .tskbox .label { display: block; }
 .tskbox .hint { margin-top: 6px; }
 
@@ -657,7 +657,7 @@ details.panel > summary:focus-visible { outline: 2px solid var(--accent); outlin
 .ms-code { margin: 10px 0 0; font-size: .82rem; color: var(--muted); text-align: center; }
 .ms-code span { font-family: var(--font-mono); color: var(--fg); overflow-wrap: anywhere; }
 .p-felder input[type="text"] { width: 100%; min-height: 44px; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; box-sizing: border-box; }
-.wrap[data-view="symbole"] #rechtsstand, .wrap[data-view="profil"] #rechtsstand, .wrap[data-view="lage"] #rechtsstand, .wrap[data-view="skizze"] #rechtsstand, .wrap[data-view="assessment"] #rechtsstand, .wrap[data-view="lexikon"] #rechtsstand, .wrap[data-view="sandkasten"] #rechtsstand, .wrap[data-view="befoerderung"] #rechtsstand, .wrap[data-view="dienstzeitende"] #rechtsstand, .wrap[data-view="geteilt"] #rechtsstand, .wrap[data-view="checklisten"] #rechtsstand, .wrap[data-view="lernen"] #rechtsstand, .wrap[data-view="feedback"] #rechtsstand, .wrap[data-view="impressum"] #rechtsstand, .wrap[data-view="datenschutz"] #rechtsstand { display: none; }
+.wrap[data-view="symbole"] #rechtsstand, .wrap[data-view="profil"] #rechtsstand, .wrap[data-view="lage"] #rechtsstand, .wrap[data-view="skizze"] #rechtsstand, .wrap[data-view="assessment"] #rechtsstand, .wrap[data-view="lexikon"] #rechtsstand, .wrap[data-view="sandkasten"] #rechtsstand, .wrap[data-view="befoerderung"] #rechtsstand, .wrap[data-view="dienstzeitende"] #rechtsstand, .wrap[data-view="geteilt"] #rechtsstand, .wrap[data-view="reise"] #rechtsstand, .wrap[data-view="bft"] #rechtsstand, .wrap[data-view="funk"] #rechtsstand, .wrap[data-view="gelaende"] #rechtsstand, .wrap[data-view="befehl"] #rechtsstand, .wrap[data-view="checklisten"] #rechtsstand, .wrap[data-view="lernen"] #rechtsstand, .wrap[data-view="feedback"] #rechtsstand, .wrap[data-view="impressum"] #rechtsstand, .wrap[data-view="datenschutz"] #rechtsstand { display: none; }
 
 /* Lagekarte */
 .warn-lage { margin: 0; }
@@ -1258,3 +1258,74 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 .mk-eingebettet #lage-zu, .mk-eingebettet #sk-v-zu, .mk-eingebettet #sbx-zu { visibility: hidden; }
 /* Knopf „In MeinKamerad öffnen“ an der Stelle des (ausgeblendeten) Schließen-Knopfs */
 .tl-einb-leiste { position: fixed; left: 10px; top: 10px; z-index: 2147483000; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(26, 34, 28, .88); color: #fff; font-size: 1.2rem; font-weight: 700; text-decoration: none; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+
+/* Werkzeug-Kacheln und Ergebniszeilen (Gelände, Reisekosten) */
+.wz-kacheln { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wz-kachel { display: grid; gap: 2px; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); font: inherit; cursor: pointer; min-height: 64px; }
+.wz-kachel small { color: var(--muted); font-size: .8rem; }
+.wz-kachel.aktiv { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.wz-erg { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.wz-erg span { color: var(--muted); }
+.wz-erg span small { display: block; font-size: .75rem; }
+.wz-erg b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wz-mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: .9rem; word-break: break-word; }
+.wz-umschalter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.wz-umschalter button { flex: 1; padding: 8px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--fg); font: inherit; font-size: .85rem; cursor: pointer; }
+.wz-umschalter button.aktiv { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+/* Befehlsausgabe */
+.be-schritte { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; scrollbar-width: none; }
+.be-chip { flex: none; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font: inherit; font-size: .8rem; cursor: pointer; white-space: nowrap; }
+.be-chip.fertig { color: var(--fg); border-color: var(--accent); }
+.be-chip.aktiv { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.be-feld { margin-bottom: 12px; }
+.be-feld textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }
+.be-nav { display: flex; gap: 10px; margin-top: 14px; }
+.be-nav .knopf { flex: 1; }
+.be-bilder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.be-bilder figure { margin: 0; display: grid; gap: 4px; }
+.be-bilder img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.be-bilder figcaption { font-size: .8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.be-vorschau { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); font-size: .9rem; line-height: 1.5; max-height: 50vh; overflow: auto; }
+/* Funk */
+.fk-karte { display: grid; place-items: center; gap: 6px; min-height: 170px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); cursor: pointer; text-align: center; user-select: none; }
+.fk-karte.offen { border-color: var(--accent); }
+.fk-frage { font-size: 2.4rem; font-weight: 700; letter-spacing: .02em; }
+.fk-antwort { font-size: 1.3rem; color: var(--accent); font-weight: 600; }
+.fk-tipp { font-size: .85rem; color: var(--muted); }
+.fk-stand { display: grid; gap: 6px; margin-top: 14px; font-size: .85rem; color: var(--muted); }
+.fk-balken { height: 8px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.fk-balken i { display: block; height: 100%; background: var(--accent); }
+.fk-aus { min-height: 1.5em; font-weight: 600; margin: 10px 0 0; }
+.fk-tafel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.fk-z { display: flex; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.fk-z b { width: 1.2em; }
+.fk-z.sicher span { color: var(--accent); }
+/* BFT */
+.bft-eintrag, .bft-diagramm { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.bft-kopf { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.bft-kopf span { color: var(--muted); font-size: .85rem; }
+.bft-kopf .link-knopf { margin-left: auto; }
+.bft-marke { padding: 2px 8px; border-radius: 999px; font-size: .75rem !important; }
+.bft-marke.gut { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent) !important; }
+.bft-marke.schlecht { background: color-mix(in srgb, var(--rot) 15%, transparent); color: var(--rot) !important; }
+.bft-zeile { display: grid; grid-template-columns: 1fr auto 1.5em; gap: 8px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+.bft-zeile i { font-style: normal; text-align: center; }
+.bft-zeile i.gut { color: var(--accent); } .bft-zeile i.schlecht { color: var(--rot); }
+.bft-diagramm svg { width: 100%; height: auto; }
+.bft-diagramm small { color: var(--muted); font-size: .75rem; }
+.bft-linie { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.bft-punkt { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.bft-grenze { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 4; }
+/* Reisekosten */
+.rk-tag { display: grid; grid-template-columns: 6.5em repeat(3, minmax(0, 1fr)); gap: 4px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: .85rem; }
+.rk-tag > *:not(:first-child) { justify-self: center; text-align: center; }
+.rk-mahl { display: grid; place-items: center; min-width: 44px; min-height: 36px; }
+.rk-mahl input { width: 20px; height: 20px; margin: 0; }
+.rk-posten { margin-top: 6px; }
+.link-knopf { padding: 4px 6px; border: 0; background: none; color: var(--accent); font: inherit; font-size: .85rem; text-decoration: underline; cursor: pointer; }
+.hint.fehler { color: var(--rot); }
+/* Textfelder und Textbereiche der neuen Werkzeuge wie in .u-felder */
+#view-funk input[type="text"], #view-reise input[type="text"], #view-gelaende input[type="text"], #view-befehl input[type="text"], .be-feld textarea {
+  width: 100%; box-sizing: border-box; min-height: 44px; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; }
+.be-feld textarea { padding: 10px; min-height: 96px; }
+.rk-kopf { color: var(--muted); font-size: .75rem; }

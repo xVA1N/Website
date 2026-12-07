@@ -395,7 +395,7 @@ function zeigeGruppe(slug) {
 }
 
 /* ===== Reiter ===== */
-var VIEWS = { start: 'Was möchtest du öffnen?', rechner: 'Rechner', dienstgrade: 'Dienstgrade', zulagen: 'Zulagen', mehr: 'Mehr', vergleich: 'Vergleich', favoriten: 'Favoriten', urlaub: 'Urlaubskartei', duz: 'DuZ-Rechner', profil: 'Mein Profil', symbole: 'Militärische Symbole', lage: 'Lagekarte', skizze: 'Skizzen', assessment: 'Assessment Trainer', lexikon: 'Lexikon', sandkasten: 'Geländesandkasten', befoerderung: 'Beförderungsrechner', dienstzeitende: 'Dienstzeitende SaZ', geteilt: 'Geteilte Lage', checklisten: 'Checklisten', lernen: 'Lernkarten und Quiz', feedback: 'Kontakt und Feedback', impressum: 'Impressum', datenschutz: 'Datenschutz' };
+var VIEWS = { start: 'Was möchtest du öffnen?', rechner: 'Rechner', dienstgrade: 'Dienstgrade', zulagen: 'Zulagen', mehr: 'Mehr', vergleich: 'Vergleich', favoriten: 'Favoriten', urlaub: 'Urlaubskartei', duz: 'DuZ-Rechner', profil: 'Mein Profil', symbole: 'Militärische Symbole', lage: 'Lagekarte', skizze: 'Skizzen', assessment: 'Assessment Trainer', lexikon: 'Lexikon', sandkasten: 'Geländesandkasten', befoerderung: 'Beförderungsrechner', dienstzeitende: 'Dienstzeitende SaZ', geteilt: 'Geteilte Lage', befehl: 'Befehlsausgabe', gelaende: 'Gelände-Werkzeuge', funk: 'Funk-Trainer', bft: 'Basis-Fitness-Test', reise: 'Reisekosten und Trennungsgeld', checklisten: 'Checklisten', lernen: 'Lernkarten und Quiz', feedback: 'Kontakt und Feedback', impressum: 'Impressum', datenschutz: 'Datenschutz' };
 
 function show(v) {
   var titel = null, tab = v;
@@ -406,10 +406,10 @@ function show(v) {
   }
   if (!VIEWS[v] && v !== 'gruppe') v = tab = 'start';
   // Werkzeuge erreicht man über Start, deshalb ist dort der Reiter Start aktiv
-  if (['rechner', 'dienstgrade', 'zulagen', 'vergleich', 'gruppe', 'urlaub', 'duz', 'symbole', 'lage', 'skizze', 'assessment', 'lexikon', 'sandkasten', 'befoerderung', 'dienstzeitende', 'geteilt', 'checklisten', 'lernen'].indexOf(v) >= 0) tab = 'start';
+  if (['rechner', 'dienstgrade', 'zulagen', 'vergleich', 'gruppe', 'urlaub', 'duz', 'symbole', 'lage', 'skizze', 'assessment', 'lexikon', 'sandkasten', 'befoerderung', 'dienstzeitende', 'geteilt', 'befehl', 'gelaende', 'funk', 'bft', 'reise', 'checklisten', 'lernen'].indexOf(v) >= 0) tab = 'start';
   if (v === 'profil') tab = '';
   if (['feedback', 'impressum', 'datenschutz'].indexOf(v) >= 0) tab = 'mehr';
-  ['start', 'rechner', 'dienstgrade', 'zulagen', 'mehr', 'gruppe', 'vergleich', 'favoriten', 'urlaub', 'duz', 'profil', 'symbole', 'lage', 'skizze', 'assessment', 'lexikon', 'sandkasten', 'befoerderung', 'dienstzeitende', 'geteilt', 'checklisten', 'lernen', 'feedback', 'impressum', 'datenschutz'].forEach(function (k) { $('view-' + k).hidden = k !== v; });
+  ['start', 'rechner', 'dienstgrade', 'zulagen', 'mehr', 'gruppe', 'vergleich', 'favoriten', 'urlaub', 'duz', 'profil', 'symbole', 'lage', 'skizze', 'assessment', 'lexikon', 'sandkasten', 'befoerderung', 'dienstzeitende', 'geteilt', 'befehl', 'gelaende', 'funk', 'bft', 'reise', 'checklisten', 'lernen', 'feedback', 'impressum', 'datenschutz'].forEach(function (k) { $('view-' + k).hidden = k !== v; });
   document.querySelector('.wrap').setAttribute('data-view', v);
   aktuelleAnsicht = v;
   renderLeiste();
@@ -427,6 +427,11 @@ function show(v) {
   if (v === 'sandkasten' && typeof zeigeSandkasten === 'function') zeigeSandkasten();
   if (v === 'befoerderung' && typeof zeigeBefoerderung === 'function') zeigeBefoerderung();
   if (v === 'geteilt' && typeof zeigeGeteilt === 'function') zeigeGeteilt();
+  if (v === 'befehl' && typeof zeigeBefehl === 'function') zeigeBefehl();
+  if (v === 'gelaende' && typeof zeigeGelaende === 'function') zeigeGelaende();
+  if (v === 'funk' && typeof zeigeFunk === 'function') zeigeFunk();
+  if (v === 'bft' && typeof zeigeBft === 'function') zeigeBft();
+  if (v === 'reise' && typeof zeigeReise === 'function') zeigeReise();
   if (v === 'dienstzeitende' && typeof zeigeDienstzeitende === 'function') zeigeDienstzeitende();
   if (v === 'checklisten' && typeof zeigeChecklisten === 'function') zeigeChecklisten();
   if (v === 'lernen' && typeof zeigeLernen === 'function') zeigeLernen();

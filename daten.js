@@ -348,6 +348,57 @@ window.MK_DATEN = {
     aufschubMonate: 24                     // § 16 Abs. 6 Satz 2: Aufschub/Unterbrechung höchstens zweimal, zusammen längstens 24 Monate
   },
 
+  /* ---------- Befehlsausgabe ---------- */
+  // Grundmuster Operationsbefehl nach J. Schnell (GenLt a. D.), „II.1 Führung in Streitkräften – Grundlagen und Überblick“,
+  // Lehrunterlage Militärökonomie, Universität der Bundeswehr München (rz.unibw-muenchen.de/militaeroekonomie/ii-1.pdf), S. 14, abgerufen 7.12.2026
+  befehl: {
+    quelle: "Grundmuster Operationsbefehl nach J. Schnell (GenLt a. D.), Lehrunterlage „Führung in Streitkräften“, Universität der Bundeswehr München",
+    punkte: [
+      { nr: 1, titel: "Lage", felder: ["Feind", "Eigene Lage", "Unterstellungen und Abgaben"] },
+      { nr: 2, titel: "Auftrag", felder: ["Auftrag"] },
+      { nr: 3, titel: "Durchführung", felder: ["Eigene Absicht", "Einzelaufträge", "Organisatorische Regelungen"] },
+      { nr: 4, titel: "Logistik", felder: ["Personelle und materielle Unterstützung"] },
+      { nr: 5, titel: "Führung und Fernmeldewesen", felder: ["Führung und Fernmeldewesen"] }
+    ]
+  },
+
+  /* ---------- Funk: NATO-Alphabet ---------- */
+  // bundeswehr.de, „NATO-Alphabet: Bedeutungen und Buchstabiertafel“ vom 06.02.2026 (Tabelle; im Text „Alfa“)
+  funk: {
+    quelle: "bundeswehr.de, „NATO-Alphabet: Bedeutungen und Buchstabiertafel“, 06.02.2026",
+    alphabet: [["A", "Alfa"], ["B", "Bravo"], ["C", "Charlie"], ["D", "Delta"], ["E", "Echo"], ["F", "Foxtrot"], ["G", "Golf"], ["H", "Hotel"], ["I", "India"],
+      ["J", "Juliett"], ["K", "Kilo"], ["L", "Lima"], ["M", "Mike"], ["N", "November"], ["O", "Oscar"], ["P", "Papa"], ["Q", "Quebec"], ["R", "Romeo"], ["S", "Sierra"],
+      ["T", "Tango"], ["U", "Uniform"], ["V", "Victor"], ["W", "Whiskey"], ["X", "X-Ray"], ["Y", "Yankee"], ["Z", "Zulu"]],
+    hinweis: "In der Tabelle der Seite steht „Alpha“, im Text „Alfa“; beides ist gebräuchlich."
+  },
+
+  /* ---------- Basis-Fitness-Test ---------- */
+  // Mindestanforderungen: bundeswehr.de, „Soldatengrundfitness“ (PDF): Pendellauf unter 60 s, Klimmhang länger als 5 s, 1000-m-Lauf unter 6:30 min.
+  bft: {
+    quelle: "bundeswehr.de, Merkblatt „Soldatengrundfitness“ (Mindestvoraussetzungen Basis-Fitness-Test)",
+    sprintUnter: 60, klimmhangUeber: 5, laufUnter: 390
+  },
+
+  /* ---------- Reisekosten (Dienstreise) und Trennungsgeld ---------- */
+  // BRKG v. 26.05.2005 (BGBl. I S. 1418), zuletzt geändert durch Art. 9 G. v. 28.06.2021 (BGBl. I S. 2250), gesetze-im-internet.de, abgerufen 7.12.2026
+  // EStG § 9 Abs. 4a Satz 3 (Verpflegungspauschalen), gesetze-im-internet.de, abgerufen 7.12.2026
+  // TGV (Neufassung 29.06.1999, zuletzt geändert V. v. 18.09.2024, BGBl. 2024 I Nr. 287), §§ 3, 6 auf buzer.de (nicht amtlich), abgerufen 7.12.2026
+  // Merkblatt „Gewährung von Trennungsgeld“, KompZ Travel Management Bw, Stand 01.02.2021 (bundeswehr.de)
+  reise: {
+    quelle: "BRKG §§ 4–8 (zuletzt geändert 28.06.2021), EStG § 9 Abs. 4a, TGV §§ 3 und 6 (zuletzt geändert 18.09.2024), Merkblatt Trennungsgeld KompZ Travel Management Bw (Stand 01.02.2021)",
+    tagegeldVoll: 28, tagegeldTeil: 14, tagegeldStunden: 8,          // EStG § 9 Abs. 4a Satz 3 Nr. 1 bis 3 (über BRKG § 6 Abs. 1)
+    kuerzungFruehstueck: 20, kuerzungMittag: 40, kuerzungAbend: 40,   // BRKG § 6 Abs. 2, Prozent des vollen Tagegelds
+    uebernachtungPauschal: 20,                                        // BRKG § 7 Abs. 1 Satz 1
+    kmSatz: 0.20, kmSatzErheblich: 0.30, kmHoechst: 130, kmHoechstErhoeht: 150,   // BRKG § 5 Abs. 1 und 2
+    langerAufenthaltTag: 15, langerAufenthaltProzent: 50,             // BRKG § 8 Satz 1: ab dem 15. Tag um 50 % ermäßigtes Tagegeld
+    tgTrennungstagegeld: 14,                                          // Merkblatt TG: Trennungstagegeld ab dem 15. Tag 14 € je Tag (§ 3 Abs. 2 TGV i. V. m. § 8 BRKG)
+    tgReisegeldTage: 14,                                              // TGV § 3 Abs. 1 Satz 1: Trennungsreisegeld für die ersten 14 Tage
+    tgZumutbarStunden: 12, tgZumutbarFahrStunden: 3,                  // TGV § 3 Abs. 1 Satz 2
+    tgEigenanteilKm: 0.08, tgEigenanteilAbKm: 5,                      // TGV § 6 Abs. 1 Satz 2 und 3
+    tgVerpflegung: 2.05, tgVerpflegungStunden: 11,                    // TGV § 6 Abs. 2
+    tgHeimfahrtTage: 14                                               // Merkblatt TG: eine Heimfahrt je 14 Tage (Reisebeihilfe, § 5 TGV)
+  },
+
   /* ---------- Auslandsverwendungszuschlag ---------- */
   auslandsverwendung: {
     // Tagessätze nach § 3 Abs. 1 AuslVZV, Höchstsatz nach § 56 Abs. 3 BBesG

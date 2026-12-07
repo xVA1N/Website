@@ -48,7 +48,23 @@ function pxText(id, name, x, y, w, h, text, groesse, fett, farbe, anker) {
     '<a:rPr lang="de-DE" sz="' + groesse + '"' + (fett ? ' b="1"' : '') + ' dirty="0"><a:solidFill><a:srgbClr val="' + farbe + '"/></a:solidFill><a:latin typeface="+mn-lt"/></a:rPr>' +
     '<a:t>' + pxEsc(text) + '</a:t></a:r></a:p></p:txBody></p:sp>';
 }
+// Textfolie: s = { titel, unter, fuss, zeilen: [{ t, fett }] } (ohne Bild)
+function pxTextFolie(s) {
+  var rand = 457200, titelH = 560000, fussH = 260000, oben = rand + titelH + 160000, bw = PX_BREITE - 2 * rand;
+  var laenge = s.zeilen.reduce(function (a, z) { return a + (z.t || '').length + 40; }, 0);
+  var gr = laenge > 1400 ? 1100 : laenge > 900 ? 1300 : laenge > 500 ? 1500 : 1800;
+  var absaetze = s.zeilen.map(function (z) {
+    return '<a:p><a:pPr><a:spcBef><a:spcPts val="' + (z.fett ? 900 : 200) + '"/></a:spcBef></a:pPr><a:r><a:rPr lang="de-DE" sz="' + (z.fett ? gr + 100 : gr) + '"' + (z.fett ? ' b="1"' : '') + ' dirty="0"><a:solidFill><a:srgbClr val="' + (z.fett ? '3D5A3D' : '1F2A1F') + '"/></a:solidFill><a:latin typeface="+mn-lt"/></a:rPr><a:t>' + pxEsc(z.t) + '</a:t></a:r></a:p>';
+  }).join('') || '<a:p><a:endParaRPr lang="de-DE"/></a:p>';
+  return PX_KOPF + '<p:sld ' + PX_NS + '><p:cSld><p:spTree>' + PX_BAUM_ANFANG +
+    pxText(2, 'Titel', rand, rand, bw, titelH, s.titel, 2800, true, '1F2A1F', 'b') +
+    '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Inhalt"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="' + rand + '" y="' + oben + '"/><a:ext cx="' + bw + '" cy="' + (PX_HOEHE - oben - rand - fussH - 100000) + '"/></a:xfrm>' +
+    '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t"><a:noAutofit/></a:bodyPr><a:lstStyle/>' + absaetze + '</p:txBody></p:sp>' +
+    pxText(4, 'Fußzeile', rand, PX_HOEHE - rand - fussH, bw, fussH, s.fuss, 1000, false, '737373', 'b') +
+    '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
+}
 function pxFolie(s) {
+  if (!s.jpeg) return pxTextFolie(s);
   var rand = 457200, titelH = 560000, unterH = 300000, fussH = 260000;
   var oben = rand + titelH + 80000 + unterH + 120000, unten = PX_HOEHE - rand - fussH - 100000;
   var bw = PX_BREITE - 2 * rand, bh = unten - oben, f = Math.min(bw / s.w, bh / s.h);
@@ -115,8 +131,8 @@ function pptxBauen(seiten, titel) {
   seiten.forEach(function (s, k) {
     var nr = k + 1;
     d.push({ name: 'ppt/slides/slide' + nr + '.xml', daten: pxFolie(s) });
-    d.push({ name: 'ppt/slides/_rels/slide' + nr + '.xml.rels', daten: pxRels([['slideLayout', '../slideLayouts/slideLayout1.xml'], ['image', '../media/bild' + nr + '.jpeg']]) });
-    d.push({ name: 'ppt/media/bild' + nr + '.jpeg', daten: s.jpeg });
+    d.push({ name: 'ppt/slides/_rels/slide' + nr + '.xml.rels', daten: pxRels(s.jpeg ? [['slideLayout', '../slideLayouts/slideLayout1.xml'], ['image', '../media/bild' + nr + '.jpeg']] : [['slideLayout', '../slideLayouts/slideLayout1.xml']]) });
+    if (s.jpeg) d.push({ name: 'ppt/media/bild' + nr + '.jpeg', daten: s.jpeg });
   });
   return zipBauen(d, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
 }

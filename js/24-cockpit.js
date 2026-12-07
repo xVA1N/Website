@@ -12,6 +12,7 @@ var CK_BEREICHE = [
     ['vergleich', 'Vergleich', 'i-vgl', 'Zwei oder mehr Dienstgrade nebeneinander', ''],
     ['duz', 'DuZ', 'i-clock', 'Dienste zu ungünstigen Zeiten, Zulage je Monat', 'wache nachtdienst wochenende zulage'],
     ['dienstzeitende', 'Dienstzeitende', 'i-dze', 'SaZ: Berufsförderung, Übergangsgebührnisse und Übergangsbeihilfe', 'saz soldat auf zeit uegn übergangsgebührnisse übergangsbeihilfe bfd berufsförderung svg'],
+    ['reise', 'Reisekosten', 'i-reise', 'Dienstreise und Trennungsgeld grob ausrechnen', 'reisekosten dienstreise tagegeld trennungsgeld pendeln brkg tgv km pauschale'],
     ['urlaub', 'Urlaub', 'i-cal', 'Urlaubskartei mit Überstunden, ATB, Feiertagen und Brückentagen', 'urlaubskartei dienstzeitausgleich feiertage'],
     ['mehr', 'Erklärungen', 'i-book', 'Grundgehalt, Familienzuschlag und Stufen einfach erklärt', 'hilfe info']
   ]],
@@ -20,12 +21,16 @@ var CK_BEREICHE = [
     ['lage', 'Lagekarte', 'i-map', 'Militärische Symbole auf eine Karte setzen', 'karte lage'],
     ['skizze', 'Skizzen', 'i-skizze', 'Gelände-, Wege-, Stellungs-, Panorama- und Entfernungsskizzen', 'meldeblatt stellungsskizze entfernungsskizze'],
     ['sandkasten', 'Sandkasten', 'i-sandkasten', 'Gelände in 3D, Lage in Phasen, Befehlsausgabe als PDF', 'geländesandkasten 3d befehlsausgabe'],
+    ['befehl', 'Befehl', 'i-befehl', 'Befehl Schritt für Schritt, als PowerPoint mit Skizzen', 'befehl operationsbefehl lage auftrag durchführung powerpoint'],
+    ['gelaende', 'Gelände', 'i-kompass', 'Strich, Strichformel, MGRS/UTM, Richtung und Entfernung', 'kompass marschzahl strich strichformel koordinaten mgrs utm entfernung'],
+    ['funk', 'Funk', 'i-funk', 'NATO-Alphabet als Karteikarten, Kennungen buchstabieren', 'funk nato alphabet buchstabiertafel alfa bravo'],
     ['lernen', 'Lernen', 'i-lernen', 'Lernkarten und Quiz: Dienstgrade, Zeichen, Fahrzeuge', 'quiz lernkarten'],
     ['checklisten', 'Checklisten', 'i-checkliste', 'Packlisten für Übung, Lehrgang, Einsatz und Wache', 'packliste'],
     ['lexikon', 'Lexikon', 'i-lexikon', 'Fahrzeuge und Waffen mit technischen Daten', 'fahrzeuge waffen panzer']
   ]],
   ['Bewerbung und Karriere', 'g3', [
     ['befoerderung', 'Beförderung', 'i-befoerderung', 'Wann ist die nächste Beförderung frühestens möglich?', 'befoerderungsrechner laufbahn'],
+    ['bft', 'BFT', 'i-bft', 'Basis-Fitness-Test: Ergebnisse, bestanden, Verlauf', 'bft sport sprint klimmhang 1000 m lauf fitness'],
     ['assessment', 'Assessment', 'i-assessment', 'Einstellungstest üben: Mathe, Logik, Konzentration, Englisch, räumliches Denken, Merkfähigkeit', 'einstellungstest bewerbung test']
   ]]
 ];
