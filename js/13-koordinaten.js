@@ -61,7 +61,9 @@ function nachMgrs(lat, lon, stellen) {
   var spalte = MGRS_SPALTEN[satz].charAt(Math.floor(u.ost / 100000) - 1);
   var zeile = MGRS_ZEILEN.charAt((Math.floor(u.nordwert / 100000) + (u.zone % 2 === 0 ? 5 : 0)) % 20);
   var teil = Math.pow(10, 5 - stellen);
-  var e = String(Math.floor((u.ost % 100000) / teil)), n = String(Math.floor((u.nordwert % 100000) / teil));
+  // erst auf Millimeter runden, damit z. B. 377298,99999 m nicht zu 77298 abgeschnitten wird
+  var om = Math.round(u.ost * 1000) / 1000, nm = Math.round(u.nordwert * 1000) / 1000;
+  var e = String(Math.floor((om % 100000) / teil)), n = String(Math.floor((nm % 100000) / teil));
   while (e.length < stellen) e = '0' + e;
   while (n.length < stellen) n = '0' + n;
   return u.zone + mgrsBand(lat) + ' ' + spalte + zeile + ' ' + e + ' ' + n;
