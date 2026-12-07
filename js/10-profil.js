@@ -177,20 +177,53 @@ $('r-profil').addEventListener('click', function () { profilAnwenden(); fuelleDi
 
 // Daten sichern und laden: alle Einträge dieser Seite im Browser
 function pMeldung(t, fehler) { $('p-meldung').className = 'u-meldung' + (fehler ? ' fehler' : ''); $('p-meldung').textContent = t; }
+var P_BEREICHE = { 'meinkamerad-profil': ['Profil'], 'meinkamerad-urlaub': ['Urlaubskartei', 'eintraege', 'Einträge', 'Eintrag'], 'meinkamerad-duz': ['Dienste (DuZ)', '', 'Dienste', 'Dienst'],
+  'meinkamerad-lage': ['Lagekarten', 'karten', 'Karten', 'Karte'], 'meinkamerad-skizzen': ['Skizzen', 'liste', 'Skizzen', 'Skizze'], 'meinkamerad-sandkasten': ['Sandkästen', 'liste', 'Sandkästen', 'Sandkasten'],
+  'meinkamerad-befehle': ['Befehle', 'liste', 'Befehle', 'Befehl'], 'meinkamerad-bft': ['BFT', 'liste', 'Ergebnisse', 'Ergebnis'], 'meinkamerad-taschenkarten': ['Taschenkarten', 'liste', 'Karten', 'Karte'],
+  'meinkamerad-marsch': ['Marschplaner', 'etappen', 'Teilstrecken', 'Teilstrecke'], 'meinkamerad-favoriten': ['Favoriten'], 'meinkamerad-checklisten': ['Checklisten'], 'meinkamerad-lernen': ['Lernstand'],
+  'meinkamerad-funk': ['Funk-Lernstand'], 'meinkamerad-befoerderung': ['Beförderung'], 'meinkamerad-dienstzeitende': ['Dienstzeitende'], 'meinkamerad-reise': ['Reisekosten'],
+  'meinkamerad-assessment': ['Assessment'], 'meinkamerad-dtg': ['DTG-Zonen'] };
+// Inhalt einer Sicherung als Liste „Lagekarten (3)“; Bilder der Lagekarten werden mitgezählt
+function pSicherungInhalt(eintraege) {
+  var teile = [], bilder = 0;
+  Object.keys(eintraege).forEach(function (k) { if (k.indexOf('meinkamerad-lage-bild-') === 0) bilder++; });
+  Object.keys(P_BEREICHE).forEach(function (k) {
+    if (typeof eintraege[k] !== 'string') return;
+    var b = P_BEREICHE[k], n = null;
+    try { var j = JSON.parse(eintraege[k]); n = b[1] && j && Array.isArray(j[b[1]]) ? j[b[1]].length : Array.isArray(j) ? j.length : null; } catch (e) { /* unlesbar */ }
+    if (n === 0) return;
+    teile.push(b[0] + (n !== null && b[2] ? ' (' + n + ' ' + (n === 1 ? b[3] : b[2]) + ')' : ''));
+  });
+  if (bilder) teile.push(bilder + (bilder === 1 ? ' Kartenbild' : ' Kartenbilder'));
+  return teile;
+}
+function pSpeicherLesen() {
+  var e = {};
+  for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('meinkamerad-') === 0) e[k] = localStorage.getItem(k); }
+  return e;
+}
+function pSicherungZeigen() {
+  var el = $('p-sich-inhalt'); if (!el) return;
+  var inhalt = [], groesse = 0;
+  try { var e = pSpeicherLesen(); inhalt = pSicherungInhalt(e); Object.keys(e).forEach(function (k) { groesse += (e[k] || '').length; }); } catch (err) { /* nicht lesbar */ }
+  var s = typeof ckSicherung === 'function' ? ckSicherung() : {};
+  el.innerHTML = '<p class="hint" style="margin:0">' + (inhalt.length ? 'Enthalten: ' + esc(inhalt.join(', ')) + ' · etwa ' + Math.max(1, Math.round(groesse / 1024)).toLocaleString('de-DE') + ' KB' : 'Noch nichts eingetragen.') + '</p>' +
+    '<p class="hint" style="margin:4px 0 0">' + (s.zuletzt ? 'Zuletzt gesichert am ' + datumText(vonIso(s.zuletzt)) + '.' : 'Noch nie gesichert.') + '</p>';
+}
 $('p-export').addEventListener('click', function () {
   var daten = { app: 'MeinKamerad', version: 1, gesichert: new Date().toISOString(), eintraege: {} };
-  try {
-    for (var i = 0; i < localStorage.length; i++) {
-      var k = localStorage.key(i);
-      if (k && k.indexOf('meinkamerad-') === 0) daten.eintraege[k] = localStorage.getItem(k);
-    }
-  } catch (e) { pMeldung('Der Speicher dieses Browsers ist nicht lesbar.', true); return; }
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(daten, null, 1)], { type: 'application/json' }));
-  a.download = 'meinkamerad-daten.json';
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-  pMeldung('Daten gesichert: meinkamerad-daten.json');
+  try { daten.eintraege = pSpeicherLesen(); } catch (e) { pMeldung('Der Speicher dieses Browsers ist nicht lesbar.', true); return; }
+  var name = 'meinkamerad-daten-' + iso(new Date()) + '.json', blob = new Blob([JSON.stringify(daten)], { type: 'application/json' });
+  var fertig = function (wie) {
+    var s = typeof ckSicherung === 'function' ? ckSicherung() : {}; s.zuletzt = iso(new Date()); delete s.spaeter;
+    try { localStorage.setItem('meinkamerad-sicherung', JSON.stringify(s)); } catch (e) { /* nicht speicherbar */ }
+    pMeldung(wie === 'teilen' ? 'Sicherung übergeben: ' + name : 'Daten gesichert: ' + name); pSicherungZeigen();
+  };
+  // iPhone/iPad: Teilen-Fenster (Dateien, AirDrop); sonst Download
+  var datei = typeof File === 'function' ? new File([blob], name, { type: 'application/json' }) : null;
+  if (typeof IST_IOS !== 'undefined' && IST_IOS && datei && navigator.canShare && navigator.canShare({ files: [datei] })) {
+    navigator.share({ files: [datei], title: 'MeinKamerad Datensicherung' }).then(function () { fertig('teilen'); }, function (e) { if (e && e.name === 'AbortError') pMeldung('Sicherung abgebrochen.'); else { msLaden(blob, name); fertig(); } });
+  } else { msLaden(blob, name); fertig(); }
 });
 $('p-import-knopf').addEventListener('click', function () { $('p-import').click(); });
 $('p-import').addEventListener('change', function (e) {
@@ -198,15 +231,25 @@ $('p-import').addEventListener('change', function (e) {
   if (!f) return;
   var r = new FileReader();
   r.onload = function () {
+    var j, keys;
     try {
-      var j = JSON.parse(String(r.result));
+      j = JSON.parse(String(r.result));
       if (!j || j.app !== 'MeinKamerad' || !j.eintraege || typeof j.eintraege !== 'object') throw new Error('falsch');
-      var keys = Object.keys(j.eintraege).filter(function (k) { return k.indexOf('meinkamerad-') === 0 && typeof j.eintraege[k] === 'string'; });
-      keys.forEach(function (k) { JSON.parse(j.eintraege[k]); });
-      keys.forEach(function (k) { localStorage.setItem(k, j.eintraege[k]); });
-      pMeldung('Daten geladen, die Seite wird neu geladen.');
-      setTimeout(function () { location.reload(); }, 600);
-    } catch (err) { pMeldung('Diese Datei enthält keine gesicherten MeinKamerad-Daten.', true); }
+      keys = Object.keys(j.eintraege).filter(function (k) { return k.indexOf('meinkamerad-') === 0 && typeof j.eintraege[k] === 'string'; });
+      keys.forEach(function (k) { if (k.indexOf('meinkamerad-lage-bild-') !== 0) JSON.parse(j.eintraege[k]); });
+    } catch (err) { pMeldung('Diese Datei enthält keine gesicherten MeinKamerad-Daten.', true); return; }
+    var inhalt = pSicherungInhalt(j.eintraege), vom = j.gesichert ? new Date(j.gesichert).toLocaleDateString('de-DE') : 'unbekannt';
+    pMeldung('');
+    inlineAbfrage($('p-sicher-knoepfe'), {
+      text: 'Sicherung vom ' + vom + ' laden? Enthalten: ' + (inhalt.join(', ') || 'keine Einträge') + '. Diese Bereiche werden auf diesem Gerät ersetzt, alles andere bleibt.',
+      ok: 'Laden und ersetzen', gefahr: true,
+      fertig: function () {
+        try { keys.forEach(function (k) { localStorage.setItem(k, j.eintraege[k]); }); }
+        catch (err) { pMeldung('Der Speicher ist voll, die Sicherung wurde nur teilweise geladen.', true); return; }
+        pMeldung('Daten geladen, die Seite wird neu geladen.');
+        setTimeout(function () { location.reload(); }, 600);
+      }
+    });
   };
   r.readAsText(f);
   e.target.value = '';

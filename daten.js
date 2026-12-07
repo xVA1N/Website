@@ -348,6 +348,25 @@ window.MK_DATEN = {
     aufschubMonate: 24                     // § 16 Abs. 6 Satz 2: Aufschub/Unterbrechung höchstens zweimal, zusammen längstens 24 Monate
   },
 
+  /* ---------- DTG und Zeitzonen ---------- */
+  // Zeitzonenbuchstaben: bundeswehr.de, „Greenwich, UTC oder Zulu? Warum die Luftwaffe nach Zulu-Zeit fliegt“ (15.08.2022):
+  // Z = UTC; östlich A bis M je +1 Stunde (ohne J), westlich N bis Y je −1 Stunde; J = Ortszeit; MEZ = A, MESZ = B.
+  // DTG-Schreibweise TTHHMM + Zone + Monat + Jahr (z. B. 212200Z MAY 24): navycs.com „How Military Time is Measured“, tpub.com „Time Conversion“.
+  dtg: {
+    quelle: "Zeitzonen: bundeswehr.de (Luftwaffe, 15.08.2022); Schreibweise der Datum-Zeit-Gruppe: NATO-/US-Fernmeldeunterlagen (navycs.com, tpub.com)",
+    monate: ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"],
+    zonen: { Z: 0, A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, I: 9, K: 10, L: 11, M: 12,
+             N: -1, O: -2, P: -3, Q: -4, R: -5, S: -6, T: -7, U: -8, V: -9, W: -10, X: -11, Y: -12 }
+  },
+
+  /* ---------- Marschzeit ---------- */
+  // Deutscher Alpenverein, Gehzeitrechner (alpenverein.de/Gehzeitrechner, abgerufen 7.12.2026): 300 Hm/h Aufstieg, 500 Hm/h Abstieg, 4 km/h;
+  // Zeit für Höhe und für Strecke getrennt rechnen, den kleineren Wert halbieren und zum größeren addieren; Pausen etwa alle zwei Stunden 15 Minuten.
+  marsch: {
+    quelle: "Deutscher Alpenverein, Gehzeitrechner (alpenverein.de)",
+    aufProStunde: 300, abProStunde: 500, kmProStunde: 4, pauseAlleStunden: 2, pauseMinuten: 15
+  },
+
   /* ---------- Befehlsausgabe ---------- */
   // Grundmuster Operationsbefehl nach J. Schnell (GenLt a. D.), „II.1 Führung in Streitkräften – Grundlagen und Überblick“,
   // Lehrunterlage Militärökonomie, Universität der Bundeswehr München (rz.unibw-muenchen.de/militaeroekonomie/ii-1.pdf), S. 14, abgerufen 7.12.2026

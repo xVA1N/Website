@@ -50,6 +50,9 @@
   <symbol id="i-funk" viewBox="0 0 24 24"><rect x="7.5" y="8" width="9" height="13" rx="1.5"/><path d="M10 8V3M10 12h4M10 15h4"/></symbol>
   <symbol id="i-bft" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M10 3h4M12 3v2.5"/></symbol>
   <symbol id="i-reise" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M9 8V5.5h6V8M4 13h16"/></symbol>
+  <symbol id="i-dtg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12h4M3.5 12h2M18.5 12h2"/></symbol>
+  <symbol id="i-marsch" viewBox="0 0 24 24"><path d="M4 19l5-9 3 5 2-3 6 7z"/><circle cx="16" cy="6" r="2"/></symbol>
+  <symbol id="i-taschenkarte" viewBox="0 0 24 24"><rect x="4.5" y="6" width="12" height="15" rx="1.5"/><path d="M7.5 3h11a1.5 1.5 0 0 1 1.5 1.5V17M7.5 10.5h6M7.5 13.5h6M7.5 16.5h4"/></symbol>
   <symbol id="i-checkliste" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 9l1.5 1.5 3-3M8.5 15l1.5 1.5 3-3M15 9.5h1M15 15.5h1"/></symbol>
   <symbol id="i-lernen" viewBox="0 0 24 24"><rect x="3.5" y="6" width="13" height="13" rx="2"/><path d="M7.5 6V4.5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-2.5"/><path d="M8 11.5a2 2 0 1 1 2.5 1.9V14.5M10 16.8v.1"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></symbol>
@@ -90,6 +93,8 @@
     <div class="ck-inhalt" id="ck-inhalt">
       <section class="ck-einrichten" id="ck-einrichten" aria-label="Einrichtung" hidden></section>
       <div class="ck-hero" id="ck-hero"></div>
+      <div class="ck-countdown" id="ck-countdown" hidden></div>
+      <div class="ck-sicherung" id="ck-sicherung" hidden></div>
       <div class="ck-stats" id="ck-stats"></div>
       <div id="ck-werkzeuge"></div>
       <a class="ck-feedback" href="#feedback"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></svg></span><span><b>Feedback geben</b><small>Fehler gefunden? Etwas fehlt? Sag es uns.</small></span><span class="ck-e-pfeil" aria-hidden="true">›</span></a>
@@ -1030,9 +1035,10 @@
       <h2>Dienstzeiten <span class="u-anz" id="p-dz-summe"></span></h2>
       <div id="p-dz"></div>
     </section>
-    <section class="panel">
+    <section class="panel" id="p-sichern">
       <h2>Daten sichern</h2>
-      <p class="hint" style="margin-top:0">Profil, Urlaubskartei, Dienste und Favoriten als Datei speichern, zum Beispiel um sie auf ein anderes Gerät zu übertragen.</p>
+      <p class="hint" style="margin-top:0">Alles, was du in MeinKamerad eingetragen hast, als eine Datei speichern, zum Beispiel um es auf ein neues Handy zu übertragen. Auf dem iPhone kannst du die Datei direkt in „Dateien“ ablegen oder per AirDrop schicken.</p>
+      <div class="p-sich-inhalt" id="p-sich-inhalt"></div>
       <div class="dg-aktionen" id="p-sicher-knoepfe">
         <button type="button" class="knopf primaer" id="p-export">Daten sichern</button>
         <button type="button" class="knopf sekundaer" id="p-import-knopf">Daten laden</button>
@@ -1399,6 +1405,66 @@
     </div>
   </section>
 
+  <!-- DTG UND ZEIT -->
+  <section class="view" id="view-dtg" aria-label="DTG und Zeit" hidden>
+    <section class="panel">
+      <h2>Uhrzeit in den Zonen</h2>
+      <div id="dtg-uhren" aria-live="off"></div>
+      <div class="dtg-jetzt" id="dtg-jetzt"></div>
+      <div class="dg-aktionen"><select id="dtg-plus" aria-label="Zeitzone hinzufügen"></select><button type="button" class="knopf sekundaer" id="dtg-kopieren">DTG kopieren</button></div>
+      <p class="u-meldung" id="dtg-meldung" aria-live="polite"></p>
+    </section>
+    <section class="panel">
+      <h2>Umrechnen</h2>
+      <div class="u-felder p-felder" style="grid-template-columns:1fr 1fr">
+        <div><label class="label" for="dtg-u-datum" style="display:block">Datum</label><input type="text" inputmode="numeric" autocomplete="off" data-datum="tag" placeholder="TT.MM.JJJJ" maxlength="10" id="dtg-u-datum"></div>
+        <div><label class="label" for="dtg-u-zeit" style="display:block">Uhrzeit</label><input type="time" id="dtg-u-zeit"></div>
+      </div>
+      <div style="margin-top:8px"><label class="label" for="dtg-u-zone" style="display:block">Zone der Uhrzeit</label><select id="dtg-u-zone"></select></div>
+      <div id="dtg-u-erg" aria-live="polite"></div>
+      <label class="label" for="dtg-l-ein" style="display:block;margin-top:14px">DTG lesen</label>
+      <input type="text" id="dtg-l-ein" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="071955Z DEC 26">
+      <div id="dtg-l-erg" aria-live="polite"></div>
+      <p class="hint">Z = Zulu (UTC). Östlich A bis M je eine Stunde mehr, westlich N bis Y je eine weniger; J steht für die Ortszeit. In Deutschland gilt im Winter A, im Sommer B (bundeswehr.de, Luftwaffe). Schreibweise TTHHMM, Zone, Monat (englisch), Jahr.</p>
+    </section>
+  </section>
+
+  <!-- MARSCHPLANER -->
+  <section class="view" id="view-marsch" aria-label="Marschplaner" hidden>
+    <section class="panel">
+      <h2>Teilstrecken</h2>
+      <div class="u-felder p-felder" style="grid-template-columns:1fr 1fr"><div><label class="label" for="ma-abmarsch" style="display:block">Abmarsch</label><input type="time" id="ma-abmarsch"></div></div>
+      <div id="ma-etappen"></div>
+      <div class="dg-aktionen"><button type="button" class="knopf sekundaer" id="ma-plus">Teilstrecke hinzufügen</button></div>
+      <label class="check" style="margin-top:10px"><input type="checkbox" id="ma-auto"><span class="t">Alle 2 Stunden Gehzeit 15 Minuten Pause einplanen</span></label>
+      <label class="check" style="margin-top:6px"><input type="checkbox" id="ma-eigen"><span class="t">Eigenes Tempo statt Faustregel</span></label>
+      <div class="u-felder p-felder" id="ma-eigen-wrap" style="grid-template-columns:1fr 1fr 1fr;margin-top:8px" hidden>
+        <div><label class="label" for="ma-eKm" style="display:block">km/h</label><input type="text" inputmode="decimal" id="ma-eKm" placeholder="4"></div>
+        <div><label class="label" for="ma-eAuf" style="display:block">↑ Hm/h</label><input type="text" inputmode="decimal" id="ma-eAuf" placeholder="300"></div>
+        <div><label class="label" for="ma-eAb" style="display:block">↓ Hm/h</label><input type="text" inputmode="decimal" id="ma-eAb" placeholder="500"></div>
+      </div>
+    </section>
+    <section class="panel" aria-live="polite">
+      <h2>Marschtabelle</h2>
+      <div id="ma-erg"></div>
+      <div class="dg-aktionen"><button type="button" class="knopf sekundaer" id="ma-pptx">Als PowerPoint</button><button type="button" class="knopf sekundaer" id="ma-kopieren">Text kopieren</button><button type="button" class="knopf sekundaer" id="ma-leeren">Leeren</button></div>
+      <p class="u-meldung" id="ma-meldung" aria-live="polite"></p>
+      <p class="hint" style="margin-bottom:0">Faustregel des Deutschen Alpenvereins: 4 km, 300 Hm Aufstieg oder 500 Hm Abstieg je Stunde; Zeit für Strecke und Höhe getrennt rechnen, den kleineren Wert halbieren und addieren. Gepäck, Gelände, Nacht und Wetter nicht berücksichtigt; dafür ein eigenes Tempo eintragen.</p>
+    </section>
+  </section>
+
+  <!-- TASCHENKARTEN -->
+  <section class="view" id="view-taschenkarten" aria-label="Taschenkarten" hidden>
+    <section class="panel">
+      <h2>Meine Taschenkarten</h2>
+      <p class="hint" id="tk-leer" style="margin-top:0">Schreib dir eigene Karten, z. B. Abläufe oder Stichpunkte für die Ausbildung. Gedruckt werden 8 Karten (A7) auf eine A4-Seite zum Ausschneiden. Keine VS-NfD-Inhalte.</p>
+      <div id="tk-liste"></div>
+      <div class="dg-aktionen"><button type="button" class="knopf sekundaer" id="tk-neu">Neue Karte</button><button type="button" class="knopf primaer" id="tk-druck-knopf">Drucken</button></div>
+      <p class="u-meldung" id="tk-meldung" aria-live="polite"></p>
+      <p class="hint" style="margin-bottom:0">Auf dem iPhone öffnet „Drucken“ den Druckdialog; dort kannst du auch als PDF teilen. Häkchen links: Karte wird gedruckt.</p>
+    </section>
+  </section>
+
   <!-- LERNEN -->
   <section class="view" id="view-lernen" aria-label="Lernkarten und Quiz" hidden>
     <section class="panel" id="ln-start">
@@ -1556,7 +1622,7 @@
       <h2>1. Verantwortlicher</h2>
       <div id="ds-verantwortlich"></div>
       <h2>2. Deine Einträge bleiben auf deinem Gerät</h2>
-      <p>Profil, Urlaubskartei, Dienste, Skizzen, Lagekarten, Sandkästen, Checklisten und Lernstand werden nur im Speicher deines Browsers (localStorage) auf deinem Gerät abgelegt. Sie werden nicht an uns oder an Dritte übertragen. Du kannst sie jederzeit löschen, indem du die Website-Daten im Browser löschst. „Daten sichern“ im Profil erzeugt eine Datei, die ebenfalls nur bei dir bleibt.</p>
+      <p>Alles, was du einträgst (zum Beispiel Profil, Urlaubskartei, Dienste, Skizzen, Lagekarten, Sandkästen, Befehle, Taschenkarten, Marschplanung, BFT-Ergebnisse, Checklisten und Lernstand), wird nur im Speicher deines Browsers (localStorage) auf deinem Gerät abgelegt. Sie werden nicht an uns oder an Dritte übertragen. Du kannst sie jederzeit löschen, indem du die Website-Daten im Browser löschst. „Daten sichern“ im Profil erzeugt eine Datei, die ebenfalls nur bei dir bleibt.</p>
       <h2>3. Bereitstellung der Website (Hosting)</h2>
       <p>Die Seite wird über GitHub Pages ausgeliefert (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA). Beim Aufruf verarbeitet GitHub technisch notwendige Daten wie IP-Adresse, Zeitpunkt, abgerufene Datei und Browserkennung, um die Seite auszuliefern und vor Angriffen zu schützen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer sicheren Bereitstellung). Dabei können Daten in die USA übermittelt werden; GitHub stützt solche Übermittlungen nach eigenen Angaben auf das EU-US Data Privacy Framework und Standardvertragsklauseln. Näheres in der <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</p>
       <h2>4. Schriften und Programmbibliotheken</h2>
@@ -1636,5 +1702,8 @@
 <script src="js/32-funk.js"></script>
 <script src="js/33-bft.js"></script>
 <script src="js/34-reise.js"></script>
+<script src="js/35-dtg.js"></script>
+<script src="js/36-marsch.js"></script>
+<script src="js/37-taschenkarten.js"></script>
 </body>
 </html>

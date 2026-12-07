@@ -23,6 +23,9 @@ var CK_BEREICHE = [
     ['sandkasten', 'Sandkasten', 'i-sandkasten', 'Gelände in 3D, Lage in Phasen, Befehlsausgabe als PDF', 'geländesandkasten 3d befehlsausgabe'],
     ['befehl', 'Befehl', 'i-befehl', 'Befehl Schritt für Schritt, als PowerPoint mit Skizzen', 'befehl operationsbefehl lage auftrag durchführung powerpoint'],
     ['gelaende', 'Gelände', 'i-kompass', 'Strich, Strichformel, MGRS/UTM, Richtung und Entfernung', 'kompass marschzahl strich strichformel koordinaten mgrs utm entfernung'],
+    ['dtg', 'DTG', 'i-dtg', 'Datum-Zeit-Gruppe, Zulu und Zeitzonen', 'dtg datum zeit gruppe zulu utc zeitzone uhr'],
+    ['marsch', 'Marsch', 'i-marsch', 'Marschzeit und Marschtabelle mit Uhrzeiten', 'marsch marschzeit marschtabelle höhenmeter gehzeit'],
+    ['taschenkarten', 'Taschen\u00adkarten', 'i-taschenkarte', 'Eigene Karten schreiben und zum Ausschneiden drucken', 'taschenkarte karteikarte drucken spickzettel'],
     ['funk', 'Funk', 'i-funk', 'NATO-Alphabet als Karteikarten, Kennungen buchstabieren', 'funk nato alphabet buchstabiertafel alfa bravo'],
     ['lernen', 'Lernen', 'i-lernen', 'Lernkarten und Quiz: Dienstgrade, Zeichen, Fahrzeuge', 'quiz lernkarten'],
     ['checklisten', 'Checklisten', 'i-checkliste', 'Packlisten für Übung, Lehrgang, Einsatz und Wache', 'packliste'],
@@ -116,6 +119,49 @@ function ckUrlaub() {
   return kontoWert('urlaub', 'neu', j) + kontoWert('urlaub', 'alt', j) - genutzt;
 }
 
+// Countdown: kommende Termine mit Datum (Urlaub, Stufe, Beförderung, Dienstzeitende), sortiert
+function ckTermine(pr) {
+  var heute = new Date(); heute.setHours(0, 0, 0, 0);
+  var t = [], h = iso(heute);
+  var u = UZ.eintraege.filter(function (e) { return e.art === 'urlaub' && e.von > h; }).sort(function (a, b) { return a.von < b.von ? -1 : 1; })[0];
+  if (u) t.push({ titel: 'Urlaub', d: vonIso(u.von), unter: 'ab ' + datumText(vonIso(u.von)) + ' · ' + tageText(arbeitstage(u.von, u.bis)) + (u.status === 'genehmigt' ? '' : ' (geplant)'), ziel: 'urlaub' });
+  if (pr && pr.a && PROF.stufeSeit) {
+    var dat = vonIso(PROF.stufeSeit + '-01');
+    for (var s = pr.stufe; s < STUFE_MAX; s++) { var lz = D.stufenlaufzeit[s]; if (!lz) break; dat = plusMonate(dat, lz * 12); if (dat > heute) { t.push({ titel: 'Stufe ' + (s + 1), d: dat, unter: 'ab ' + datumText(dat), ziel: 'profil' }); break; } }
+  }
+  if (pr) {
+    var bd = null, bn = '';
+    if (typeof BF !== 'undefined' && BF.dg === pr.d.id && BF.laufbahn && typeof bfRechnen === 'function') {
+      var r = bfRechnen(Object.assign({}, BF, { eintritt: BF.eintritt || PROF.eintritt }));
+      if (r && r.liste && r.liste.length && !r.liste[0].erreicht) { bd = r.liste[0].termin; bn = r.liste[0].name; }
+    } else {
+      var i = BEF_FOLGE.indexOf(pr.d.id), nx = i >= 0 ? BEF_FOLGE[i + 1] : null;
+      if (nx && BEF_MONATE[nx] && PROF.eintritt) { bd = plusMonate(vonIso(PROF.eintritt), BEF_MONATE[nx]); var nd = dgById(nx); bn = nd.n[PROF.tsk] || nd.n.heer; }
+    }
+    if (bd && bd > heute) t.push({ titel: 'Beförderung', d: bd, unter: (bn ? bn + ' · ' : '') + 'frühestens ' + datumText(bd), ziel: 'befoerderung' });
+  }
+  if (PROF && PROF.dzEnde && vonIso(PROF.dzEnde) >= heute) t.push({ titel: 'Dienstzeitende', d: vonIso(PROF.dzEnde), unter: datumText(vonIso(PROF.dzEnde)), ziel: 'dienstzeitende' });
+  t.forEach(function (x) { x.tage = Math.round((x.d - heute) / 864e5); });
+  return t.sort(function (a, b) { return a.d - b.d; });
+}
+function ckCountdown(pr) {
+  var t = ckTermine(pr), o = $('ck-countdown');
+  o.hidden = !t.length; if (!t.length) return;
+  var n = t[0], tz = function (x) { return x.tage === 0 ? 'heute' : x.tage === 1 ? 'morgen' : 'in ' + x.tage.toLocaleString('de-DE') + ' Tagen'; };
+  o.innerHTML = '<a class="ck-cd-gross" href="#' + n.ziel + '"><b>' + (n.tage > 1 ? n.tage.toLocaleString('de-DE') : tz(n)) + '</b><span>' + (n.tage > 1 ? 'Tage bis ' : '') + esc(n.titel) + '</span><small>' + esc(n.unter) + '</small></a>' +
+    (t.length > 1 ? '<div class="ck-cd-liste">' + t.slice(1).map(function (x) { return '<a href="#' + x.ziel + '"><span>' + esc(x.titel) + '<small>' + esc(x.unter) + '</small></span><b>' + tz(x) + '</b></a>'; }).join('') + '</div>' : '');
+}
+// Erinnerung an die Datensicherung: mit Profil, wenn noch nie oder vor mehr als 30 Tagen gesichert
+var CK_SICH_KEY = 'meinkamerad-sicherung';
+function ckSicherung() { try { return JSON.parse(localStorage.getItem(CK_SICH_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function ckSicherungHinweis(pr) {
+  var s = ckSicherung(), h = iso(new Date()), o = $('ck-sicherung');
+  var alt = s.zuletzt ? Math.round((vonIso(h) - vonIso(s.zuletzt)) / 864e5) : null;
+  var zeigen = !!pr && (alt === null || alt > 30) && !(s.spaeter && s.spaeter > h);
+  o.hidden = !zeigen; if (!zeigen) return;
+  o.innerHTML = '<div><b>' + (alt === null ? 'Noch keine Datensicherung' : 'Letzte Sicherung vor ' + alt + ' Tagen') + '</b><small>Deine Daten liegen nur auf diesem Gerät. Eine Sicherung schützt sie, z. B. beim Handywechsel.</small></div>' +
+    '<div class="ck-chips"><a class="ck-chip voll" href="#profil" data-ck-sichern>Jetzt sichern</a><button type="button" class="ck-chip" data-ck-sich-spaeter>Später</button></div>';
+}
 // Schritte der Einrichtung: [erledigt, Titel, Text, Ziel]
 function ckSchritte() {
   var j = new Date().getFullYear(), pr = ckProfil();
@@ -168,6 +214,8 @@ function renderCockpit() {
       '<div class="ck-chips"><a class="ck-chip voll" href="#profil">Profil anlegen</a><a class="ck-chip" href="#rechner">Zum Rechner</a></div>';
   }
 
+  ckCountdown(pr);
+  ckSicherungHinweis(pr);
   // Kleine Karten: Stufe, Beförderung, Urlaub, DuZ
   var st = ckStufe(pr), bf = ckBefoerderung(pr), j = new Date().getFullYear(), duz = ckDuz(pr);
   var karten = [
@@ -226,5 +274,11 @@ $('ck-treffer').addEventListener('click', function (e) {
 $('view-start').addEventListener('click', function (e) {
   if (e.target.closest('[data-ck-zu]')) { CK.einrichtungZu = true; ckSpeichern(); renderCockpit(); }
   if (e.target.closest('[data-ck-rechner]')) { profilAnwenden(); fuelleDienstgrade(); render(); location.hash = '#rechner'; }
+  if (e.target.closest('[data-ck-sich-spaeter]')) {
+    var sch = ckSicherung(); sch.spaeter = iso(plusTage(new Date(), 14));
+    try { localStorage.setItem(CK_SICH_KEY, JSON.stringify(sch)); } catch (err) { /* nicht speicherbar */ }
+    renderCockpit();
+  }
+  if (e.target.closest('[data-ck-sichern]')) setTimeout(function () { var el = $('p-sichern'); if (el) el.scrollIntoView({ block: 'start' }); }, 120);
 });
 if (aktuelleAnsicht === 'start') renderCockpit();
