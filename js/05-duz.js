@@ -6,6 +6,10 @@ if (!window.MK_DATEN) throw new Error('daten.js fehlt');
 var DUZ_KEY = 'meinkamerad-duz';
 var DUZ_MAX_TAGE = 7;
 var RX_DT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+// Art des Dienstes; für die DuZ zählen nur Dienst und Bereitschaftsdienst (Rufbereitschaft und Reisezeit nicht)
+var DIENST_ARTEN = { dienst: 'Dienst', bereit: 'Bereitschaftsdienst', ruf: 'Rufbereitschaft', reise: 'Dienstreise', reiseSelbst: 'Dienstreise, selbst gefahren' };
+function dienstArt(x) { return DIENST_ARTEN[x && x.art] ? x.art : 'dienst'; }
+function zaehltDuz(x) { var a = dienstArt(x); return a === 'dienst' || a === 'bereit'; }
 function duzLaden() {
   try {
     var j = JSON.parse(localStorage.getItem(DUZ_KEY) || 'null');
@@ -41,13 +45,13 @@ function duzKategorie(datum, min, land) {
 // Minuten je Kategorie; mit monat (JJJJ-MM) nur die Minuten in diesem Monat
 function duzDienstAuswerten(x, monat, land) {
   var start = minuten(x.start.slice(11)), dauer = duzDauer(x), tag0 = vonIso(x.start.slice(0, 10));
-  var r = { so: 0, sa: 0, na: 0, dauer: dauer, imMonat: 0 }, tage = {};
+  var r = { so: 0, sa: 0, na: 0, dauer: dauer, imMonat: 0 }, tage = {}, duz = zaehltDuz(x);
   for (var m = 0; m < dauer; m++) {
     var abs = start + m, off = Math.floor(abs / 1440);
     var tag = tage[off] || (tage[off] = iso(plusTage(tag0, off)));
     if (monat && tag.slice(0, 7) !== monat) continue;
     r.imMonat++;
-    var k = duzKategorie(tag, abs % 1440, land);
+    var k = duz && duzKategorie(tag, abs % 1440, land);
     if (k) r[k]++;
   }
   return r;
@@ -84,8 +88,10 @@ function renderDuzListe(land, h) {
     if (r.sa) teile.push(stdText(r.sa, true) + ' Samstag');
     if (r.na) teile.push(stdText(r.na, true) + ' nachts');
     var ft = [x.start.slice(0, 10), x.ende.slice(0, 10)].map(function (t) { return feiertage(vonIso(t).getFullYear(), land)[t]; }).filter(Boolean);
+    var art = dienstArt(x);
     return '<div class="fav-item"><div class="zeile" style="cursor:default"><span class="n">' + dtKurz(x.start) + ' bis ' + dtKurz(x.ende) + '</span><span class="r">' + stdText(r.dauer, true) + '</span>' +
-      '<span class="s">' + (ft.length ? ft.join(', ') + ' · ' : '') + (r.imMonat !== r.dauer ? stdText(r.imMonat, true) + ' in diesem Monat · ' : '') + (teile.length ? teile.join(', ') : 'keine ungünstigen Zeiten') + '</span></div>' +
+      '<span class="s">' + (art !== 'dienst' ? DIENST_ARTEN[art] + (art === 'ruf' ? ', ' + stdText(x.einsatz || 0, true) + ' im Einsatz' : '') + ' · ' : '') + (ft.length ? ft.join(', ') + ' · ' : '') + (r.imMonat !== r.dauer ? stdText(r.imMonat, true) + ' in diesem Monat · ' : '') +
+      (!zaehltDuz(x) ? 'zählt nicht für die DuZ' : teile.length ? teile.join(', ') : 'keine ungünstigen Zeiten') + '</span></div>' +
       '<span class="u-eintrag-akt"><button type="button" data-duz-weg="' + x.id + '" aria-label="Dienst ab ' + dtKurz(x.start) + ' löschen">Löschen</button></span></div>';
   }).join('');
   var S = D.duz.saetze;
