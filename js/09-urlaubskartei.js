@@ -97,7 +97,7 @@ function zahl(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
 // Dienstzeitausgleich: Rest des Vorjahres wird übernommen, solange „Aus Vorjahr“ nicht selbst eingetragen ist
 function dzaHatDaten(j) {
   var k = UZ.konten[j] && UZ.konten[j].dza;
-  return !!(k && (typeof k.neu === 'number' || typeof k.alt === 'number')) ||
+  return !!(k && (typeof k.neu === 'number' || typeof k.alt === 'number')) || !!maJahrStd(j) ||
     UZ.eintraege.some(function (e) { return e.art === 'dza' && +e.von.slice(0, 4) <= j && +e.bis.slice(0, 4) >= j; });
 }
 function dzaVerbraucht(j) {
@@ -106,9 +106,11 @@ function dzaVerbraucht(j) {
 function dzaUebertrag(j, tiefe) {
   var v = j - 1;
   if (tiefe > 15 || !dzaHatDaten(v)) return 0;
-  var rest = kontoWert('dza', 'neu', v, tiefe + 1) + kontoWert('dza', 'alt', v, tiefe + 1) - dzaVerbraucht(v);
+  var rest = kontoWert('dza', 'neu', v, tiefe + 1) + maJahrStd(v) + kontoWert('dza', 'alt', v, tiefe + 1) - dzaVerbraucht(v);
   return Math.max(0, Math.round(rest * 100) / 100);
 }
+// Mehrarbeit aus „Dienstzeit“ (js/38-stempeluhr.js), zählt zusätzlich zum Feld des Jahres
+function maJahrStd(j) { return typeof mhJahr === 'function' ? mhJahr(j) : 0; }
 function dzaUebertragAuto(j) { var k = UZ.konten[j] && UZ.konten[j].dza; return !(k && typeof k.alt === 'number') && dzaHatDaten(j - 1); }
 // Dienste, die an diesem Tag stattfinden (Ende genau um 0 Uhr zählt nicht mehr)
 function diensteAm(s) {
@@ -194,7 +196,8 @@ function renderKonten(j) {
   $('u-konten').innerHTML = KONTEN.map(function (k) {
     var neu = kontoWert(k.art, 'neu', j), alt = kontoWert(k.art, 'alt', j), s = summe[k.art];
     var id = 'u-k-' + k.art, eh = k.stunden ? ' Std.' : '', ehL = k.stunden ? ' (Std.)' : '';
-    var uebrig = neu + alt - s.gen - s.gepl;
+    var ma = k.art === 'dza' ? maJahrStd(j) : 0;
+    var uebrig = neu + ma + alt - s.gen - s.gepl;
     var stand = 'Genehmigt ' + zahl(s.gen) + eh + ' · geplant ' + zahl(s.gepl) + eh;
     if (k.stunden) stand += (s.tage ? ' (' + tageText(s.tage) + ')' : '') + '</div><div class="u-dz-kurz">Dienstzeiten: ' + zahl(wochenStunden()) + ' Std. je Woche · <a href="#profil">im Profil ändern</a></div><div hidden>';
     return '<div class="u-konto" style="--kfarbe:' + k.farbe + (k.rand ? ';--krand:' + k.rand : '') + '">' +
@@ -203,7 +206,7 @@ function renderKonten(j) {
       '<div class="felder">' +
       '<div><label for="' + id + '-neu">' + j + ehL + '</label><input type="number" id="' + id + '-neu" data-konto="' + k.art + '" data-feld="neu" min="0" max="' + (k.stunden ? 2000 : 366) + '" step="0.5" inputmode="decimal" value="' + neu + '"></div>' +
       '<div><label for="' + id + '-alt">Aus ' + (j - 1) + ehL + '</label><input type="number" id="' + id + '-alt" data-konto="' + k.art + '" data-feld="alt" min="0" max="' + (k.stunden ? 2000 : 366) + '" step="0.5" inputmode="decimal" value="' + alt + '"></div>' +
-      '</div><div class="stand">' + stand + '</div>' +
+      '</div>' + (ma ? '<div class="u-dz-kurz">Dazu ' + zahl(ma) + ' Std. Mehrarbeit aus <a href="#duz">Dienstzeit</a></div>' : '') + '<div class="stand">' + stand + '</div>' +
       (k.art === 'dza' && dzaUebertragAuto(j) ? '<div class="u-dz-kurz">' + zahl(alt) + ' Std. automatisch aus ' + (j - 1) + ' übernommen (Rest des Vorjahres). Selbst eintragen überschreibt den Wert.</div>' : '') +
       (k.art === 'dza' && !wochenStunden() ? '<div class="u-dz-kurz">Trag deine Dienstzeiten ein, sonst zieht ein Ausgleichstag keine Stunden ab.</div>' : '') +
       (k.art === 'urlaub' && !uAnspruchGesetzt(j) ? '<div class="u-bestaetigen"><span>Steht dir ' + zahl(neu) + ' Tage Urlaub für ' + j + ' zu' + (alt ? ' und ' + zahl(alt) + ' aus ' + (j - 1) : '') + '? Sonst oben ändern.</span><button type="button" class="u-haken" data-u-bestaetigen aria-label="Stimmt, so übernehmen" title="Stimmt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>' : '') +

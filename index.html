@@ -93,6 +93,7 @@
     <div class="ck-inhalt" id="ck-inhalt">
       <section class="ck-einrichten" id="ck-einrichten" aria-label="Einrichtung" hidden></section>
       <div class="ck-hero" id="ck-hero"></div>
+      <div class="ck-stempel" id="ck-stempel"></div>
       <div class="ck-countdown" id="ck-countdown" hidden></div>
       <div class="ck-sicherung" id="ck-sicherung" hidden></div>
       <div class="ck-stats" id="ck-stats"></div>
@@ -305,7 +306,12 @@
   </section>
 
   <!-- DUZ -->
-  <section class="view" id="view-duz" aria-label="DuZ-Rechner" hidden>
+  <section class="view" id="view-duz" aria-label="Dienstzeit" hidden>
+    <section class="panel st-panel" aria-labelledby="st-titel">
+      <h2 id="st-titel">Stempeluhr</h2>
+      <div id="st-uhr"></div>
+      <p class="u-meldung" id="st-meldung" aria-live="polite"></p>
+    </section>
     <section class="panel">
       <h2>Dein Dienstgrad</h2>
       <div class="u-felder">
@@ -342,6 +348,25 @@
         <div class="liste" id="duz-liste"></div>
         <dl class="info" id="duz-summe"></dl>
       <p id="duz-v-betrag"></p>
+    </section>
+    <section class="panel" aria-labelledby="mh-titel">
+      <h2 id="mh-titel">Mehrarbeit</h2>
+      <p class="hint">Je Dienst zählt die Zeit außerhalb deiner normalen Dienstzeit (Dienstzeiten im <a href="#profil">Profil</a>). An Wochenenden und Feiertagen zählt der ganze Dienst. Gezählt wird 1 : 1. Die Summe fließt ins Überstundenkonto der <a href="#urlaub">Urlaubskartei</a>.</p>
+      <div id="mh-summe"></div>
+      <div class="liste" id="mh-liste"></div>
+      <h3 class="mh-unter">Von Hand eintragen</h3>
+      <p class="hint" style="margin-top:0">Zum Beispiel Mehrarbeit ohne gestempelten Dienst. Mit „Abziehen“ kannst du korrigieren.</p>
+      <div class="u-felder">
+        <div><label class="label" for="mh-datum" style="display:block">Tag</label><input type="date" id="mh-datum"></div>
+        <div><label class="label" for="mh-std" style="display:block">Stunden</label><input type="number" id="mh-std" min="0" max="100" step="0.25" inputmode="decimal" placeholder="2,5"></div>
+      </div>
+      <div class="seg" id="mh-art" role="radiogroup" aria-label="Dazu oder abziehen" style="margin-top:12px">
+        <label><input type="radio" name="mh-art" value="1" checked><span>Dazu</span></label>
+        <label><input type="radio" name="mh-art" value="-1"><span>Abziehen</span></label>
+      </div>
+      <div class="u-felder einspaltig" style="margin-top:12px"><div><label class="label" for="mh-notiz" style="display:block">Notiz (freiwillig)</label><input type="text" id="mh-notiz" maxlength="60" placeholder="Übung, Ausbildung …" autocomplete="off"></div></div>
+      <div class="dg-aktionen"><button type="button" class="knopf sekundaer" id="mh-add">Mehrarbeit hinzufügen</button></div>
+      <p class="u-meldung" id="mh-meldung" aria-live="polite"></p>
     </section>
     <section class="panel">
       <h2>Übersicht</h2>
@@ -405,7 +430,7 @@
       </div>
       <div class="u-kal" id="u-kal" role="grid"></div>
       <div class="u-legende"><span class="l-ug">Erholungsurlaub</span><span class="l-dza">Dienstzeitausgleich</span><span class="l-so">Sonderurlaub</span><span class="l-atb">ATB</span><span class="l-gepl">Geplant (gestrichelt)</span><span class="l-ft">Feiertag</span><span class="l-di" id="u-leg-dienst" hidden>Dienst</span><span id="u-leg-tags"></span></div>
-      <label class="check" for="u-dienste-zeigen"><input type="checkbox" id="u-dienste-zeigen"><span class="t">Dienste aus dem DuZ-Rechner anzeigen</span></label>
+      <label class="check" for="u-dienste-zeigen"><input type="checkbox" id="u-dienste-zeigen"><span class="t">Dienste aus „Dienstzeit“ anzeigen</span></label>
       <p class="hint" id="u-feiertage-monat"></p>
     </section>
 
@@ -977,7 +1002,7 @@
 
   <!-- PROFIL -->
   <section class="view" id="view-profil" aria-label="Mein Profil" hidden>
-    <p class="lede">Einmal eintragen, Rechner, DuZ-Rechner und Urlaubskartei übernehmen es. Gespeichert wird nur in diesem Browser, nicht auf einem Server.</p>
+    <p class="lede">Einmal eintragen, Rechner, Dienstzeit und Urlaubskartei übernehmen es. Gespeichert wird nur in diesem Browser, nicht auf einem Server.</p>
     <section class="panel">
       <h2>Dienstgrad</h2>
       <div class="u-felder einspaltig p-felder">
@@ -1029,7 +1054,7 @@
     <section class="panel">
       <h2>Standort</h2>
       <div class="u-felder einspaltig p-felder"><div><label class="label" for="p-land" style="display:block">Bundesland</label><select id="p-land"></select></div></div>
-      <p class="hint">Für die Feiertage in Urlaubskartei und DuZ-Rechner.</p>
+      <p class="hint">Für die Feiertage in Urlaubskartei und Dienstzeit.</p>
     </section>
     <section class="panel">
       <h2>Dienstzeiten <span class="u-anz" id="p-dz-summe"></span></h2>
@@ -1705,5 +1730,6 @@
 <script src="js/35-dtg.js"></script>
 <script src="js/36-marsch.js"></script>
 <script src="js/37-taschenkarten.js"></script>
+<script src="js/38-stempeluhr.js"></script>
 </body>
 </html>
