@@ -183,7 +183,7 @@ var P_BEREICHE = { 'meinkamerad-profil': ['Profil'], 'meinkamerad-urlaub': ['Url
   'meinkamerad-marsch': ['Marschplaner', 'etappen', 'Teilstrecken', 'Teilstrecke'], 'meinkamerad-favoriten': ['Favoriten'], 'meinkamerad-checklisten': ['Checklisten'], 'meinkamerad-lernen': ['Lernstand'],
   'meinkamerad-funk': ['Funk-Lernstand'], 'meinkamerad-befoerderung': ['Beförderung'], 'meinkamerad-dienstzeitende': ['Dienstzeitende'], 'meinkamerad-reise': ['Reisekosten'],
   'meinkamerad-assessment': ['Assessment'], 'meinkamerad-dtg': ['DTG-Zonen'],
-  'meinkamerad-mehrarbeit': ['Mehrarbeit', '', 'Einträge', 'Eintrag'], 'meinkamerad-stempel': ['Stempeluhr'] };
+  'meinkamerad-mehrarbeit': ['Mehrarbeit', '', 'Einträge', 'Eintrag'], 'meinkamerad-stempel': ['Stempeluhr'], 'meinkamerad-stempel-art': ['Stempeluhr-Art'] };
 // Inhalt einer Sicherung als Liste „Lagekarten (3)“; Bilder der Lagekarten werden mitgezählt
 function pSicherungInhalt(eintraege) {
   var teile = [], bilder = 0;

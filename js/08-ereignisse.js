@@ -104,12 +104,18 @@ $('duz-start-tag').addEventListener('change', function (e) {
 $('duz-add').addEventListener('click', function () {
   var st = $('duz-start-tag').value, sz = $('duz-start-zeit').value, et = $('duz-ende-tag').value, ez = $('duz-ende-zeit').value;
   if (!st || !sz || !et || !ez) { duzMeldung('Bitte Beginn und Ende jeweils mit Tag und Uhrzeit eintragen.', true); return; }
-  var neu = { id: 'd' + Date.now(), start: st + 'T' + sz, ende: et + 'T' + ez };
+  var neu = { id: 'd' + Date.now(), start: st + 'T' + sz, ende: et + 'T' + ez }, art = $('duz-art').value;
+  if (art !== 'dienst' && DIENST_ARTEN[art]) neu.art = art;
   if (neu.ende <= neu.start) {
     duzMeldung('Das Ende liegt nicht nach dem Beginn.' + (et === st ? ' Geht der Dienst über Mitternacht, beim Ende den nächsten Tag wählen.' : ''), true);
     return;
   }
   if (duzDauer(neu) > DUZ_MAX_TAGE * 1440) { duzMeldung('Ein Dienst darf höchstens ' + DUZ_MAX_TAGE + ' Tage dauern. Bitte in mehrere Dienste aufteilen.', true); return; }
+  if (art === 'ruf') {
+    var ein = Math.round(parseFloat(String($('duz-einsatz').value || '0').replace(',', '.')) * 60);
+    if (!isFinite(ein) || ein < 0 || ein > duzDauer(neu)) { duzMeldung('Die Einsatzzeit muss zwischen 0 und der Dauer der Rufbereitschaft liegen.', true); return; }
+    neu.einsatz = ein;
+  }
   var konflikt = DUZ_DIENSTE.filter(function (x) { return x.start < neu.ende && neu.start < x.ende; })[0];
   if (konflikt) { duzMeldung('Überschneidet sich mit dem Dienst ' + dtKurz(konflikt.start) + ' bis ' + dtKurz(konflikt.ende) + '.', true); return; }
   DUZ_DIENSTE.push(neu);
@@ -117,7 +123,8 @@ $('duz-add').addEventListener('click', function () {
   duzSpeichern();
   if (!duzImMonat(neu, state.duzMonat)) state.duzMonat = st.slice(0, 7);
   var r = duzDienstAuswerten(neu, '', UZ.land);
-  duzMeldung('Dienst eingetragen: ' + stdText(r.dauer, true) + ', davon ' + stdText(r.so + r.sa + r.na, true) + ' zu ungünstigen Zeiten.');
+  duzMeldung(DIENST_ARTEN[dienstArt(neu)] + ' eingetragen: ' + stdText(r.dauer, true) + (zaehltDuz(neu) ? ', davon ' + stdText(r.so + r.sa + r.na, true) + ' zu ungünstigen Zeiten.' : '. Zählt nicht für die DuZ.'));
+  $('duz-einsatz').value = '';
   duzFormVorbelegen();
   render();
 });

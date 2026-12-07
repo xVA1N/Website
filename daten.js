@@ -161,6 +161,27 @@ window.MK_DATEN = {
     }
   },
 
+  /* ---------- Arbeitszeit und Mehrarbeit (Seite „Dienstzeit“) ---------- */
+  arbeitszeit: {
+    quelle: "Soldatenarbeitszeitverordnung (SAZV) §§ 7, 11, 12, 13, 15, zuletzt geändert durch Art. 5 V v. 6.3.2025, BGBl. 2025 I Nr. 78; § 30c Abs. 2 Soldatengesetz",
+    abgerufen: "7. Dezember 2026 (gesetze-im-internet.de, buzer.de)",
+    // § 7 Abs. 1 SAZV: nach spätestens 6 Std. mindestens 30 Min., bei mehr als 9 Std. mindestens 45 Min. Pause
+    pausen: [[360, 30], [540, 45]],   // [mehr als Minuten Dienst, Minuten Pause]
+    // § 7 SAZV i. V. m. § 17a EZulV: Pausen zählen als Arbeitszeit ab 35 Nachtdienststunden im Kalendermonat
+    pauseNachtStunden: 35,
+    // § 12 SAZV: Rufbereitschaft ist keine Arbeitszeit; über 10 Std. im Monat wird 1/8 ausgeglichen
+    rufFreiStunden: 10,
+    rufAnteil: 1 / 8,
+    // § 11 SAZV: von der nicht anrechenbaren Reisezeit außerhalb der Dienstzeit 1/3 als Freizeitausgleich
+    reiseAnteil: 1 / 3,
+    // § 30c Abs. 2 SG: Dienstbefreiung, wenn Mehrarbeit mehr als 5 Std. im Monat beträgt, „für diese Mehrarbeit“
+    mehrarbeitGrenze: 5,
+    // § 30c Abs. 2 SG: Ausschlussfrist 1 Jahr, für Soldaten in den Streitkräften auf 6 Monate verkürzbar.
+    // 6 Monate: Angabe des Nutzers für seine Einheit. Gerechnet ab Ende des Monats, in dem die Mehrarbeit anfiel (eigene Annahme).
+    fristMonate: 6,
+    fristHerkunft: "Angabe des Nutzers"
+  },
+
   /* ---------- Urlaubskartei ---------- */
   urlaub: {
     // Vorschlag für den Jahresanspruch in Arbeitstagen (5-Tage-Woche). Jeder Nutzer kann ihn in der

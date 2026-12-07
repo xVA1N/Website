@@ -39,7 +39,7 @@ function duzVevents(liste, stamp) {
     var r = duzDienstAuswerten(x, '', UZ.land);
     z.push('BEGIN:VEVENT', 'UID:' + x.id + '@meinkamerad', 'DTSTAMP:' + stamp,
       'DTSTART:' + x.start.replace(/[-:]/g, '') + '00', 'DTEND:' + x.ende.replace(/[-:]/g, '') + '00',
-      'SUMMARY:Dienst', 'DESCRIPTION:' + icsText(stdText(r.dauer, true) + ', davon ' + stdText(r.so + r.sa + r.na, true) + ' zu ungünstigen Zeiten'),
+      'SUMMARY:' + icsText(DIENST_ARTEN[dienstArt(x)]), 'DESCRIPTION:' + icsText(stdText(r.dauer, true) + (zaehltDuz(x) ? ', davon ' + stdText(r.so + r.sa + r.na, true) + ' zu ungünstigen Zeiten' : '')),
       'END:VEVENT');
   });
   return z;
