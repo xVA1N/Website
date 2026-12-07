@@ -10,7 +10,7 @@ var CK_BEREICHE = [
     ['dienstgrade', 'Dienstgrade', 'i-rank', 'Alle Dienstgrade mit Besoldungsgruppe, nach Laufbahn sortiert', 'rang abzeichen'],
     ['zulagen', 'Zulagen', 'i-plus', 'Stellenzulagen und Auslandsverwendungszuschlag', 'avz auslandseinsatz stellenzulage'],
     ['vergleich', 'Vergleich', 'i-vgl', 'Zwei oder mehr Dienstgrade nebeneinander', ''],
-    ['duz', 'DuZ', 'i-clock', 'Dienste zu ungünstigen Zeiten, Zulage je Monat', 'wache nachtdienst wochenende zulage'],
+    ['duz', 'Dienstzeit', 'i-clock', 'Stempeluhr, Mehrarbeit und DuZ (Dienste zu ungünstigen Zeiten)', 'duz stempeluhr stempeln mehrarbeit überstunden wache nachtdienst wochenende zulage'],
     ['dienstzeitende', 'Dienstzeitende', 'i-dze', 'SaZ: Berufsförderung, Übergangsgebührnisse und Übergangsbeihilfe', 'saz soldat auf zeit uegn übergangsgebührnisse übergangsbeihilfe bfd berufsförderung svg'],
     ['reise', 'Reisekosten', 'i-reise', 'Dienstreise und Trennungsgeld grob ausrechnen', 'reisekosten dienstreise tagegeld trennungsgeld pendeln brkg tgv km pauschale'],
     ['urlaub', 'Urlaub', 'i-cal', 'Urlaubskartei mit Überstunden, ATB, Feiertagen und Brückentagen', 'urlaubskartei dienstzeitausgleich feiertage'],

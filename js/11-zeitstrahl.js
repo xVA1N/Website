@@ -67,7 +67,7 @@ function renderZeitstrahl(p, d, bg) {
   }).join('') + '</ol>' : '') +
     (hinweise.length ? '<p class="hint">' + hinweise.map(esc).join(' ') + '</p>' : '') +
     '<div class="dg-aktionen"><button type="button" class="knopf sekundaer" id="p-kalender">' + kalenderLabel('Alle meine Termine in den Kalender') + '</button></div>' +
-    '<p class="hint" style="margin-top:6px">Übernimmt alle kommenden Termine auf einmal: Zeitstrahl, Urlaub und Markierungen aus der Urlaubskartei sowie Dienste aus dem DuZ-Rechner. Jeder Termin hat eine feste Kennung, damit dein Kalender ihn beim erneuten Übernehmen wiedererkennen kann.</p>' +
+    '<p class="hint" style="margin-top:6px">Übernimmt alle kommenden Termine auf einmal: Zeitstrahl, Urlaub und Markierungen aus der Urlaubskartei sowie Dienste aus „Dienstzeit“. Jeder Termin hat eine feste Kennung, damit dein Kalender ihn beim erneuten Übernehmen wiedererkennen kann.</p>' +
     '<p class="u-meldung" id="p-kalender-meldung" aria-live="polite"></p>' +
     '<p class="hint">Der Stufenaufstieg setzt anforderungsgerechte Leistungen voraus, Zeiten ohne Bezüge verschieben ihn (§ 27 BBesG). Ob befördert wird, hängt von Eignung, Leistung und freien Stellen ab.</p>';
 }
