@@ -71,7 +71,7 @@ Die Kürzel der Dienstgrade (hfw, ostgefr usw.) stehen als Liste direkt darüber
 
 ## Startseite
 
-Die Startseite (`js/24-cockpit.js`) zeigt oben Dienstgrad mit Abzeichen und eine Suche über Werkzeuge, Dienstgrade und Lexikon. Darunter stehen das geschätzte Netto des laufenden Monats (wie im Rechner: Grundgehalt, Amtszulage, Familienzuschlag, DuZ des Monats steuerfrei) und vier Karten: nächste Erfahrungsstufe, nächste Beförderung (aus dem Beförderungsrechner, bei Mannschaften aus dem Diensteintritt), Resturlaub laut Urlaubskartei und DuZ im laufenden Monat. Fehlt etwas, zeigt die Karte „… eintragen“ und führt an die richtige Stelle. Solange nicht alles eingetragen ist, steht oben „Richte MeinKamerad ein“ mit den offenen Schritten (Dienstgrad und Stufe, Steuerklasse und Familie, Diensteintritt und „in der Stufe seit“, Urlaubsanspruch, letzte Beförderung, Dienste); mit Profil lässt sich der Hinweis mit „Später“ ausblenden (`meinkamerad-start`). Darunter alle 22 Werkzeuge als Symbole und der Rechtsstand zum Aufklappen. `werkzeuge/start-test.js` prüft leere, teilweise und volle Daten, Netto gegen den Rechner, Suche und dunkle Darstellung.
+Die Startseite (`js/24-cockpit.js`) zeigt oben Dienstgrad mit Abzeichen und eine Suche über Werkzeuge, Dienstgrade und Lexikon. Darunter stehen das geschätzte Netto des laufenden Monats (wie im Rechner: Grundgehalt, Amtszulage, Familienzuschlag, DuZ des Monats steuerfrei) und vier Karten: nächste Erfahrungsstufe, nächste Beförderung (aus dem Beförderungsrechner, bei Mannschaften aus dem Diensteintritt), Resturlaub laut Urlaubskartei und DuZ im laufenden Monat. Fehlt etwas, zeigt die Karte „… eintragen“ und führt an die richtige Stelle. Solange nicht alles eingetragen ist, steht oben „Richte MeinKamerad ein“ mit den offenen Schritten (Dienstgrad und Stufe, Steuerklasse und Familie, Diensteintritt und „in der Stufe seit“, Urlaubsanspruch, letzte Beförderung, Dienste); mit Profil lässt sich der Hinweis mit „Später“ ausblenden (`meinkamerad-start`). Darunter alle 25 Werkzeuge als Symbole und der Rechtsstand zum Aufklappen. `werkzeuge/start-test.js` prüft leere, teilweise und volle Daten, Netto gegen den Rechner, Suche und dunkle Darstellung.
 
 ## Mein Profil
 
@@ -110,6 +110,15 @@ Die Seite „Dienstzeitende SaZ“ (`js/27-dienstzeitende.js`, Abschnitt „Dien
 ## Kalender
 
 Alle Kalender-Knöpfe (Urlaubskartei, DuZ, Beförderung, Dienstzeitende, Profil) laufen über `kalenderAusgeben()` in `js/26-kalender.js`. Auf iPhone und iPad legt die Seite die `.ics` in den Browser-Speicher (Cache `mk-kalender`), der Service Worker liefert sie unter `kalender/<name>.ics` als `text/calendar` aus, und Safari zeigt direkt das Kalender-Fenster mit „Alle hinzufügen“. Die Knöpfe heißen dort „In Apple Kalender übernehmen“. Ohne Service Worker (erster Besuch, andere Geräte) wird die Datei wie bisher heruntergeladen. Im Profil übernimmt „Alle meine Termine in den Kalender“ alle kommenden Termine auf einmal: Zeitstrahl, Urlaub und Markierungen, Dienste. Jeder Termin hat eine feste UID (`dienstzeitende@meinkamerad`, `stufe-5@meinkamerad`, Urlaubs- und Dienst-IDs). Ein Kalender-Abo, das sich selbst aktualisiert, ginge nur mit Server.
+
+## DTG, Marschplaner, Taschenkarten, Countdown, Datensicherung
+
+- **DTG und Zeit** (`js/35-dtg.js`, Ansicht `dtg`): laufende Uhr in J (Ortszeit), Z und frei wählbaren Zonen, aktuelle DTG zum Kopieren, Umrechnen (Datum, Uhrzeit, Zone → DTG in der Zone und in Z) und DTG lesen (auch mit deutschen Monatsnamen). Zonen nach bundeswehr.de (Luftwaffe, 15.08.2022), Schreibweise TTHHMM Zone MON JJ nach NATO-/US-Unterlagen; Monate englisch. Werte in `daten.js` unter `dtg`.
+- **Marschplaner** (`js/36-marsch.js`, Ansicht `marsch`): Teilstrecken mit km, Höhenmetern und Pausen, Marschtabelle mit Uhrzeiten. Faustregel des Deutschen Alpenvereins (300 Hm/h auf, 500 Hm/h ab, 4 km/h; kleineren Wert halbieren und addieren; auf Wunsch alle 2 Stunden 15 Minuten Pause), eigenes Tempo möglich. Als Text oder PowerPoint. Speicher `meinkamerad-marsch`.
+- **Taschenkarten** (`js/37-taschenkarten.js`, Ansicht `taschenkarten`): eigene Karten (Titel, Inhalt), Druck über `window.print()` mit Druck-CSS (`html.druck-tk`, `#tk-druck`): 8 Karten A7 je A4, zu lange Karten kleiner. Speicher `meinkamerad-taschenkarten`.
+- **Countdown** (Startseite, `ckCountdown()` in `js/24-cockpit.js`): nächster Termin groß (Urlaub, Stufe, Beförderung, Dienstzeitende), die übrigen darunter.
+- **Datensicherung** (Profil, `js/10-profil.js`): Übersicht des Inhalts, Dateiname mit Datum, auf iPhone/iPad Teilen-Fenster (Dateien, AirDrop), Vorschau mit Bestätigung vor dem Laden. Erinnerung auf der Startseite, wenn mit Profil noch nie oder vor mehr als 30 Tagen gesichert („Später“ = 14 Tage Ruhe; `meinkamerad-sicherung`).
+`werkzeuge/dtg-marsch-tk-test.js` prüft alles davon.
 
 ## Favoriten für alle Seiten
 
