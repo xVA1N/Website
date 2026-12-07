@@ -111,6 +111,10 @@ Die Seite „Dienstzeitende SaZ“ (`js/27-dienstzeitende.js`, Abschnitt „Dien
 
 Alle Kalender-Knöpfe (Urlaubskartei, DuZ, Beförderung, Dienstzeitende, Profil) laufen über `kalenderAusgeben()` in `js/26-kalender.js`. Auf iPhone und iPad legt die Seite die `.ics` in den Browser-Speicher (Cache `mk-kalender`), der Service Worker liefert sie unter `kalender/<name>.ics` als `text/calendar` aus, und Safari zeigt direkt das Kalender-Fenster mit „Alle hinzufügen“. Die Knöpfe heißen dort „In Apple Kalender übernehmen“. Ohne Service Worker (erster Besuch, andere Geräte) wird die Datei wie bisher heruntergeladen. Im Profil übernimmt „Alle meine Termine in den Kalender“ alle kommenden Termine auf einmal: Zeitstrahl, Urlaub und Markierungen, Dienste. Jeder Termin hat eine feste UID (`dienstzeitende@meinkamerad`, `stufe-5@meinkamerad`, Urlaubs- und Dienst-IDs). Ein Kalender-Abo, das sich selbst aktualisiert, ginge nur mit Server.
 
+## Favoriten für alle Seiten
+
+Jede Seite mit Kachel auf der Startseite lässt sich über den Stern oben rechts als Favorit anheften: `js/24-cockpit.js` ergänzt `SEITEN_FAV` (aus `js/03-favoriten.js`) um alle Einträge aus `CK_BEREICHE`. Neue Kacheln sind damit automatisch favorisierbar. `werkzeuge/favoriten-seiten-test.js` prüft alle Seiten.
+
 ## Befehlsausgabe, Gelände, Funk, BFT, Reisekosten
 
 - **Befehlsausgabe** (`js/30-befehl.js`, Ansicht `befehl`): Assistent Schritt für Schritt (Kopf, 1 Lage, 2 Auftrag, 3 Durchführung, 4 Logistik, 5 Führung und Fernmeldewesen, Anlagen, Fertig). Gliederung aus `daten.js` unter `befehl`, Quelle: Grundmuster Operationsbefehl nach J. Schnell (GenLt a. D.), Lehrunterlage UniBw München. Anlagen: Skizzen aus MeinKamerad und eigene Bilder (verkleinert auf 1600 px, höchstens 8). Ausgabe als PowerPoint (Textfolien über `pxTextFolie()` in `js/29-pptx.js`) oder als Text. Leere Punkte erscheinen als „entfällt“. Speicher: `meinkamerad-befehle`.

@@ -34,6 +34,13 @@ var CK_BEREICHE = [
     ['assessment', 'Assessment', 'i-assessment', 'Einstellungstest üben: Mathe, Logik, Konzentration, Englisch, räumliches Denken, Merkfähigkeit', 'einstellungstest bewerbung test']
   ]]
 ];
+// Jede Seite mit Kachel kann als Favorit angeheftet werden (Stern oben rechts, js/03-favoriten.js)
+CK_BEREICHE.forEach(function (g) {
+  g[2].forEach(function (k) { if (!SEITEN_FAV[k[0]]) SEITEN_FAV[k[0]] = [k[1], k[2], k[3]]; });
+});
+if (typeof renderSeitenStern === 'function') renderSeitenStern();
+if (aktuelleAnsicht === 'favoriten' && typeof renderFavoriten === 'function') renderFavoriten();
+
 var CK_KEY = 'meinkamerad-start';
 var CK = (function () { try { return JSON.parse(localStorage.getItem(CK_KEY) || '{}') || {}; } catch (e) { return {}; } })();
 function ckSpeichern() { try { localStorage.setItem(CK_KEY, JSON.stringify(CK)); } catch (e) { /* nicht speicherbar */ } }
