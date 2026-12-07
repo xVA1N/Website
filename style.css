@@ -1383,3 +1383,4 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
   .tk-karte h3 { margin: 0 0 2mm; font-size: 11pt; border-bottom: 0.3mm solid #000; padding-bottom: 1mm; }
   .tk-karte small { font-size: 6pt; color: #666; text-align: right; }
 }
+.zeile .r .u-std { display: block; font-size: .78rem; font-weight: 500; color: var(--muted); text-align: right; }

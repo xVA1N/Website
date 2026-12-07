@@ -85,14 +85,31 @@ function eintragAm(s) {
 }
 function jahrWert(k, j) { var v = UZ[k][j]; return typeof v === 'number' && v >= 0 ? v : (k === 'anspruch' ? UD.standardAnspruch : 0); }
 // feld: 'neu' (dieses Jahr) oder 'alt' (aus dem Vorjahr). Ältere Speicherstände (anspruch, rest, zusatz) gelten weiter.
-function kontoWert(art, feld, j) {
+function kontoWert(art, feld, j, tiefe) {
   var k = UZ.konten[j] && UZ.konten[j][art], v = k && k[feld];
   if (typeof v === 'number' && v >= 0) return v;
+  if (art === 'dza' && feld === 'alt') return dzaUebertrag(j, tiefe || 0);
   if (art !== 'urlaub') return 0;
   return feld === 'neu' ? jahrWert('anspruch', j) + jahrWert('zusatz', j) : jahrWert('rest', j);
 }
 function zahl(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
 
+// Dienstzeitausgleich: Rest des Vorjahres wird übernommen, solange „Aus Vorjahr“ nicht selbst eingetragen ist
+function dzaHatDaten(j) {
+  var k = UZ.konten[j] && UZ.konten[j].dza;
+  return !!(k && (typeof k.neu === 'number' || typeof k.alt === 'number')) ||
+    UZ.eintraege.some(function (e) { return e.art === 'dza' && +e.von.slice(0, 4) <= j && +e.bis.slice(0, 4) >= j; });
+}
+function dzaVerbraucht(j) {
+  return UZ.eintraege.reduce(function (a, e) { return e.art === 'dza' ? a + ausgleichStunden(e.von, e.bis, j) : a; }, 0);
+}
+function dzaUebertrag(j, tiefe) {
+  var v = j - 1;
+  if (tiefe > 15 || !dzaHatDaten(v)) return 0;
+  var rest = kontoWert('dza', 'neu', v, tiefe + 1) + kontoWert('dza', 'alt', v, tiefe + 1) - dzaVerbraucht(v);
+  return Math.max(0, Math.round(rest * 100) / 100);
+}
+function dzaUebertragAuto(j) { var k = UZ.konten[j] && UZ.konten[j].dza; return !(k && typeof k.alt === 'number') && dzaHatDaten(j - 1); }
 // Dienste, die an diesem Tag stattfinden (Ende genau um 0 Uhr zählt nicht mehr)
 function diensteAm(s) {
   return DUZ_DIENSTE.filter(function (x) { return x.start.slice(0, 10) <= s && (s < x.ende.slice(0, 10) || (s === x.ende.slice(0, 10) && x.ende.slice(11) !== '00:00')); });
@@ -187,6 +204,8 @@ function renderKonten(j) {
       '<div><label for="' + id + '-neu">' + j + ehL + '</label><input type="number" id="' + id + '-neu" data-konto="' + k.art + '" data-feld="neu" min="0" max="' + (k.stunden ? 2000 : 366) + '" step="0.5" inputmode="decimal" value="' + neu + '"></div>' +
       '<div><label for="' + id + '-alt">Aus ' + (j - 1) + ehL + '</label><input type="number" id="' + id + '-alt" data-konto="' + k.art + '" data-feld="alt" min="0" max="' + (k.stunden ? 2000 : 366) + '" step="0.5" inputmode="decimal" value="' + alt + '"></div>' +
       '</div><div class="stand">' + stand + '</div>' +
+      (k.art === 'dza' && dzaUebertragAuto(j) ? '<div class="u-dz-kurz">' + zahl(alt) + ' Std. automatisch aus ' + (j - 1) + ' übernommen (Rest des Vorjahres). Selbst eintragen überschreibt den Wert.</div>' : '') +
+      (k.art === 'dza' && !wochenStunden() ? '<div class="u-dz-kurz">Trag deine Dienstzeiten ein, sonst zieht ein Ausgleichstag keine Stunden ab.</div>' : '') +
       (k.art === 'urlaub' && !uAnspruchGesetzt(j) ? '<div class="u-bestaetigen"><span>Steht dir ' + zahl(neu) + ' Tage Urlaub für ' + j + ' zu' + (alt ? ' und ' + zahl(alt) + ' aus ' + (j - 1) : '') + '? Sonst oben ändern.</span><button type="button" class="u-haken" data-u-bestaetigen aria-label="Stimmt, so übernehmen" title="Stimmt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>' : '') +
       '</div>';
   }).join('');
@@ -228,9 +247,9 @@ function renderUrlaub() {
   $('u-liste-leer').hidden = liste.length > 0;
   $('u-liste').hidden = !liste.length;
   $('u-liste').innerHTML = liste.map(function (e) {
-    var n = arbeitstage(e.von, e.bis);
+    var n = arbeitstage(e.von, e.bis), h = e.art === 'dza' ? ausgleichStunden(e.von, e.bis) : 0;
     return '<div class="fav-item"><button type="button" class="zeile" data-u-zeige="' + e.id + '"><span class="n">' + ARTEN[e.art] + (e.status === 'genehmigt' ? ' ✓' : '') + '</span>' +
-      '<span class="r">' + tageText(n) + '</span><span class="s">' + datumKurz(e.von) + (e.bis !== e.von ? ' bis ' + datumKurz(e.bis) : '') +
+      '<span class="r">' + tageText(n) + (e.art === 'dza' ? '<small class="u-std">' + zahl(h) + ' Std.</small>' : '') + '</span><span class="s">' + datumKurz(e.von) + (e.bis !== e.von ? ' bis ' + datumKurz(e.bis) : '') +
       ' · ' + (e.status === 'genehmigt' ? 'genehmigt' : 'geplant') + (e.notiz ? ' · ' + esc(e.notiz) : '') + '</span></button>' +
       '<span class="u-eintrag-akt"><button type="button" data-u-status="' + e.id + '">' + (e.status === 'genehmigt' ? 'Auf geplant' : 'Genehmigt') + '</button>' +
       '<button type="button" data-u-weg="' + e.id + '" aria-label="Eintrag löschen">Löschen</button></span></div>';
@@ -514,7 +533,7 @@ $('u-form').addEventListener('submit', function (e) {
   $('u-von').value = ''; $('u-bis').value = ''; $('u-notiz').value = '';
   var dv = vonIso(von); uAnsicht.jahr = dv.getFullYear(); uAnsicht.monat = dv.getMonth();
   renderUrlaub();
-  uMeldung(ARTEN[art] + ' eingetragen: ' + tageText(n) + '.');
+  uMeldung(ARTEN[art] + ' eingetragen: ' + tageText(n) + (art === 'dza' ? ', ' + zahl(ausgleichStunden(von, bis)) + ' Std. vom Überstundenkonto' : '') + '.');
 });
 $('u-liste').addEventListener('click', function (e) {
   var w = e.target.closest('button[data-u-weg]');
