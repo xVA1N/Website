@@ -111,6 +111,10 @@ Die Seite „Dienstzeitende SaZ“ (`js/27-dienstzeitende.js`, Abschnitt „Dien
 
 Alle Kalender-Knöpfe (Urlaubskartei, DuZ, Beförderung, Dienstzeitende, Profil) laufen über `kalenderAusgeben()` in `js/26-kalender.js`. Auf iPhone und iPad legt die Seite die `.ics` in den Browser-Speicher (Cache `mk-kalender`), der Service Worker liefert sie unter `kalender/<name>.ics` als `text/calendar` aus, und Safari zeigt direkt das Kalender-Fenster mit „Alle hinzufügen“. Die Knöpfe heißen dort „In Apple Kalender übernehmen“. Ohne Service Worker (erster Besuch, andere Geräte) wird die Datei wie bisher heruntergeladen. Im Profil übernimmt „Alle meine Termine in den Kalender“ alle kommenden Termine auf einmal: Zeitstrahl, Urlaub und Markierungen, Dienste. Jeder Termin hat eine feste UID (`dienstzeitende@meinkamerad`, `stufe-5@meinkamerad`, Urlaubs- und Dienst-IDs). Ein Kalender-Abo, das sich selbst aktualisiert, ginge nur mit Server.
 
+## Dienstzeitausgleich: Übertrag aus dem Vorjahr
+
+In der Urlaubskartei übernimmt das Überstundenkonto den Rest des Vorjahres automatisch (`dzaUebertrag()` in `js/09-urlaubskartei.js`: Stunden des Vorjahres + Übertrag des Vorjahres − dort verbrauchter Dienstzeitausgleich), solange „Aus Vorjahr“ nicht selbst eingetragen ist; Leeren des Feldes stellt den Übertrag wieder her. Jeder DZA-Eintrag zeigt Tage und abgezogene Stunden (nach den Dienstzeiten im Profil). `werkzeuge/dza-uebertrag-test.js` prüft das.
+
 ## DTG, Marschplaner, Taschenkarten, Countdown, Datensicherung
 
 - **DTG und Zeit** (`js/35-dtg.js`, Ansicht `dtg`): laufende Uhr in J (Ortszeit), Z und frei wählbaren Zonen, aktuelle DTG zum Kopieren, Umrechnen (Datum, Uhrzeit, Zone → DTG in der Zone und in Z) und DTG lesen (auch mit deutschen Monatsnamen). Zonen nach bundeswehr.de (Luftwaffe, 15.08.2022), Schreibweise TTHHMM Zone MON JJ nach NATO-/US-Unterlagen; Monate englisch. Werte in `daten.js` unter `dtg`.
