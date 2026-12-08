@@ -405,7 +405,7 @@ body.mit-leiste { padding-bottom: 160px; }
 .u-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .u-nav button { width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-size: 1.2rem; cursor: pointer; }
 .u-nav .m { font-weight: 600; }
-.u-kal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.u-kal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .u-kal .wt { text-align: center; font-size: .75rem; color: var(--muted); font-weight: 600; padding: 2px 0; }
 .u-tag { position: relative; min-height: 44px; border: 1px solid transparent; border-radius: 8px; background: var(--surface); color: var(--fg); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; padding: 0; }
 .u-tag.leer { visibility: hidden; }
@@ -1458,10 +1458,12 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 .u-kal-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .u-kal-kopf .u-nav { flex: 1; min-width: 0; gap: 4px; }
 .u-kal-kopf .u-nav button { width: 36px; height: 36px; flex: none; }
-.u-kal-kopf .u-nav .m { font-size: 1.05rem; margin: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u-kal-kopf .u-nav .m { flex: 1; min-width: 0; font-size: 1rem; margin: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .u-modus, .u-br-jahre { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 10px; background: var(--soft); flex: none; }
-.u-modus { width: 136px; }
-.u-modus span, .u-br-jahre span { width: 100%; justify-content: center; min-height: 34px; padding: 0 8px; border: 1px solid transparent; background: transparent; font-weight: 600; font-size: .88rem; color: var(--muted); }
+.u-modus { width: auto; }
+.u-kal-panel { grid-template-columns: minmax(0, 1fr); }
+.u-kal-kopf > * { min-width: 0; }
+.u-modus span, .u-br-jahre span { width: 100%; justify-content: center; min-height: 34px; padding: 0 10px; border: 1px solid transparent; background: transparent; font-weight: 600; font-size: .88rem; color: var(--muted); }
 .u-modus label, .u-br-jahre label { display: flex; }
 .u-modus input:checked + span, .u-br-jahre input:checked + span { background: var(--surface); color: var(--fg); border-color: var(--line); }
 .u-br-jahre { margin-bottom: 8px; }
@@ -1475,8 +1477,8 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 .u-schalter { display: flex; flex-direction: column; margin-top: 10px; border-top: 1px solid var(--line); }
 .u-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .u-sw .t { font-size: .95rem; }
-.u-sw input { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 50px; height: 30px; margin: 0; border-radius: 15px; background: var(--line); cursor: pointer; transition: background .15s; }
-.u-sw input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.u-sw input { appearance: none; -webkit-appearance: none; flex: none; position: relative; box-sizing: border-box; width: 51px; height: 31px; min-height: 0; padding: 0; border: 0; margin: 0 2px 0 0; border-radius: 16px; background: var(--line); cursor: pointer; transition: background .15s; }
+.u-sw input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
 .u-sw input:checked { background: var(--accent); }
 .u-sw-br input:checked { background: var(--br-rand); }
 .u-sw input:checked::after { transform: translateX(20px); }
@@ -1491,3 +1493,33 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 .u-unter { font-size: 1rem; margin: 14px 0 8px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .u-anz-klein { font-size: .8rem; font-weight: 400; color: var(--muted); }
 #u-feiertage-monat .st-link { padding: 4px 2px; font-size: inherit; }
+
+/* Eigene Farben der Eintragsarten (Urlaubskartei → Farben) */
+.u-farben-liste { display: flex; flex-direction: column; }
+.u-farbe-zeile { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line); }
+.u-farbe-zeile .n { flex: 1; min-width: 0; }
+.u-farbe-zeile input[type="color"] { flex: none; width: 44px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; }
+.u-farbe-zeile button { flex: none; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); font: inherit; font-size: .85rem; cursor: pointer; }
+.u-farbe-zeile button[hidden] { display: none; }
+.u-farben-link { margin-top: 6px; }
+#view-urlaub.uf-urlaub .u-tag.art-urlaub.genehmigt { background: var(--uf-urlaub); color: var(--uf-urlaub-ink); border-color: var(--uf-urlaub); }
+#view-urlaub.uf-urlaub .u-tag.art-urlaub.geplant { border-color: var(--uf-urlaub); }
+#view-urlaub.uf-urlaub .u-mini .g i.art-urlaub { background: var(--uf-urlaub); }
+#view-urlaub.uf-urlaub .u-mini .g i.art-urlaub.geplant { background: var(--soft); box-shadow: inset 0 0 0 1.5px var(--uf-urlaub); }
+#view-urlaub.uf-urlaub .u-legende .l-ug::before, #view-urlaub.uf-urlaub .u-arten .a-ug span::before { background: var(--uf-urlaub); border-color: var(--uf-urlaub); }
+#view-urlaub.uf-dza .u-tag.art-dza.genehmigt { background: var(--uf-dza); color: var(--uf-dza-ink); border-color: var(--uf-dza); }
+#view-urlaub.uf-dza .u-tag.art-dza.geplant { border-color: var(--uf-dza); }
+#view-urlaub.uf-dza .u-mini .g i.art-dza { background: var(--uf-dza); }
+#view-urlaub.uf-dza .u-mini .g i.art-dza.geplant { background: var(--soft); box-shadow: inset 0 0 0 1.5px var(--uf-dza); }
+#view-urlaub.uf-dza .u-legende .l-dza::before, #view-urlaub.uf-dza .u-arten .a-dza span::before { background: var(--uf-dza); border-color: var(--uf-dza); }
+#view-urlaub.uf-sonder .u-tag.art-sonder.genehmigt { background: var(--uf-sonder); color: var(--uf-sonder-ink); border-color: var(--uf-sonder); }
+#view-urlaub.uf-sonder .u-tag.art-sonder.geplant { border-color: var(--uf-sonder); }
+#view-urlaub.uf-sonder .u-mini .g i.art-sonder { background: var(--uf-sonder); }
+#view-urlaub.uf-sonder .u-mini .g i.art-sonder.geplant { background: var(--soft); box-shadow: inset 0 0 0 1.5px var(--uf-sonder); }
+#view-urlaub.uf-sonder .u-legende .l-so::before, #view-urlaub.uf-sonder .u-arten .a-so span::before { background: var(--uf-sonder); border-color: var(--uf-sonder); }
+#view-urlaub.uf-atb .u-tag.art-atb.genehmigt { background: var(--uf-atb); color: var(--uf-atb-ink); border-color: var(--uf-atb); }
+#view-urlaub.uf-atb .u-tag.art-atb.geplant { border-color: var(--uf-atb); }
+#view-urlaub.uf-atb .u-mini .g i.art-atb { background: var(--uf-atb); }
+#view-urlaub.uf-atb .u-mini .g i.art-atb.geplant { background: var(--soft); box-shadow: inset 0 0 0 1.5px var(--uf-atb); }
+#view-urlaub.uf-atb .u-legende .l-atb::before, #view-urlaub.uf-atb .u-arten .a-atb span::before { background: var(--uf-atb); border-color: var(--uf-atb); }
+.u-farben-link { justify-self: start; }

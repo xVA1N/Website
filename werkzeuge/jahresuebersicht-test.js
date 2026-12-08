@@ -66,6 +66,20 @@ const ordner = process.argv[2] || '/tmp';
     await p.evaluate(() => { $('u-mehr').open = false; });
     await p.click('[data-u-land-auf]');
     pruef(await p.evaluate(() => $('u-mehr').open), schema + ': „Bundesland ändern“ klappt den Block auf');
+    // Nichts ragt über den rechten Rand (Dezember: langer Monatsname, Umschalter, Schalter)
+    await p.evaluate(() => { UZ.kalModus = 'monat'; uAnsicht.jahr = 2026; uAnsicht.monat = 11; renderUrlaub(); });
+    const rand = await p.evaluate(() => { const pan = document.querySelector('.u-kal-panel'), innen = pan.getBoundingClientRect().right - 16;
+      return { titel: $('u-monat').textContent, zuBreit: [$('u-modus'), $('u-kal'), $('u-dienste-zeigen'), $('u-monat-vor')].filter(el => el.getBoundingClientRect().right > innen + 1).map(el => el.id), scroll: pan.scrollWidth <= pan.clientWidth }; });
+    pruef(rand.titel === 'Dez. 2026' && !rand.zuBreit.length && rand.scroll, schema + ': Dezember passt in die Breite (' + rand.titel + (rand.zuBreit.length ? ', zu breit: ' + rand.zuBreit.join(', ') : '') + ')');
+    // Eigene Farbe für Erholungsurlaub
+    await p.evaluate(() => { UZ.eintraege = [{ id: 'e9', art: 'urlaub', status: 'genehmigt', von: '2026-12-21', bis: '2026-12-23' }]; uSpeichern(); renderUrlaub(); $('u-mehr').open = true;
+      const i = $('u-farbe-urlaub'); i.value = '#d64545'; i.dispatchEvent(new Event('change', { bubbles: true })); });
+    const f = await p.evaluate(() => ({ tag: getComputedStyle(document.querySelector('#u-kal .u-tag.art-urlaub')).backgroundColor, leg: getComputedStyle(document.querySelector('.u-legende .l-ug'), '::before').backgroundColor,
+      gesp: JSON.parse(localStorage.getItem('meinkamerad-urlaub')).farben.urlaub, std: !document.querySelector('[data-u-farbe-weg="urlaub"]').hidden }));
+    pruef(f.tag === 'rgb(214, 69, 69)' && f.leg === 'rgb(214, 69, 69)' && f.gesp === '#d64545' && f.std, schema + ': eigene Farbe in Kalender und Legende, gespeichert');
+    await p.locator('#u-kal').scrollIntoViewIfNeeded(); await p.screenshot({ path: ordner + '/urlaub-farbe-' + schema + '.png' });
+    await p.click('[data-u-farbe-weg="urlaub"]');
+    pruef(await p.evaluate(() => !(JSON.parse(localStorage.getItem('meinkamerad-urlaub')).farben || {}).urlaub && !$('view-urlaub').classList.contains('uf-urlaub')), schema + ': „Standard“ setzt die Farbe zurück');
   }
   pruef(!errs.length, 'Keine Skriptfehler' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await b.close();

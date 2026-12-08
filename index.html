@@ -432,6 +432,7 @@
         <div class="u-jahr" id="u-jahresansicht"></div>
       </div>
       <div class="u-legende"><span class="l-ug">Erholungsurlaub</span><span class="l-dza">Dienstzeitausgleich</span><span class="l-so">Sonderurlaub</span><span class="l-atb">ATB</span><span class="l-gepl">Geplant (gestrichelt)</span><span class="l-ft">Feiertag</span><span class="l-di" id="u-leg-dienst" hidden>Dienst</span><span class="l-br" id="u-leg-bruecke" hidden>Brückentag-Vorschlag</span><span id="u-leg-tags"></span></div>
+      <button type="button" class="st-link u-farben-link" id="u-farben-auf">Farben ändern</button>
       <div class="u-schalter">
         <label class="u-sw u-sw-br" for="u-bruecken-kal"><span class="t" id="u-bruecken-kal-t">Brückentage zeigen</span><input type="checkbox" role="switch" id="u-bruecken-kal"></label>
         <label class="u-sw" for="u-dienste-zeigen"><span class="t">Dienste zeigen</span><input type="checkbox" role="switch" id="u-dienste-zeigen"></label>
@@ -474,7 +475,7 @@
     </section>
 
     <details class="panel u-klapp" id="u-mehr">
-      <summary><h2>Einträge, Brückentage, Markierungen, Export</h2></summary>
+      <summary><h2>Einträge, Brückentage, Markierungen, Farben, Export</h2></summary>
       <section class="u-mehr-teil">
         <h3 class="u-unter">Einträge <span id="u-eintraege-jahr"></span> <span class="u-anz u-anz-klein" id="u-eintraege-anz"></span></h3>
       <div class="liste" id="u-liste"></div>
@@ -506,6 +507,11 @@
       <h3 class="u-unter">Markierte Zeiträume <span id="u-mark-jahr"></span></h3>
       <div class="liste" id="u-mark-liste"></div>
       <p class="hint" id="u-mark-leer">Noch keine markierten Zeiträume in diesem Jahr.</p>
+      </section>
+      <section class="u-mehr-teil">
+        <h3 class="u-unter" id="u-farben-titel">Farben</h3>
+        <p class="hint" style="margin-top:0">Wähle für jede Art deine eigene Farbe. Sie gilt im Kalender, in der Jahresansicht und in der Legende.</p>
+        <div class="u-farben-liste" id="u-farben"></div>
       </section>
       <section class="u-mehr-teil">
         <h3 class="u-unter" id="u-einst-klapp">Bundesland und Export <span class="u-anz u-anz-klein" id="u-land-anz"></span></h3>
