@@ -28,6 +28,8 @@ function uLaden() {
       if (UD.bundeslaender[j.land]) u.land = j.land;
       u.diensteZeigen = !!j.diensteZeigen;
       u.kalModus = j.kalModus === 'jahr' ? 'jahr' : 'monat';
+      u.farben = {};
+      if (j.farben && typeof j.farben === 'object') Object.keys(ARTEN).forEach(function (a) { if (RX_FARBE.test(j.farben[a] || '')) u.farben[a] = j.farben[a]; });
       u.brueckenZeigen = {};
       if (j.brueckenZeigen && typeof j.brueckenZeigen === 'object') Object.keys(j.brueckenZeigen).forEach(function (k) { if (/^\d{4}$/.test(k) && j.brueckenZeigen[k]) u.brueckenZeigen[k] = true; });
       if (j.dienstzeiten && typeof j.dienstzeiten === 'object') u.dienstzeiten = j.dienstzeiten;
@@ -219,7 +221,8 @@ function renderKonten(j) {
     kurz[k.art] = uebrig;
     var stand = 'Genehmigt ' + zahl(s.gen) + eh + ' · geplant ' + zahl(s.gepl) + eh;
     if (k.stunden) stand += (s.tage ? ' (' + tageText(s.tage) + ')' : '') + '</div><div class="u-dz-kurz">Dienstzeiten: ' + zahl(wochenStunden()) + ' Std. je Woche · <a href="#profil">im Profil ändern</a></div><div hidden>';
-    return '<div class="u-konto" style="--kfarbe:' + k.farbe + (k.rand ? ';--krand:' + k.rand : '') + '">' +
+    var uf = UZ.farben && UZ.farben[k.art];
+    return '<div class="u-konto" style="--kfarbe:' + (uf || k.farbe) + (uf ? ';--krand:' + uf : k.rand ? ';--krand:' + k.rand : '') + '">' +
       '<div class="kopf"><b>' + k.name + '</b>' + (k.info ? '<small>' + k.info + '</small>' : '') +
       '<div class="uebrig' + (uebrig < 0 ? ' minus' : '') + '">' + zahl(uebrig) + '<span>' + (k.stunden ? 'Std. übrig' : 'übrig') + '</span></div></div>' +
       '<div class="felder">' +
@@ -237,7 +240,28 @@ function renderKonten(j) {
   if (!uAnspruchGesetzt(j)) $('u-konten-klapp').open = true;
 }
 
+// Eigene Farben je Art: als CSS-Variablen an der Ansicht, Schriftfarbe hell oder dunkel nach Helligkeit
+var FARB_STANDARD = { urlaub: '#3B6D11', dza: '#E0B44B', sonder: '#2C2C2A', atb: '#7A4FA8' };
+function farbeInk(hex) {
+  var r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? '#1B1F1C' : '#FFFFFF';
+}
+function farbenAnwenden() {
+  var v = $('view-urlaub'), f = UZ.farben || {};
+  Object.keys(ARTEN).forEach(function (a) {
+    var hex = f[a];
+    v.classList.toggle('uf-' + a, !!hex);
+    if (hex) { v.style.setProperty('--uf-' + a, hex); v.style.setProperty('--uf-' + a + '-ink', farbeInk(hex)); }
+    else { v.style.removeProperty('--uf-' + a); v.style.removeProperty('--uf-' + a + '-ink'); }
+  });
+  $('u-farben').innerHTML = Object.keys(ARTEN).map(function (a) {
+    return '<div class="u-farbe-zeile"><input type="color" id="u-farbe-' + a + '" data-u-farbe="' + a + '" value="' + (f[a] || FARB_STANDARD[a]) + '" aria-label="Farbe für ' + ARTEN[a] + '">' +
+      '<label class="n" for="u-farbe-' + a + '">' + ARTEN[a] + '</label>' +
+      '<button type="button" data-u-farbe-weg="' + a + '"' + (f[a] ? '' : ' hidden') + '>Standard</button></div>';
+  }).join('');
+}
 function renderUrlaub() {
+  farbenAnwenden();
   var j = uAnsicht.jahr, land = UZ.land;
   $('u-land').value = land;
   $('u-land-anz').textContent = UD.bundeslaender[land];
@@ -252,7 +276,8 @@ function renderUrlaub() {
   // Monatskalender
   var m = uAnsicht.monat, erster = new Date(j, m, 1), versatz = (erster.getDay() + 6) % 7;
   var tageImMonat = new Date(j, m + 1, 0).getDate();
-  $('u-monat').textContent = jahrModus ? String(j) : MONATE[m] + ' ' + j;
+  $('u-monat').textContent = jahrModus ? String(j) : (MONATE[m].length > 5 ? MONATE[m].slice(0, 3) + '.' : MONATE[m]) + ' ' + j;
+  $('u-monat').setAttribute('aria-label', jahrModus ? 'Jahr ' + j : MONATE[m] + ' ' + j);
   var html = WT.map(function (t) { return '<div class="wt" aria-hidden="true">' + t + '</div>'; }).join('');
   for (var i = 0; i < versatz; i++) html += '<span class="u-tag leer" aria-hidden="true"></span>';
   for (var t = 1; t <= tageImMonat; t++) {
@@ -427,6 +452,15 @@ $('u-modus').addEventListener('change', function (e) {
   if (e.target.name !== 'u-modus') return;
   UZ.kalModus = e.target.value === 'jahr' ? 'jahr' : 'monat'; uSpeichern(); renderUrlaub();
 });
+$('u-farben').addEventListener('change', function (e) {
+  var a = e.target.getAttribute('data-u-farbe'); if (!a || !RX_FARBE.test(e.target.value)) return;
+  UZ.farben = UZ.farben || {}; UZ.farben[a] = e.target.value; uSpeichern(); renderUrlaub();
+});
+$('u-farben').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-u-farbe-weg]'); if (!b) return;
+  if (UZ.farben) delete UZ.farben[b.getAttribute('data-u-farbe-weg')]; uSpeichern(); renderUrlaub();
+});
+$('u-farben-auf').addEventListener('click', function () { $('u-mehr').open = true; $('u-farben-titel').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
 $('u-form-auf').addEventListener('click', function () { formZeigen(true); $('u-form-klapp').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
 $('u-form-zu').addEventListener('click', function () { formZeigen(false); });
 $('u-br-jahre').addEventListener('change', function (e) { uAnsicht.brOff = +e.target.value ? 1 : 0; renderUrlaub(); });
