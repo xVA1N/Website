@@ -19,6 +19,7 @@
   --line: #CFD6CB;
   --soft: #E1E7DD;
   --we: #CFD2CE;
+  --br-a: #CECBF6; --br-b: #EEEDFE; --br-rand: #7F77DD; --br-ink: #26215C;
   --accent: #35553A;
   --accent-ink: #F4F8F2;
   --warn-bg: #FFF0CC;
@@ -46,7 +47,9 @@
     --line: #2D372F;
     --soft: #232C25;
   --we: #5C635E;
+  --br-a: #534AB7; --br-b: #3C3489; --br-rand: #AFA9EC; --br-ink: #EEEDFE;
     --we: #5C635E;
+    --br-a: #534AB7; --br-b: #3C3489; --br-rand: #AFA9EC; --br-ink: #EEEDFE;
     --accent: #86B58B;
     --accent-ink: #101611;
     --warn-bg: #3A2F10;
@@ -1433,3 +1436,11 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 .ck-stempel + .st-einsatz { padding: 12px 14px; border-radius: 18px; background: var(--surface); box-shadow: var(--karte-schatten); }
 .mh-tab .mh-vorbei { color: var(--rot); }
 .u-mini { display: flex; flex-direction: column; justify-content: flex-start; }
+
+/* Brückentag-Vorschläge im Kalender (schraffiert, je Jahr ein- und ausschaltbar) */
+.u-tag.bruecke { background: repeating-linear-gradient(135deg, var(--br-a) 0 5px, var(--br-b) 5px 10px); border-color: var(--br-rand); color: var(--br-ink); font-weight: 600; }
+.u-mini .g i.bruecke { background: repeating-linear-gradient(135deg, var(--br-a) 0 2px, var(--br-b) 2px 4px); box-shadow: inset 0 0 0 1px var(--br-rand); }
+.u-legende .l-br::before { background: repeating-linear-gradient(135deg, var(--br-a) 0 3px, var(--br-b) 3px 6px); border-color: var(--br-rand); }
+.u-br-kal { margin: 4px 0 10px; }
+.u-tag.bruecke.sel { background: color-mix(in srgb, var(--accent) 28%, var(--surface)); color: var(--fg); }
+.u-tag.bruecke.heute { border-color: var(--fg); }

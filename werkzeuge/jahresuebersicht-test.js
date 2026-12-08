@@ -32,6 +32,27 @@ const ordner = process.argv[2] || '/tmp';
       pruef(nach.jahr === 2027 && nach.von === ziel.split('|')[0] && nach.j2 === '2028', 'Vorschlag 2027 übernommen, Ansicht 2027, darunter 2028');
       await p.evaluate(() => { uAnsicht.jahr = 2026; renderUrlaub(); });
     }
+    // Schalter: Brückentage 2026 im Kalender (Monatsansicht und Jahresübersicht), 2027 getrennt
+    pruef(await p.evaluate(() => !document.querySelector('.bruecke')), schema + ': ohne Schalter keine Brückentage im Kalender');
+    await p.evaluate(() => { document.querySelectorAll('details.u-klapp').forEach(d => d.open = true); });
+    await p.check('#u-bruecken-kal');
+    const k = await p.evaluate(() => {
+      const v = brueckentage(2026), tage = []; v.forEach(x => { for (let d = vonIso(x.von); iso(d) <= x.bis; d = plusTage(d, 1)) tage.push(iso(d)); });
+      const mini = document.querySelectorAll('#u-jahresansicht .g i.bruecke').length;
+      uAnsicht.monat = +tage[0].slice(5, 7) - 1; renderUrlaub();
+      const imMonat = tage.filter(t => t.slice(0, 7) === tage[0].slice(0, 7)).length;
+      return { tage: tage.length, mini, monat: document.querySelectorAll('#u-kal .u-tag.bruecke').length, imMonat, gespeichert: JSON.parse(localStorage.getItem('meinkamerad-urlaub')).brueckenZeigen, leg: !$('u-leg-bruecke').hidden };
+    });
+    pruef(k.tage > 0 && k.mini === k.tage && k.monat === k.imMonat && k.gespeichert['2026'] && !k.gespeichert['2027'] && k.leg,
+      schema + ': Schalter 2026 zeigt ' + k.tage + ' Tage schraffiert, Monat ' + k.monat + ', gespeichert, Legende');
+    const farbe = await p.evaluate(() => getComputedStyle(document.querySelector('#u-kal .u-tag.bruecke')).backgroundImage);
+    pruef(/repeating-linear-gradient/.test(farbe), schema + ': schraffiert');
+    await p.locator('#u-kal').scrollIntoViewIfNeeded(); await p.screenshot({ path: ordner + '/bruecke-monat-' + schema + '.png' });
+    await p.check('#u-bruecken2-kal');
+    pruef(await p.evaluate(() => JSON.parse(localStorage.getItem('meinkamerad-urlaub')).brueckenZeigen['2027'] === true), schema + ': Schalter 2027 getrennt gespeichert');
+    await p.uncheck('#u-bruecken-kal');
+    pruef(await p.evaluate(() => !document.querySelector('#u-jahresansicht .bruecke')), schema + ': Schalter 2026 aus');
+    await p.check('#u-bruecken-kal');
     await p.locator('#u-jahresansicht').scrollIntoViewIfNeeded(); await p.screenshot({ path: ordner + '/jahresuebersicht-' + schema + '.png' });
   }
   pruef(!errs.length, 'Keine Skriptfehler' + (errs.length ? ': ' + errs.join(' | ') : ''));
