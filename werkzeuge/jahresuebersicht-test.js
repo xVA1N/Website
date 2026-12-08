@@ -21,6 +21,17 @@ const ordner = process.argv[2] || '/tmp';
     pruef(r.n === 12 && r.alleKopf && r.kopf === 'MDMDFSS', schema + ': 12 Monate mit Kopfzeile M D M D F S S');
     pruef(r.tage === 31 && r.weKlasse, schema + ': Januar hat 31 Tage, Samstag als Wochenende markiert');
     pruef(r.we !== 'rgba(0, 0, 0, 0)' && r.we !== r.wt, schema + ': Wochenende grau und anders als Werktage (' + r.we + ' / ' + r.wt + ')');
+    // Brückentage für das gezeigte und das nächste Jahr; Tippen auf 2027 wechselt ins Jahr 2027
+    const br = await p.evaluate(() => ({ j1: $('u-bruecken-jahr').textContent, j2: $('u-bruecken2-jahr').textContent, n2: document.querySelectorAll('#u-bruecken2 [data-u-bruecke]').length }));
+    pruef(br.j1 === '2026' && br.j2 === '2027' && br.n2 > 0, schema + ': Brückentage 2026 und 2027 (' + br.n2 + ' Vorschläge 2027)');
+    if (schema === 'light') {
+      await p.evaluate(() => { document.querySelectorAll('details.u-klapp').forEach(d => { if (d.querySelector('#u-bruecken2')) d.open = true; }); });
+      const ziel = await p.getAttribute('#u-bruecken2 [data-u-bruecke]', 'data-u-bruecke');
+      await p.click('#u-bruecken2 [data-u-bruecke]');
+      const nach = await p.evaluate(() => ({ jahr: uAnsicht.jahr, von: $('u-von').value, j2: $('u-bruecken2-jahr').textContent }));
+      pruef(nach.jahr === 2027 && nach.von === ziel.split('|')[0] && nach.j2 === '2028', 'Vorschlag 2027 übernommen, Ansicht 2027, darunter 2028');
+      await p.evaluate(() => { uAnsicht.jahr = 2026; renderUrlaub(); });
+    }
     await p.locator('#u-jahresansicht').scrollIntoViewIfNeeded(); await p.screenshot({ path: ordner + '/jahresuebersicht-' + schema + '.png' });
   }
   pruef(!errs.length, 'Keine Skriptfehler' + (errs.length ? ': ' + errs.join(' | ') : ''));
