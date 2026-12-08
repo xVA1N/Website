@@ -177,7 +177,7 @@ window.MK_DATEN = {
     // § 30c Abs. 2 SG: Dienstbefreiung, wenn Mehrarbeit mehr als 5 Std. im Monat beträgt, „für diese Mehrarbeit“
     mehrarbeitGrenze: 5,
     // § 30c Abs. 2 SG: Ausschlussfrist 1 Jahr, für Soldaten in den Streitkräften auf 6 Monate verkürzbar.
-    // 6 Monate: Angabe des Nutzers für seine Einheit. Gerechnet ab Ende des Monats, in dem die Mehrarbeit anfiel (eigene Annahme).
+    // 6 Monate: Angabe des Nutzers für seine Einheit, gerechnet ab dem Tag, an dem die Stunden geleistet wurden (ebenfalls Angabe des Nutzers).
     fristMonate: 6,
     fristHerkunft: "Angabe des Nutzers"
   },

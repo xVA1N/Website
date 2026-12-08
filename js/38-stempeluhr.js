@@ -78,11 +78,61 @@ function mhMonate(j) {
     o.rufAusgleich = Math.max(0, o.ruf / 60 - AZ.rufFreiStunden) * AZ.rufAnteil;
     o.reiseAusgleich = o.reise / 60 * AZ.reiseAnteil;
     o.gesamt = Math.round((o.anrechenbar + o.rufAusgleich + o.reiseAusgleich) * 100) / 100;
-    o.frist = iso(new Date(j, m - 1 + AZ.fristMonate + 1, 0));
+    // Frist je Monat: die früheste Frist der darin geleisteten Stunden (Tag der Leistung + 6 Monate)
+    o.frist = o.dienste.length ? mhFrist(o.dienste[0].x.start.slice(0, 10)) : mhFrist(mm + '-01');
+    MEHRARBEIT.forEach(function (e) { if (e.datum.slice(0, 7) === mm && e.std > 0 && mhFrist(e.datum) < o.frist) o.frist = mhFrist(e.datum); });
     o.fristVorbei = o.frist < heute;
     monate.push(o);
   }
   return monate;
+}
+// Frist: Tag der Leistung + 6 Monate (am Monatsende gekappt, z. B. 31.08. → 28./29.02.)
+function mhFrist(tag) {
+  var d = vonIso(tag), z = new Date(d.getFullYear(), d.getMonth() + AZ.fristMonate, 1);
+  z.setDate(Math.min(d.getDate(), new Date(z.getFullYear(), z.getMonth() + 1, 0).getDate()));
+  return iso(z);
+}
+// Verfall: alle Stunden mit Datum (Dienste und Einträge von Hand in ausgleichsfähigen Monaten, Ruf- und Reiseausgleich),
+// abgebaut durch Dienstzeitausgleich in der Urlaubskartei, älteste zuerst. Liefert die nächste Frist ab heute.
+function mhVerfall() {
+  var jahre = {}, posten = [], heute = iso(new Date());
+  DUZ_DIENSTE.forEach(function (x) { jahre[+x.start.slice(0, 4)] = 1; });
+  MEHRARBEIT.forEach(function (e) { jahre[+e.datum.slice(0, 4)] = 1; });
+  Object.keys(jahre).forEach(function (j) {
+    mhMonate(+j).forEach(function (o) {
+      var ende = iso(new Date(+o.monat.slice(0, 4), +o.monat.slice(5), 0));
+      if (o.anrechenbar) {
+        o.dienste.forEach(function (d) { if (d.r.ma) posten.push({ tag: d.x.start.slice(0, 10), h: d.r.ma / 60 }); });
+        MEHRARBEIT.forEach(function (e) { if (e.datum.slice(0, 7) === o.monat) posten.push({ tag: e.datum, h: e.std }); });
+      }
+      o.dienste.forEach(function (d) { if (d.r.reise) posten.push({ tag: d.x.start.slice(0, 10), h: d.r.reise / 60 * AZ.reiseAnteil }); });
+      if (o.rufAusgleich) posten.push({ tag: ende, h: o.rufAusgleich });
+    });
+  });
+  // Abzüge: negative Einträge von Hand und jeder Tag Dienstzeitausgleich (Stunden nach Dienstzeit)
+  var abzug = posten.filter(function (p) { return p.h < 0; }).map(function (p) { return { tag: p.tag, h: -p.h }; });
+  posten = posten.filter(function (p) { return p.h > 0; }).map(function (p) { return { tag: p.tag, h: p.h, frist: mhFrist(p.tag) }; });
+  UZ.eintraege.forEach(function (e) {
+    if (e.art !== 'dza') return;
+    for (var d = vonIso(e.von); iso(d) <= e.bis; d = plusTage(d, 1)) {
+      if (istFrei(d)) continue;
+      var t = DZ_TAGE[d.getDay() - 1], h = t ? stundenAm(t[1]) : 0;
+      if (h) abzug.push({ tag: iso(d), h: h });
+    }
+  });
+  posten.sort(function (a, b) { return a.tag < b.tag ? -1 : 1; });
+  abzug.sort(function (a, b) { return a.tag < b.tag ? -1 : 1; });
+  abzug.forEach(function (a) {
+    posten.forEach(function (p) {
+      if (!a.h || !p.h || p.tag > a.tag || p.frist < a.tag) return;
+      var x = Math.min(a.h, p.h); p.h -= x; a.h -= x;
+    });
+  });
+  var offen = posten.filter(function (p) { return p.h > 0.004 && p.frist >= heute; });
+  if (!offen.length) return { naechst: null, mitDatum: posten.length > 0 };
+  var f = offen.reduce(function (m, p) { return p.frist < m ? p.frist : m; }, offen[0].frist);
+  var h = offen.filter(function (p) { return p.frist === f; }).reduce(function (s, p) { return s + p.h; }, 0);
+  return { naechst: { frist: f, std: Math.round(h * 100) / 100 }, mitDatum: true };
 }
 // Ausgleich eines Jahres in Stunden für das Überstundenkonto der Urlaubskartei
 function mhJahr(j) {
@@ -276,7 +326,8 @@ function mhRender() {
   zeilen.sort(function (a, b) { return a.k < b.k ? 1 : -1; });
   $('mh-titel').textContent = 'Mehrarbeit ' + j;
   var summe = monate.reduce(function (a, o) { return a + o.gesamt; }, 0);
-  $('mh-summe').innerHTML = '<p class="mh-gesamt"><strong>' + stdKurz(summe) + '</strong><small>Ausgleich ' + j + ', geht ins Überstundenkonto</small></p>' +
+  $('mh-summe').innerHTML = '<p class="mh-gesamt"><strong>' + stdKurz(summe) + '</strong><small>Ausgleich ' + j + ', geht ins Überstundenkonto</small>' +
+    (function () { var v = mhVerfall(); return v.naechst ? '<small class="mh-verfall">Als Nächstes verfallen ' + stdKurz(v.naechst.std) + ' am ' + datumKurz(v.naechst.frist).slice(3) + '</small>' : ''; })() + '</p>' +
     (!wochenStunden() ? '<p class="hint">Trag zuerst deine Dienstzeiten im <a href="#profil">Profil</a> ein. Ohne sie zählt die Seite bei Diensten keine Mehrarbeit.</p>' : '') +
     (aktiv.length ? '<div class="vgl-scroll"><table class="vgl duz-tab mh-tab"><thead><tr><th scope="col">Monat</th><th scope="col">Erfasst (Std.)</th><th scope="col">Ausgleich (Std.)</th></tr></thead><tbody>' +
       aktiv.map(function (o) {
@@ -318,7 +369,7 @@ $('mh-liste').addEventListener('click', function (e) {
 // Art beim Eintragen von Hand (Formular „Dienst eintragen“)
 $('duz-art').innerHTML = stArtOptionen('dienst');
 $('duz-art').addEventListener('change', function () { $('duz-einsatz-wrap').hidden = this.value !== 'ruf'; });
-$('mh-quelle').textContent = 'Regeln: ' + AZ.quelle + ', abgerufen ' + AZ.abgerufen + '. Frist ' + AZ.fristMonate + ' Monate: ' + AZ.fristHerkunft + ' (§ 30c Abs. 2 SG: 1 Jahr, für die Streitkräfte auf 6 Monate verkürzbar), gerechnet ab Monatsende.';
+$('mh-quelle').textContent = 'Regeln: ' + AZ.quelle + ', abgerufen ' + AZ.abgerufen + '. Frist ' + AZ.fristMonate + ' Monate: ' + AZ.fristHerkunft + ' (§ 30c Abs. 2 SG: 1 Jahr, für die Streitkräfte auf 6 Monate verkürzbar), gerechnet ab dem Tag, an dem die Stunden geleistet wurden (deine Angabe).';
 
 // In bestehende Darstellung einhängen: Seite Dienstzeit und Startseite
 var stRenderDuzAlt = renderDuzSeite;
