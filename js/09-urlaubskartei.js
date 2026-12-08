@@ -27,6 +27,7 @@ function uLaden() {
     if (j && typeof j === 'object') {
       if (UD.bundeslaender[j.land]) u.land = j.land;
       u.diensteZeigen = !!j.diensteZeigen;
+      u.kalModus = j.kalModus === 'jahr' ? 'jahr' : 'monat';
       u.brueckenZeigen = {};
       if (j.brueckenZeigen && typeof j.brueckenZeigen === 'object') Object.keys(j.brueckenZeigen).forEach(function (k) { if (/^\d{4}$/.test(k) && j.brueckenZeigen[k]) u.brueckenZeigen[k] = true; });
       if (j.dienstzeiten && typeof j.dienstzeiten === 'object') u.dienstzeiten = j.dienstzeiten;
@@ -39,7 +40,7 @@ function uLaden() {
   return u;
 }
 var UZ = uLaden();
-var uAnsicht = { jahr: heute.getFullYear(), monat: heute.getMonth(), auswahlStart: '' };
+var uAnsicht = { jahr: heute.getFullYear(), monat: heute.getMonth(), auswahlStart: '', brOff: 0 };
 function uSpeichern() { try { localStorage.setItem(U_KEY, JSON.stringify(UZ)); } catch (e) { /* nicht speicherbar */ } }
 
 function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -208,12 +209,14 @@ function renderKonten(j) {
     s.tage += n;
     s[e.status === 'genehmigt' ? 'gen' : 'gepl'] += e.art === 'dza' ? ausgleichStunden(e.von, e.bis, j) : n;
   });
-  $('u-konten-titel').textContent = 'Übersicht ' + j;
+  $('u-konten-titel').textContent = 'Konto ' + j + ' bearbeiten';
+  var kurz = {};
   $('u-konten').innerHTML = KONTEN.map(function (k) {
     var neu = kontoWert(k.art, 'neu', j), alt = kontoWert(k.art, 'alt', j), s = summe[k.art];
     var id = 'u-k-' + k.art, eh = k.stunden ? ' Std.' : '', ehL = k.stunden ? ' (Std.)' : '';
     var ma = k.art === 'dza' ? maJahrStd(j) : 0;
     var uebrig = neu + ma + alt - s.gen - s.gepl;
+    kurz[k.art] = uebrig;
     var stand = 'Genehmigt ' + zahl(s.gen) + eh + ' · geplant ' + zahl(s.gepl) + eh;
     if (k.stunden) stand += (s.tage ? ' (' + tageText(s.tage) + ')' : '') + '</div><div class="u-dz-kurz">Dienstzeiten: ' + zahl(wochenStunden()) + ' Std. je Woche · <a href="#profil">im Profil ändern</a></div><div hidden>';
     return '<div class="u-konto" style="--kfarbe:' + k.farbe + (k.rand ? ';--krand:' + k.rand : '') + '">' +
@@ -228,19 +231,28 @@ function renderKonten(j) {
       (k.art === 'urlaub' && !uAnspruchGesetzt(j) ? '<div class="u-bestaetigen"><span>Steht dir ' + zahl(neu) + ' Tage Urlaub für ' + j + ' zu' + (alt ? ' und ' + zahl(alt) + ' aus ' + (j - 1) : '') + '? Sonst oben ändern.</span><button type="button" class="u-haken" data-u-bestaetigen aria-label="Stimmt, so übernehmen" title="Stimmt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>' : '') +
       '</div>';
   }).join('');
+  $('u-kurz').innerHTML =
+    '<div class="u-kurz-k"><b class="' + (kurz.urlaub < 0 ? 'minus' : '') + '">' + zahl(kurz.urlaub) + '</b><span>' + (Math.abs(kurz.urlaub) === 1 ? 'Tag' : 'Tage') + ' Urlaub übrig ' + j + '</span></div>' +
+    '<div class="u-kurz-k"><b class="' + (kurz.dza < 0 ? 'minus' : '') + '">' + zahl(kurz.dza) + '</b><span>Std. Überstunden übrig</span></div>';
+  if (!uAnspruchGesetzt(j)) $('u-konten-klapp').open = true;
 }
 
 function renderUrlaub() {
   var j = uAnsicht.jahr, land = UZ.land;
   $('u-land').value = land;
-  $('u-jahr').textContent = j;
+  $('u-land-anz').textContent = UD.bundeslaender[land];
+  var jahrModus = UZ.kalModus === 'jahr';
+  $('u-ansicht-monat').hidden = jahrModus; $('u-ansicht-jahr').hidden = !jahrModus;
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="u-modus"]'), function (r) { r.checked = r.value === (jahrModus ? 'jahr' : 'monat'); });
+  $('u-monat-zurueck').setAttribute('aria-label', jahrModus ? 'Vorheriges Jahr' : 'Vorheriger Monat');
+  $('u-monat-vor').setAttribute('aria-label', jahrModus ? 'Nächstes Jahr' : 'Nächster Monat');
   $('u-hinweis').textContent = UD.hinweis;
   renderKonten(j);
 
   // Monatskalender
   var m = uAnsicht.monat, erster = new Date(j, m, 1), versatz = (erster.getDay() + 6) % 7;
   var tageImMonat = new Date(j, m + 1, 0).getDate();
-  $('u-monat').textContent = MONATE[m] + ' ' + j;
+  $('u-monat').textContent = jahrModus ? String(j) : MONATE[m] + ' ' + j;
   var html = WT.map(function (t) { return '<div class="wt" aria-hidden="true">' + t + '</div>'; }).join('');
   for (var i = 0; i < versatz; i++) html += '<span class="u-tag leer" aria-hidden="true"></span>';
   for (var t = 1; t <= tageImMonat; t++) {
@@ -255,15 +267,16 @@ function renderUrlaub() {
   }
   $('u-kal').innerHTML = html;
   var ftMonat = Object.keys(feiertage(j, land)).filter(function (s) { return vonIso(s).getMonth() === m; }).sort();
-  $('u-feiertage-monat').textContent = ftMonat.length
+  $('u-feiertage-monat').innerHTML = esc(jahrModus ? 'Feiertage für ' + UD.bundeslaender[land] + '.' : ftMonat.length
     ? 'Feiertage in ' + UD.bundeslaender[land] + ': ' + ftMonat.map(function (s) { return feiertage(j, land)[s] + ' (' + p2(vonIso(s).getDate()) + '.' + p2(m + 1) + '.)'; }).join(', ')
-    : 'Keine landesweiten Feiertage in ' + UD.bundeslaender[land] + ' in diesem Monat.';
+    : 'Keine landesweiten Feiertage in ' + UD.bundeslaender[land] + ' in diesem Monat.') + ' <button type="button" class="st-link" data-u-land-auf>Bundesland ändern</button>';
 
   // Einträge des Jahres
   $('u-eintraege-jahr').textContent = j;
   var liste = UZ.eintraege.filter(function (e) { return +e.von.slice(0, 4) <= j && +e.bis.slice(0, 4) >= j; })
     .sort(function (a, b) { return a.von < b.von ? -1 : 1; });
   $('u-liste-leer').hidden = liste.length > 0;
+  $('u-eintraege-anz').textContent = liste.length ? liste.length + (liste.length === 1 ? ' Eintrag' : ' Einträge') : '';
   $('u-liste').hidden = !liste.length;
   $('u-liste').innerHTML = liste.map(function (e) {
     var n = arbeitstage(e.von, e.bis), h = e.art === 'dza' ? ausgleichStunden(e.von, e.bis) : 0;
@@ -274,9 +287,8 @@ function renderUrlaub() {
       '<button type="button" data-u-weg="' + e.id + '" aria-label="Eintrag löschen">Löschen</button></span></div>';
   }).join('');
 
-  // Brückentage für das gezeigte und das nächste Jahr
-  brueckenZeigen(j, '');
-  brueckenZeigen(j + 1, '2');
+  // Brückentage: Liste für das gezeigte oder das nächste Jahr, Schalter im Kalender für das gezeigte Jahr
+  brueckenZeigen(j);
 
   // Jahresübersicht
   $('u-jahresansicht').innerHTML = MONATE.map(function (name, mi) {
@@ -301,7 +313,7 @@ function renderUrlaub() {
   renderMarkierungen(j);
   $('u-dienste-zeigen').checked = !!UZ.diensteZeigen;
   $('u-leg-dienst').hidden = !UZ.diensteZeigen;
-  $('u-leg-bruecke').hidden = !(UZ.brueckenZeigen && (UZ.brueckenZeigen[j] || UZ.brueckenZeigen[j + 1]));
+  $('u-leg-bruecke').hidden = !(UZ.brueckenZeigen && UZ.brueckenZeigen[j]);
   uVorschau();
   renderSeitenStern();
 }
@@ -333,6 +345,8 @@ function renderMarkierungen(j) {
   }).join('');
   $('u-tag-liste').hidden = !UZ.tags.length;
   $('u-mark-jahr').textContent = j;
+  var nMark = UZ.markierungen.filter(function (x) { return +x.von.slice(0, 4) <= j && +x.bis.slice(0, 4) >= j && tagById(x.tag); }).length;
+  $('u-mark-anz').textContent = nMark ? nMark + ' in ' + j : (UZ.tags.length ? UZ.tags.length + (UZ.tags.length === 1 ? ' Markierung' : ' Markierungen') : '');
   var mliste = UZ.markierungen.filter(function (m) { return tagById(m.tag) && m.von.slice(0, 4) <= ys && m.bis.slice(0, 4) >= ys; })
     .sort(function (a, b) { return a.von < b.von ? -1 : 1; });
   $('u-mark-leer').hidden = mliste.length > 0;
@@ -345,13 +359,14 @@ function renderMarkierungen(j) {
   }).join('');
 }
 
-function brueckenZeigen(j, nr) {
-  $('u-bruecken' + nr + '-jahr').textContent = j;
-  $('u-bruecken' + nr + '-kal').checked = !!(UZ.brueckenZeigen && UZ.brueckenZeigen[j]);
-  $('u-bruecken' + nr + '-kal-t').textContent = 'Brückentage ' + j + ' im Kalender zeigen';
-  var vorschlaege = brueckentage(j);
-  $('u-bruecken' + nr + '-anz').textContent = vorschlaege.length ? vorschlaege.length + (vorschlaege.length === 1 ? ' Vorschlag' : ' Vorschläge') : '';
-  $('u-bruecken' + nr).innerHTML = vorschlaege.length ? vorschlaege.map(function (v) {
+function brueckenZeigen(jahr) {
+  $('u-bruecken-jahr').textContent = jahr; $('u-bruecken2-jahr').textContent = jahr + 1;
+  $('u-bruecken-kal').checked = !!(UZ.brueckenZeigen && UZ.brueckenZeigen[jahr]);
+  $('u-bruecken-kal-t').textContent = 'Brückentage ' + jahr + ' zeigen';
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="u-br-jahr"]'), function (r) { r.checked = +r.value === uAnsicht.brOff; });
+  var j = jahr + uAnsicht.brOff, vorschlaege = brueckentage(j);
+  $('u-bruecken-anz').textContent = vorschlaege.length ? vorschlaege.length + (vorschlaege.length === 1 ? ' Vorschlag ' : ' Vorschläge ') + j : '';
+  $('u-bruecken').innerHTML = vorschlaege.length ? vorschlaege.map(function (v) {
     return '<button type="button" class="zeile" data-u-bruecke="' + v.von + '|' + v.bis + '"><span class="n">' + datumKurz(v.von) + (v.bis !== v.von ? ' bis ' + datumKurz(v.bis) : '') + '</span>' +
       '<span class="r">' + tageText(v.frei) + ' frei</span><span class="s">' + tageText(v.urlaub) + ' Urlaub · ' + v.anlass + '</span></button>';
   }).join('') : '<p class="hint" style="padding:12px">Keine Vorschläge für dieses Jahr.</p>';
@@ -378,6 +393,8 @@ function brueckentage(j) {
 
 function uVorschau() {
   var von = $('u-von').value, bis = $('u-bis').value, el = $('u-vorschau');
+  if (von) $('u-form-klapp').open = true;
+  $('u-form-anz').textContent = von ? datumKurz(von).slice(3, 9) + (bis && bis !== von ? ' – ' + datumKurz(bis).slice(3, 9) : '') : 'Tage antippen';
   el.className = 'u-meldung';
   if (!von || !bis) { el.textContent = ''; return; }
   if (bis < von) { el.className = 'u-meldung fehler'; el.textContent = 'Das Ende liegt vor dem Beginn.'; return; }
@@ -403,8 +420,15 @@ function icsExport(nurJahr) {
 $('u-land').innerHTML = Object.keys(UD.bundeslaender).map(function (k) { return '<option value="' + k + '">' + UD.bundeslaender[k] + '</option>'; }).join('');
 $('u-land').addEventListener('change', function (e) { UZ.land = e.target.value; uSpeichern(); renderUrlaub(); });
 function jahrWechsel(n) { uAnsicht.jahr += n; renderUrlaub(); }
-$('u-jahr-zurueck').addEventListener('click', function () { jahrWechsel(-1); });
-$('u-jahr-vor').addEventListener('click', function () { jahrWechsel(1); });
+$('u-modus').addEventListener('change', function (e) {
+  if (e.target.name !== 'u-modus') return;
+  UZ.kalModus = e.target.value === 'jahr' ? 'jahr' : 'monat'; uSpeichern(); renderUrlaub();
+});
+$('u-br-jahre').addEventListener('change', function (e) { uAnsicht.brOff = +e.target.value ? 1 : 0; renderUrlaub(); });
+$('u-feiertage-monat').addEventListener('click', function (e) {
+  if (!e.target.closest('[data-u-land-auf]')) return;
+  $('u-einst-klapp').open = true; $('u-einst-klapp').scrollIntoView({ block: 'start', behavior: 'smooth' });
+});
 $('u-konten').addEventListener('click', function (e) {
   if (!e.target.closest('[data-u-bestaetigen]')) return;
   var j = uAnsicht.jahr, k = UZ.konten[j] || (UZ.konten[j] = {}), w = k.urlaub || (k.urlaub = {});
@@ -425,8 +449,8 @@ function monatWechsel(n) {
   if (uAnsicht.monat > 11) { uAnsicht.monat = 0; uAnsicht.jahr++; }
   renderUrlaub();
 }
-$('u-monat-zurueck').addEventListener('click', function () { monatWechsel(-1); });
-$('u-monat-vor').addEventListener('click', function () { monatWechsel(1); });
+$('u-monat-zurueck').addEventListener('click', function () { if (UZ.kalModus === 'jahr') jahrWechsel(-1); else monatWechsel(-1); });
+$('u-monat-vor').addEventListener('click', function () { if (UZ.kalModus === 'jahr') jahrWechsel(1); else monatWechsel(1); });
 // Auswahl im Kalender: Anfang und Ende antippen oder tippen und ziehen
 function auswahlSetzen(a, b) {
   $('u-von').value = a < b ? a : b;
@@ -573,31 +597,29 @@ $('u-liste').addEventListener('click', function (e) {
     if (ein) { var dv = vonIso(ein.von); uAnsicht.jahr = dv.getFullYear(); uAnsicht.monat = dv.getMonth(); renderUrlaub(); $('u-kal').scrollIntoView({ block: 'center' }); }
   }
 });
-[['', 0], ['2', 1]].forEach(function (x) {
-  $('u-bruecken' + x[0] + '-kal').addEventListener('change', function (e) {
-    var j = String(uAnsicht.jahr + x[1]);
-    UZ.brueckenZeigen = UZ.brueckenZeigen || {};
-    if (e.target.checked) UZ.brueckenZeigen[j] = true; else delete UZ.brueckenZeigen[j];
-    uSpeichern(); renderUrlaub();
-  });
+$('u-bruecken-kal').addEventListener('change', function (e) {
+  var j = String(uAnsicht.jahr);
+  UZ.brueckenZeigen = UZ.brueckenZeigen || {};
+  if (e.target.checked) UZ.brueckenZeigen[j] = true; else delete UZ.brueckenZeigen[j];
+  uSpeichern(); renderUrlaub();
 });
-['u-bruecken', 'u-bruecken2'].forEach(function (id) {
+['u-bruecken'].forEach(function (id) {
   $(id).addEventListener('click', function (e) {
     var b = e.target.closest('button[data-u-bruecke]');
     if (!b) return;
     var t = b.getAttribute('data-u-bruecke').split('|');
     var dv = vonIso(t[0]);
-    uAnsicht.jahr = dv.getFullYear();
+    uAnsicht.jahr = dv.getFullYear(); uAnsicht.brOff = 0;
     $('u-von').value = t[0]; $('u-bis').value = t[1]; uAnsicht.auswahlStart = '';
     uAnsicht.monat = dv.getMonth();
     renderUrlaub();
-    $('u-form').scrollIntoView({ block: 'start' });
+    $('u-form-klapp').scrollIntoView({ block: 'start' });
   });
 });
 $('u-jahresansicht').addEventListener('click', function (e) {
   var b = e.target.closest('button[data-u-monat]');
   if (!b) return;
-  uAnsicht.monat = +b.getAttribute('data-u-monat');
+  uAnsicht.monat = +b.getAttribute('data-u-monat'); UZ.kalModus = 'monat'; uSpeichern();
   renderUrlaub();
   $('u-monat').scrollIntoView({ block: 'center' });
 });

@@ -401,46 +401,46 @@
 
   <!-- URLAUB -->
   <section class="view" id="view-urlaub" aria-label="Urlaubskartei" hidden>
-    <section class="panel">
-      <div class="u-felder einspaltig">
-        <div>
-          <label class="label" for="u-land" style="display:block">Bundesland</label>
-          <select id="u-land" aria-describedby="u-land-hint"></select>
-          <p class="hint" id="u-land-hint" style="margin-top:6px">Für die gesetzlichen Feiertage deines Standorts.</p>
-        </div>
-        <div>
-          <span class="label" style="display:block">Jahr</span>
-          <div class="u-nav">
-            <button type="button" id="u-jahr-zurueck" aria-label="Vorheriges Jahr">‹</button>
-            <span class="m" id="u-jahr" aria-live="polite"></span>
-            <button type="button" id="u-jahr-vor" aria-label="Nächstes Jahr">›</button>
-          </div>
-        </div>
-      </div>
+    <section class="panel u-kurz-panel" aria-label="Kurzübersicht">
+      <div class="u-kurz" id="u-kurz"></div>
+      <details class="u-innen" id="u-konten-klapp">
+        <summary><span id="u-konten-titel">Konto bearbeiten</span></summary>
+        <p class="hint">Alle Angaben in Tagen. Trag ein, was dir in diesem Jahr zusteht und was aus dem Vorjahr übrig ist. Eingetragene Zeiträume werden automatisch abgezogen.</p>
+        <div class="u-konten" id="u-konten" aria-live="polite"></div>
+        <p class="hint" id="u-hinweis"></p>
+      </details>
     </section>
 
-    <section class="panel">
-      <h2 id="u-konten-titel">Übersicht</h2>
-      <p class="hint">Alle Angaben in Tagen. Trag ein, was dir in diesem Jahr zusteht und was aus dem Vorjahr übrig ist. Eingetragene Zeiträume werden automatisch abgezogen.</p>
-      <div class="u-konten" id="u-konten" aria-live="polite"></div>
-      <p class="hint" id="u-hinweis"></p>
-    </section>
-
-    <section class="panel">
-      <p class="hint u-kal-hint">Ersten und letzten Tag antippen oder gedrückt halten und ziehen.</p>
-      <div class="u-nav">
-        <button type="button" id="u-monat-zurueck" aria-label="Vorheriger Monat">‹</button>
-        <h2 class="m" id="u-monat" aria-live="polite"></h2>
-        <button type="button" id="u-monat-vor" aria-label="Nächster Monat">›</button>
+    <section class="panel u-kal-panel">
+      <div class="u-kal-kopf">
+        <div class="u-nav">
+          <button type="button" id="u-monat-zurueck" aria-label="Vorheriger Monat">‹</button>
+          <h2 class="m" id="u-monat" aria-live="polite"></h2>
+          <button type="button" id="u-monat-vor" aria-label="Nächster Monat">›</button>
+        </div>
+        <div class="seg u-modus" id="u-modus" role="radiogroup" aria-label="Ansicht">
+          <label><input type="radio" name="u-modus" value="monat" checked><span>Monat</span></label>
+          <label><input type="radio" name="u-modus" value="jahr"><span>Jahr</span></label>
+        </div>
       </div>
-      <div class="u-kal" id="u-kal" role="grid"></div>
+      <div id="u-ansicht-monat">
+        <p class="hint u-kal-hint">Ersten und letzten Tag antippen oder gedrückt halten und ziehen.</p>
+        <div class="u-kal" id="u-kal" role="grid"></div>
+      </div>
+      <div id="u-ansicht-jahr" hidden>
+        <p class="hint u-kal-hint">Tippe auf einen Monat, um ihn groß zu sehen.</p>
+        <div class="u-jahr" id="u-jahresansicht"></div>
+      </div>
       <div class="u-legende"><span class="l-ug">Erholungsurlaub</span><span class="l-dza">Dienstzeitausgleich</span><span class="l-so">Sonderurlaub</span><span class="l-atb">ATB</span><span class="l-gepl">Geplant (gestrichelt)</span><span class="l-ft">Feiertag</span><span class="l-di" id="u-leg-dienst" hidden>Dienst</span><span class="l-br" id="u-leg-bruecke" hidden>Brückentag-Vorschlag</span><span id="u-leg-tags"></span></div>
-      <label class="check" for="u-dienste-zeigen"><input type="checkbox" id="u-dienste-zeigen"><span class="t">Dienste aus „Dienstzeit“ anzeigen</span></label>
+      <div class="u-schalter">
+        <label class="check" for="u-bruecken-kal"><input type="checkbox" id="u-bruecken-kal"><span class="t" id="u-bruecken-kal-t">Brückentage zeigen</span></label>
+        <label class="check" for="u-dienste-zeigen"><input type="checkbox" id="u-dienste-zeigen"><span class="t">Dienste aus „Dienstzeit“ zeigen</span></label>
+      </div>
       <p class="hint" id="u-feiertage-monat"></p>
     </section>
 
-    <section class="panel">
-      <h2>Zeitraum eintragen</h2>
+    <details class="panel u-klapp u-form-klapp" id="u-form-klapp">
+      <summary><h2>Zeitraum eintragen</h2><span class="u-anz" id="u-form-anz">Tage antippen</span></summary>
       <form id="u-form" class="stack" novalidate>
         <div class="u-felder">
           <div><label class="label" for="u-von" style="display:block">Von</label><input type="date" id="u-von" required></div>
@@ -469,17 +469,28 @@
           <p class="hint" style="margin-top:0">Markierungen zählen nicht als Urlaub. Neue legst du weiter unten unter „Eigene Markierungen“ mit dem Plus an.</p>
         </div>
       </form>
-    </section>
+    </details>
 
-    <section class="panel">
-      <h2>Einträge <span id="u-eintraege-jahr"></span></h2>
+    <details class="panel u-klapp">
+      <summary><h2>Einträge <span id="u-eintraege-jahr"></span></h2><span class="u-anz" id="u-eintraege-anz"></span></summary>
       <div class="liste" id="u-liste"></div>
       <p class="hint" id="u-liste-leer">Noch keine Einträge in diesem Jahr.</p>
-    </section>
+    </details>
 
-    <section class="panel">
+    <details class="panel u-klapp">
+      <summary><h2>Brückentage</h2><span class="u-anz" id="u-bruecken-anz"></span></summary>
+      <div class="seg u-br-jahre" id="u-br-jahre" role="radiogroup" aria-label="Jahr der Vorschläge">
+        <label><input type="radio" name="u-br-jahr" value="0" checked><span id="u-bruecken-jahr"></span></label>
+        <label><input type="radio" name="u-br-jahr" value="1"><span id="u-bruecken2-jahr"></span></label>
+      </div>
+      <p class="hint">Wenige Urlaubstage zwischen Feiertagen und Wochenenden ergeben viele freie Tage am Stück. Tippe auf einen Vorschlag, um ihn ins Formular zu übernehmen. Im Kalender zeigst du sie mit „Brückentage zeigen“.</p>
+      <div class="liste" id="u-bruecken"></div>
+    </details>
+
+    <details class="panel u-klapp">
+      <summary><h2>Eigene Markierungen</h2><span class="u-anz" id="u-mark-anz"></span></summary>
       <div class="u-kopfzeile">
-        <h2>Eigene Markierungen</h2>
+        <span class="hint" style="margin:0">Eigene Kategorien wie „Lehrgang“ oder „Übung“.</span>
         <button type="button" class="u-plus" id="u-tag-auf" aria-expanded="false" aria-controls="u-tag-neu" aria-label="Neue Markierung anlegen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       </div>
       <div class="u-tag-neu stack" id="u-tag-neu" hidden>
@@ -490,32 +501,21 @@
       </div>
       <p class="u-meldung" id="u-tag-meldung" aria-live="polite"></p>
       <div class="liste" id="u-tag-liste"></div>
-      <h2 style="margin-top:6px">Markierte Zeiträume <span id="u-mark-jahr"></span></h2>
+      <h3 class="u-unter">Markierte Zeiträume <span id="u-mark-jahr"></span></h3>
       <div class="liste" id="u-mark-liste"></div>
       <p class="hint" id="u-mark-leer">Noch keine markierten Zeiträume in diesem Jahr.</p>
-    </section>
-
-    <details class="panel u-klapp">
-      <summary><h2>Brückentage <span id="u-bruecken-jahr"></span></h2><span class="u-anz" id="u-bruecken-anz"></span></summary>
-      <p class="hint" style="margin-top:0">Wenige Urlaubstage zwischen Feiertagen und Wochenenden ergeben viele freie Tage am Stück. Tippe auf einen Vorschlag, um ihn ins Formular zu übernehmen.</p>
-      <label class="check u-br-kal" for="u-bruecken-kal"><input type="checkbox" id="u-bruecken-kal"><span class="t" id="u-bruecken-kal-t">Im Kalender zeigen</span></label>
-      <div class="liste" id="u-bruecken"></div>
     </details>
 
-    <details class="panel u-klapp">
-      <summary><h2>Brückentage <span id="u-bruecken2-jahr"></span></h2><span class="u-anz" id="u-bruecken2-anz"></span></summary>
-      <p class="hint" style="margin-top:0">Schon fürs nächste Jahr planen: Tippe auf einen Vorschlag, um ihn ins Formular zu übernehmen.</p>
-      <label class="check u-br-kal" for="u-bruecken2-kal"><input type="checkbox" id="u-bruecken2-kal"><span class="t" id="u-bruecken2-kal-t">Im Kalender zeigen</span></label>
-      <div class="liste" id="u-bruecken2"></div>
-    </details>
-
-    <section class="panel">
-      <h2>Jahresübersicht</h2>
-      <div class="u-jahr" id="u-jahresansicht"></div>
-    </section>
-
-    <section class="panel">
-      <h2>Kalender-Export</h2>
+    <details class="panel u-klapp" id="u-einst-klapp">
+      <summary><h2>Bundesland, Export</h2><span class="u-anz" id="u-land-anz"></span></summary>
+      <div class="u-felder einspaltig">
+        <div>
+          <label class="label" for="u-land" style="display:block">Bundesland</label>
+          <select id="u-land" aria-describedby="u-land-hint"></select>
+          <p class="hint" id="u-land-hint" style="margin-top:6px">Für die gesetzlichen Feiertage deines Standorts.</p>
+        </div>
+      </div>
+      <h3 class="u-unter">Kalender-Export</h3>
       <p class="hint">Lädt alle Einträge als .ics-Datei herunter. Die Datei lässt sich in Kalender-Apps auf Handy und Computer importieren.</p>
       <p class="hint" id="u-export-hinweis" hidden>In dieser Vorschau sind Downloads nicht möglich. Der Export funktioniert auf der Website unter xva1n.github.io/Website.</p>
       <div class="dg-aktionen" id="u-export-knoepfe">
@@ -523,7 +523,7 @@
         <button type="button" class="knopf sekundaer" id="u-export-alle">Alle Jahre exportieren</button>
       </div>
       <p class="hint">Deine Einträge werden nur in diesem Browser auf diesem Gerät gespeichert.</p>
-    </section>
+    </details>
   </section>
 
   <!-- FAVORITEN -->
