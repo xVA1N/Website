@@ -16,8 +16,13 @@ const ordner = process.argv[2] || '/tmp';
     await p.evaluate(() => { uAnsicht.jahr = 2026; uAnsicht.monat = 4; renderUrlaub(); });
     // Kurzübersicht und zugeklappte Abschnitte
     const kurz = (await p.textContent('#u-kurz')).replace(/\s+/g, ' ');
-    pruef(/25\s*Tage Urlaub übrig 2026/.test(kurz) && /Std\. Überstunden übrig/.test(kurz), schema + ': Kurzübersicht „25 Tage Urlaub übrig“: ' + kurz);
-    pruef(await p.evaluate(() => !$('u-konten-klapp').open && [...document.querySelectorAll('#view-urlaub details.u-klapp')].every(d => !d.open)), schema + ': Konto und weitere Abschnitte zugeklappt');
+    pruef(/25 Tage Urlaub übrig/.test(kurz) && /0 Std\. Ausgleich/.test(kurz), schema + ': Kurzübersicht in einer Zeile: ' + kurz);
+    pruef(await p.evaluate(() => !$('u-konten-klapp').open && document.querySelectorAll('#view-urlaub details.u-klapp').length === 1 && !$('u-mehr').open && $('u-form-klapp').hidden && !$('u-form-auf').hidden), schema + ': Konto zu, ein einziger zugeklappter Block, Knopf „Zeitraum eintragen“ statt Formular');
+    await p.click('#u-kal [data-tag="2026-05-12"]');
+    pruef(await p.evaluate(() => !$('u-form-klapp').hidden && $('u-form-auf').hidden && $('u-form-anz').textContent === '12.05.'), schema + ': Tag antippen öffnet das Formular');
+    await p.click('#u-form-zu');
+    await p.evaluate(() => { $('u-von').value = ''; $('u-bis').value = ''; uAnsicht.auswahlStart = ''; renderUrlaub(); });
+    pruef(await p.evaluate(() => $('u-form-klapp').hidden && !$('u-form-auf').hidden), schema + ': ✕ schließt das Formular');
     pruef(/1 Eintrag/.test(await p.textContent('#u-eintraege-anz')) && /Bayern/.test(await p.textContent('#u-land-anz')), schema + ': Zähler in den Überschriften');
     await p.screenshot({ path: ordner + '/urlaub-c-monat-' + schema + '.png' });
     // Umschalten auf Jahr: Pfeile wechseln das Jahr
@@ -49,7 +54,7 @@ const ordner = process.argv[2] || '/tmp';
     await p.click('#u-jahresansicht .u-mini >> nth=4');
     pruef(await p.evaluate(() => UZ.kalModus === 'monat' && uAnsicht.monat === 4 && !$('u-ansicht-monat').hidden && document.querySelectorAll('#u-kal .u-tag.bruecke').length > 0), schema + ': Tipp auf Mai öffnet Monatsansicht mit Brückentagen');
     // Brückentage-Liste mit Jahr-Knöpfen
-    await p.evaluate(() => { document.querySelectorAll('#view-urlaub details.u-klapp').forEach(d => d.open = true); });
+    await p.evaluate(() => { $('u-mehr').open = true; });
     pruef(await p.evaluate(() => $('u-bruecken-jahr').textContent === '2026' && $('u-bruecken2-jahr').textContent === '2027' && /2026/.test($('u-bruecken-anz').textContent)), schema + ': Liste zeigt 2026, Knöpfe 2026 / 2027');
     await p.click('#u-br-jahre label:nth-child(2)');
     const l = await p.evaluate(() => ({ anz: $('u-bruecken-anz').textContent, erste: document.querySelector('#u-bruecken [data-u-bruecke]').getAttribute('data-u-bruecke') }));
@@ -58,9 +63,9 @@ const ordner = process.argv[2] || '/tmp';
     const nach = await p.evaluate(() => ({ jahr: uAnsicht.jahr, von: $('u-von').value }));
     pruef(nach.jahr === 2027 && nach.von === l.erste.split('|')[0], schema + ': Vorschlag 2027 übernommen, Kalender springt nach 2027');
     // Bundesland ändern aus dem Kalender-Hinweis
-    await p.evaluate(() => { document.querySelectorAll('#view-urlaub details.u-klapp').forEach(d => d.open = false); });
+    await p.evaluate(() => { $('u-mehr').open = false; });
     await p.click('[data-u-land-auf]');
-    pruef(await p.evaluate(() => $('u-einst-klapp').open), schema + ': „Bundesland ändern“ klappt Einstellungen auf');
+    pruef(await p.evaluate(() => $('u-mehr').open), schema + ': „Bundesland ändern“ klappt den Block auf');
   }
   pruef(!errs.length, 'Keine Skriptfehler' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await b.close();

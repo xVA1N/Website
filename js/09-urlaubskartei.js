@@ -232,8 +232,8 @@ function renderKonten(j) {
       '</div>';
   }).join('');
   $('u-kurz').innerHTML =
-    '<div class="u-kurz-k"><b class="' + (kurz.urlaub < 0 ? 'minus' : '') + '">' + zahl(kurz.urlaub) + '</b><span>' + (Math.abs(kurz.urlaub) === 1 ? 'Tag' : 'Tage') + ' Urlaub übrig ' + j + '</span></div>' +
-    '<div class="u-kurz-k"><b class="' + (kurz.dza < 0 ? 'minus' : '') + '">' + zahl(kurz.dza) + '</b><span>Std. Überstunden übrig</span></div>';
+    '<b class="' + (kurz.urlaub < 0 ? 'minus' : '') + '">' + zahl(kurz.urlaub) + ' ' + (Math.abs(kurz.urlaub) === 1 ? 'Tag' : 'Tage') + ' Urlaub übrig</b>' +
+    '<span class="' + (kurz.dza < 0 ? 'minus' : '') + '">' + zahl(kurz.dza) + ' Std. Ausgleich</span>';
   if (!uAnspruchGesetzt(j)) $('u-konten-klapp').open = true;
 }
 
@@ -391,10 +391,13 @@ function brueckentage(j) {
   return erg;
 }
 
+// „Zeitraum eintragen“: Knopf unter dem Kalender, Formular erscheint bei Bedarf
+function formZeigen(an) { $('u-form-klapp').hidden = !an; $('u-form-auf').hidden = !!an; }
 function uVorschau() {
   var von = $('u-von').value, bis = $('u-bis').value, el = $('u-vorschau');
-  if (von) $('u-form-klapp').open = true;
-  $('u-form-anz').textContent = von ? datumKurz(von).slice(3, 9) + (bis && bis !== von ? ' – ' + datumKurz(bis).slice(3, 9) : '') : 'Tage antippen';
+  if (von && von !== uAnsicht.letzteVon) formZeigen(true);
+  uAnsicht.letzteVon = von;
+  $('u-form-anz').textContent = von ? datumKurz(von).slice(3, 9) + (bis && bis !== von ? ' – ' + datumKurz(bis).slice(3, 9) : '') : '';
   el.className = 'u-meldung';
   if (!von || !bis) { el.textContent = ''; return; }
   if (bis < von) { el.className = 'u-meldung fehler'; el.textContent = 'Das Ende liegt vor dem Beginn.'; return; }
@@ -424,10 +427,12 @@ $('u-modus').addEventListener('change', function (e) {
   if (e.target.name !== 'u-modus') return;
   UZ.kalModus = e.target.value === 'jahr' ? 'jahr' : 'monat'; uSpeichern(); renderUrlaub();
 });
+$('u-form-auf').addEventListener('click', function () { formZeigen(true); $('u-form-klapp').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+$('u-form-zu').addEventListener('click', function () { formZeigen(false); });
 $('u-br-jahre').addEventListener('change', function (e) { uAnsicht.brOff = +e.target.value ? 1 : 0; renderUrlaub(); });
 $('u-feiertage-monat').addEventListener('click', function (e) {
   if (!e.target.closest('[data-u-land-auf]')) return;
-  $('u-einst-klapp').open = true; $('u-einst-klapp').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  $('u-mehr').open = true; $('u-einst-klapp').scrollIntoView({ block: 'start', behavior: 'smooth' });
 });
 $('u-konten').addEventListener('click', function (e) {
   if (!e.target.closest('[data-u-bestaetigen]')) return;
