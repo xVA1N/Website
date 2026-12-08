@@ -1445,24 +1445,49 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 .u-tag.bruecke.sel { background: color-mix(in srgb, var(--accent) 28%, var(--surface)); color: var(--fg); }
 .u-tag.bruecke.heute { border-color: var(--fg); }
 
-/* ===== Urlaubskartei aufgeräumt (Vorschlag C): Kurzübersicht, ein Kalender mit Monat/Jahr ===== */
-.u-kurz { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.u-kurz-k { padding: 10px 12px; border-radius: 12px; background: var(--soft); }
-.u-kurz-k b { display: block; font-size: 1.5rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.u-kurz-k b.minus { color: var(--rot); }
-.u-kurz-k span { display: block; font-size: .8rem; color: var(--muted); margin-top: 2px; }
-.u-innen { margin-top: 4px; }
-.u-innen > summary { cursor: pointer; padding: 10px 0 2px; font-weight: 600; color: var(--accent); list-style: none; display: flex; align-items: center; gap: 6px; min-height: 44px; }
+/* ===== Urlaubskartei aufgeräumt (Vorschlag C) ===== */
+.u-kurz { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
+.u-kurz b { font-size: 1.02rem; font-weight: 700; }
+.u-kurz span { font-size: .85rem; color: var(--muted); }
+.u-kurz .minus { color: var(--rot); }
+.u-innen { margin-top: 2px; }
+.u-innen > summary { cursor: pointer; padding: 6px 0 0; font-size: .9rem; font-weight: 600; color: var(--accent); list-style: none; display: flex; align-items: center; gap: 6px; min-height: 36px; }
 .u-innen > summary::-webkit-details-marker { display: none; }
-.u-innen > summary::after { content: "›"; font-size: 1.2rem; transition: transform .15s; }
+.u-innen > summary::after { content: "›"; font-size: 1.1rem; transition: transform .15s; }
 .u-innen[open] > summary::after { transform: rotate(90deg); }
-.u-kal-kopf { display: flex; flex-direction: column; gap: 10px; }
-.u-modus { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 10px; background: var(--soft); }
-.u-modus span, .u-br-jahre span { width: 100%; justify-content: center; min-height: 36px; border: 0; background: transparent; font-weight: 600; }
+.u-kal-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.u-kal-kopf .u-nav { flex: 1; min-width: 0; gap: 4px; }
+.u-kal-kopf .u-nav button { width: 36px; height: 36px; flex: none; }
+.u-kal-kopf .u-nav .m { font-size: 1.05rem; margin: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u-modus, .u-br-jahre { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 10px; background: var(--soft); flex: none; }
+.u-modus { width: 136px; }
+.u-modus span, .u-br-jahre span { width: 100%; justify-content: center; min-height: 34px; padding: 0 8px; border: 1px solid transparent; background: transparent; font-weight: 600; font-size: .88rem; color: var(--muted); }
 .u-modus label, .u-br-jahre label { display: flex; }
-.u-modus input:checked + span, .u-br-jahre input:checked + span { background: var(--surface); color: var(--fg); border: 1px solid var(--line); }
-.u-br-jahre { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 10px; background: var(--soft); margin-bottom: 8px; }
+.u-modus input:checked + span, .u-br-jahre input:checked + span { background: var(--surface); color: var(--fg); border-color: var(--line); }
+.u-br-jahre { margin-bottom: 8px; }
 .u-kal-panel .u-kal-hint { margin: 10px 0 8px; }
-.u-schalter { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
-.u-unter { font-size: 1rem; margin: 18px 0 6px; }
+.u-kal-panel .u-jahr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.u-kal-panel .u-mini { padding: 6px; }
+.u-kal-panel .u-mini .mn { font-size: .78rem; margin-bottom: 3px; }
+.u-kal-panel .u-mini .mn small { display: none; }
+.u-kal-panel .u-mini .wt b { font-size: .58rem; }
+.u-kal-panel .u-mini .g, .u-kal-panel .u-mini .wt { gap: 1px; }
+.u-schalter { display: flex; flex-direction: column; margin-top: 10px; border-top: 1px solid var(--line); }
+.u-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.u-sw .t { font-size: .95rem; }
+.u-sw input { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 50px; height: 30px; margin: 0; border-radius: 15px; background: var(--line); cursor: pointer; transition: background .15s; }
+.u-sw input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.u-sw input:checked { background: var(--accent); }
+.u-sw-br input:checked { background: var(--br-rand); }
+.u-sw input:checked::after { transform: translateX(20px); }
+.u-sw input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.u-eintragen-knopf { display: block; width: 100%; min-height: 50px; margin: 0 0 16px; border: 0; border-radius: 25px; background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 1.02rem; font-weight: 700; cursor: pointer; }
+.u-eintragen-knopf[hidden] { display: none; }
+.u-zu { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--fg); font: inherit; cursor: pointer; flex: none; }
+#u-form-klapp .u-kopfzeile h2 { margin: 0; }
+#u-mehr > summary h2 { font-size: 1rem; }
+.u-mehr-teil { padding-top: 6px; }
+.u-mehr-teil + .u-mehr-teil { border-top: 1px solid var(--line); margin-top: 14px; }
+.u-unter { font-size: 1rem; margin: 14px 0 8px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.u-anz-klein { font-size: .8rem; font-weight: 400; color: var(--muted); }
 #u-feiertage-monat .st-link { padding: 4px 2px; font-size: inherit; }
