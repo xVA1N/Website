@@ -27,6 +27,8 @@ function uLaden() {
     if (j && typeof j === 'object') {
       if (UD.bundeslaender[j.land]) u.land = j.land;
       u.diensteZeigen = !!j.diensteZeigen;
+      u.brueckenZeigen = {};
+      if (j.brueckenZeigen && typeof j.brueckenZeigen === 'object') Object.keys(j.brueckenZeigen).forEach(function (k) { if (/^\d{4}$/.test(k) && j.brueckenZeigen[k]) u.brueckenZeigen[k] = true; });
       if (j.dienstzeiten && typeof j.dienstzeiten === 'object') u.dienstzeiten = j.dienstzeiten;
       ['anspruch', 'rest', 'zusatz', 'konten'].forEach(function (k) { if (j[k] && typeof j[k] === 'object') u[k] = j[k]; });
       if (Array.isArray(j.tags)) u.tags = j.tags.filter(function (t) { return t && t.id && typeof t.name === 'string' && RX_FARBE.test(t.farbe); });
@@ -135,10 +137,24 @@ function tagKlassen(d) {
   if (sv && s === sb) c.push('sel-b');
   var di = UZ.diensteZeigen ? diensteAm(s) : [];
   if (di.length) c.push('dienst');
+  var br = !e && brueckeAm(s);
+  if (br) c.push('bruecke');
   var mk = markierungenAm(s);
   if (mk.length) c.push('mark');
   if (mk.length > 1) c.push('mark2');
-  return { cls: c.join(' '), e: e, di: di, mk: mk };
+  return { cls: c.join(' '), e: e, di: di, mk: mk, br: br };
+}
+// Brückentage im Kalender (je Jahr ein- und ausschaltbar), Vorschläge je Jahr zwischengespeichert
+var BR_CACHE = {};
+function brueckeAm(s) {
+  var j = s.slice(0, 4);
+  if (!UZ.brueckenZeigen || !UZ.brueckenZeigen[j]) return null;
+  var c = BR_CACHE[j + UZ.land];
+  if (!c) {
+    c = BR_CACHE[j + UZ.land] = {};
+    brueckentage(+j).forEach(function (v) { for (var d = vonIso(v.von); iso(d) <= v.bis; d = plusTage(d, 1)) c[iso(d)] = v; });
+  }
+  return c[s] || null;
 }
 
 // Dienstzeiten je Wochentag (1 = Montag … 5 = Freitag): eigene Werte, sonst Vorschlag aus daten.js
@@ -232,7 +248,7 @@ function renderUrlaub() {
     var label = WT_LANG[d.getDay()] + ', ' + t + '. ' + MONATE[m] + (ft ? ', Feiertag ' + ft : '') +
       (k.e ? ', ' + ARTEN[k.e.art] + ' ' + k.e.status : '') + (k.cls.indexOf('sel') >= 0 ? ', ausgewählt' : '') +
       (k.di.length ? ', Dienst ' + k.di.map(function (x) { return dtKurz(x.start) + ' bis ' + dtKurz(x.ende); }).join(' und ') : '') +
-      (k.mk.length ? ', ' + k.mk.map(function (x) { return x.t.name; }).join(', ') : '');
+      (k.mk.length ? ', ' + k.mk.map(function (x) { return x.t.name; }).join(', ') : '') + (k.br ? ', Brückentag-Vorschlag (' + k.br.anlass + ')' : '');
     var titel = [ft].concat(k.mk.map(function (x) { return x.t.name; })).filter(Boolean).join(', ');
     html += '<button type="button" class="' + k.cls + '" data-tag="' + iso(d) + '" aria-label="' + esc(label) + '"' + (titel ? ' title="' + esc(titel) + '"' : '') +
       (k.mk.length ? ' style="--tagfarbe:' + k.mk[0].t.farbe + (k.mk.length > 1 ? ';--tagfarbe2:' + k.mk[1].t.farbe : '') + '"' : '') + '>' + t + '</button>';
@@ -274,6 +290,7 @@ function renderUrlaub() {
       if (UZ.diensteZeigen && diensteAm(iso(dd)).length) { c.push('dienst'); dt++; }
       var mkt = markierungenAm(iso(dd));
       if (mkt.length) c.push('mark');
+      if (!e && brueckeAm(iso(dd))) c.push('bruecke');
       g += '<i class="' + c.join(' ') + '"' + (mkt.length ? ' style="--tagfarbe:' + mkt[0].t.farbe + '"' : '') + '></i>';
     }
     var info = [ut ? tageText(ut) + ' Urlaub' : '', dt ? dt + (dt === 1 ? ' Diensttag' : ' Diensttage') : ''].filter(Boolean);
@@ -284,6 +301,7 @@ function renderUrlaub() {
   renderMarkierungen(j);
   $('u-dienste-zeigen').checked = !!UZ.diensteZeigen;
   $('u-leg-dienst').hidden = !UZ.diensteZeigen;
+  $('u-leg-bruecke').hidden = !(UZ.brueckenZeigen && (UZ.brueckenZeigen[j] || UZ.brueckenZeigen[j + 1]));
   uVorschau();
   renderSeitenStern();
 }
@@ -329,6 +347,8 @@ function renderMarkierungen(j) {
 
 function brueckenZeigen(j, nr) {
   $('u-bruecken' + nr + '-jahr').textContent = j;
+  $('u-bruecken' + nr + '-kal').checked = !!(UZ.brueckenZeigen && UZ.brueckenZeigen[j]);
+  $('u-bruecken' + nr + '-kal-t').textContent = 'Brückentage ' + j + ' im Kalender zeigen';
   var vorschlaege = brueckentage(j);
   $('u-bruecken' + nr + '-anz').textContent = vorschlaege.length ? vorschlaege.length + (vorschlaege.length === 1 ? ' Vorschlag' : ' Vorschläge') : '';
   $('u-bruecken' + nr).innerHTML = vorschlaege.length ? vorschlaege.map(function (v) {
@@ -552,6 +572,14 @@ $('u-liste').addEventListener('click', function (e) {
     var ein = UZ.eintraege.filter(function (x) { return x.id === z.getAttribute('data-u-zeige'); })[0];
     if (ein) { var dv = vonIso(ein.von); uAnsicht.jahr = dv.getFullYear(); uAnsicht.monat = dv.getMonth(); renderUrlaub(); $('u-kal').scrollIntoView({ block: 'center' }); }
   }
+});
+[['', 0], ['2', 1]].forEach(function (x) {
+  $('u-bruecken' + x[0] + '-kal').addEventListener('change', function (e) {
+    var j = String(uAnsicht.jahr + x[1]);
+    UZ.brueckenZeigen = UZ.brueckenZeigen || {};
+    if (e.target.checked) UZ.brueckenZeigen[j] = true; else delete UZ.brueckenZeigen[j];
+    uSpeichern(); renderUrlaub();
+  });
 });
 ['u-bruecken', 'u-bruecken2'].forEach(function (id) {
   $(id).addEventListener('click', function (e) {

@@ -434,7 +434,7 @@
         <button type="button" id="u-monat-vor" aria-label="Nächster Monat">›</button>
       </div>
       <div class="u-kal" id="u-kal" role="grid"></div>
-      <div class="u-legende"><span class="l-ug">Erholungsurlaub</span><span class="l-dza">Dienstzeitausgleich</span><span class="l-so">Sonderurlaub</span><span class="l-atb">ATB</span><span class="l-gepl">Geplant (gestrichelt)</span><span class="l-ft">Feiertag</span><span class="l-di" id="u-leg-dienst" hidden>Dienst</span><span id="u-leg-tags"></span></div>
+      <div class="u-legende"><span class="l-ug">Erholungsurlaub</span><span class="l-dza">Dienstzeitausgleich</span><span class="l-so">Sonderurlaub</span><span class="l-atb">ATB</span><span class="l-gepl">Geplant (gestrichelt)</span><span class="l-ft">Feiertag</span><span class="l-di" id="u-leg-dienst" hidden>Dienst</span><span class="l-br" id="u-leg-bruecke" hidden>Brückentag-Vorschlag</span><span id="u-leg-tags"></span></div>
       <label class="check" for="u-dienste-zeigen"><input type="checkbox" id="u-dienste-zeigen"><span class="t">Dienste aus „Dienstzeit“ anzeigen</span></label>
       <p class="hint" id="u-feiertage-monat"></p>
     </section>
@@ -498,12 +498,14 @@
     <details class="panel u-klapp">
       <summary><h2>Brückentage <span id="u-bruecken-jahr"></span></h2><span class="u-anz" id="u-bruecken-anz"></span></summary>
       <p class="hint" style="margin-top:0">Wenige Urlaubstage zwischen Feiertagen und Wochenenden ergeben viele freie Tage am Stück. Tippe auf einen Vorschlag, um ihn ins Formular zu übernehmen.</p>
+      <label class="check u-br-kal" for="u-bruecken-kal"><input type="checkbox" id="u-bruecken-kal"><span class="t" id="u-bruecken-kal-t">Im Kalender zeigen</span></label>
       <div class="liste" id="u-bruecken"></div>
     </details>
 
     <details class="panel u-klapp">
       <summary><h2>Brückentage <span id="u-bruecken2-jahr"></span></h2><span class="u-anz" id="u-bruecken2-anz"></span></summary>
       <p class="hint" style="margin-top:0">Schon fürs nächste Jahr planen: Tippe auf einen Vorschlag, um ihn ins Formular zu übernehmen.</p>
+      <label class="check u-br-kal" for="u-bruecken2-kal"><input type="checkbox" id="u-bruecken2-kal"><span class="t" id="u-bruecken2-kal-t">Im Kalender zeigen</span></label>
       <div class="liste" id="u-bruecken2"></div>
     </details>
 
