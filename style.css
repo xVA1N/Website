@@ -1444,3 +1444,25 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 .u-br-kal { margin: 4px 0 10px; }
 .u-tag.bruecke.sel { background: color-mix(in srgb, var(--accent) 28%, var(--surface)); color: var(--fg); }
 .u-tag.bruecke.heute { border-color: var(--fg); }
+
+/* ===== Urlaubskartei aufgeräumt (Vorschlag C): Kurzübersicht, ein Kalender mit Monat/Jahr ===== */
+.u-kurz { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.u-kurz-k { padding: 10px 12px; border-radius: 12px; background: var(--soft); }
+.u-kurz-k b { display: block; font-size: 1.5rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.u-kurz-k b.minus { color: var(--rot); }
+.u-kurz-k span { display: block; font-size: .8rem; color: var(--muted); margin-top: 2px; }
+.u-innen { margin-top: 4px; }
+.u-innen > summary { cursor: pointer; padding: 10px 0 2px; font-weight: 600; color: var(--accent); list-style: none; display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.u-innen > summary::-webkit-details-marker { display: none; }
+.u-innen > summary::after { content: "›"; font-size: 1.2rem; transition: transform .15s; }
+.u-innen[open] > summary::after { transform: rotate(90deg); }
+.u-kal-kopf { display: flex; flex-direction: column; gap: 10px; }
+.u-modus { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 10px; background: var(--soft); }
+.u-modus span, .u-br-jahre span { width: 100%; justify-content: center; min-height: 36px; border: 0; background: transparent; font-weight: 600; }
+.u-modus label, .u-br-jahre label { display: flex; }
+.u-modus input:checked + span, .u-br-jahre input:checked + span { background: var(--surface); color: var(--fg); border: 1px solid var(--line); }
+.u-br-jahre { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 10px; background: var(--soft); margin-bottom: 8px; }
+.u-kal-panel .u-kal-hint { margin: 10px 0 8px; }
+.u-schalter { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
+.u-unter { font-size: 1rem; margin: 18px 0 6px; }
+#u-feiertage-monat .st-link { padding: 4px 2px; font-size: inherit; }

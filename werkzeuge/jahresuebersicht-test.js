@@ -1,5 +1,6 @@
-// Prüft die Jahresübersicht der Urlaubskartei: Wochentage über jedem Monat, Wochenende grau hinterlegt.
-// Seite über python3 -m http.server 8765, Aufruf: node werkzeuge/jahresuebersicht-test.js <Ausgabeordner>
+// Prüft die aufgeräumte Urlaubskartei (Vorschlag C): Kurzübersicht, ein Kalender mit Umschalter Monat/Jahr,
+// Jahresansicht mit Wochentagen und grauem Wochenende, Brückentage (Liste mit Jahr-Knöpfen, Schalter im Kalender),
+// zugeklappte Abschnitte. Seite über python3 -m http.server 8765, Aufruf: node werkzeuge/jahresuebersicht-test.js <Ausgabeordner>
 const { chromium } = require('playwright');
 const ordner = process.argv[2] || '/tmp';
 (async () => {
@@ -8,52 +9,58 @@ const ordner = process.argv[2] || '/tmp';
   for (const schema of ['light', 'dark']) {
     const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: schema })).newPage();
     p.on('pageerror', e => errs.push(e.message));
-    await p.goto('http://localhost:8765/#urlaub'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
-    await p.evaluate(() => { uAnsicht.jahr = 2026; renderUrlaub(); });
+    await p.goto('http://localhost:8765/#urlaub');
+    await p.evaluate(() => { localStorage.clear(); localStorage.setItem('meinkamerad-urlaub', JSON.stringify({ land: 'BY', konten: { 2026: { urlaub: { neu: 30 } } },
+      eintraege: [{ id: 'e1', art: 'urlaub', status: 'genehmigt', von: '2026-02-09', bis: '2026-02-13' }] })); });
+    await p.reload(); await p.waitForTimeout(300);
+    await p.evaluate(() => { uAnsicht.jahr = 2026; uAnsicht.monat = 4; renderUrlaub(); });
+    // Kurzübersicht und zugeklappte Abschnitte
+    const kurz = (await p.textContent('#u-kurz')).replace(/\s+/g, ' ');
+    pruef(/25\s*Tage Urlaub übrig 2026/.test(kurz) && /Std\. Überstunden übrig/.test(kurz), schema + ': Kurzübersicht „25 Tage Urlaub übrig“: ' + kurz);
+    pruef(await p.evaluate(() => !$('u-konten-klapp').open && [...document.querySelectorAll('#view-urlaub details.u-klapp')].every(d => !d.open)), schema + ': Konto und weitere Abschnitte zugeklappt');
+    pruef(/1 Eintrag/.test(await p.textContent('#u-eintraege-anz')) && /Bayern/.test(await p.textContent('#u-land-anz')), schema + ': Zähler in den Überschriften');
+    await p.screenshot({ path: ordner + '/urlaub-c-monat-' + schema + '.png' });
+    // Umschalten auf Jahr: Pfeile wechseln das Jahr
+    await p.click('#u-modus label:nth-child(2)');
+    const jahr = await p.evaluate(() => ({ monatAus: $('u-ansicht-monat').hidden, jahrAn: !$('u-ansicht-jahr').hidden, titel: $('u-monat').textContent, gespeichert: JSON.parse(localStorage.getItem('meinkamerad-urlaub')).kalModus }));
+    pruef(jahr.monatAus && jahr.jahrAn && jahr.titel === '2026' && jahr.gespeichert === 'jahr', schema + ': Umschalter Jahr zeigt Jahresansicht, Titel 2026, gespeichert');
     const r = await p.evaluate(() => {
       const m = document.querySelectorAll('#u-jahresansicht .u-mini');
       const kopf = [...m[0].querySelectorAll('.wt b')].map(x => x.textContent).join('');
       const jan = m[0].querySelectorAll('.g i:not(.x)');
-      // 1.1.2026 ist Donnerstag: 3. Januar = Samstag, 5. Januar = Montag
-      const we = getComputedStyle(jan[2]).backgroundColor, wt = getComputedStyle(jan[4]).backgroundColor;
-      return { n: m.length, kopf, alleKopf: [...m].every(x => x.querySelectorAll('.wt b').length === 7), weKlasse: jan[2].classList.contains('we'), we, wt, tage: jan.length };
+      return { n: m.length, kopf, weKlasse: jan[2].classList.contains('we'), we: getComputedStyle(jan[2]).backgroundColor, wt: getComputedStyle(jan[4]).backgroundColor, tage: jan.length };
     });
-    pruef(r.n === 12 && r.alleKopf && r.kopf === 'MDMDFSS', schema + ': 12 Monate mit Kopfzeile M D M D F S S');
-    pruef(r.tage === 31 && r.weKlasse, schema + ': Januar hat 31 Tage, Samstag als Wochenende markiert');
-    pruef(r.we !== 'rgba(0, 0, 0, 0)' && r.we !== r.wt, schema + ': Wochenende grau und anders als Werktage (' + r.we + ' / ' + r.wt + ')');
-    // Brückentage für das gezeigte und das nächste Jahr; Tippen auf 2027 wechselt ins Jahr 2027
-    const br = await p.evaluate(() => ({ j1: $('u-bruecken-jahr').textContent, j2: $('u-bruecken2-jahr').textContent, n2: document.querySelectorAll('#u-bruecken2 [data-u-bruecke]').length }));
-    pruef(br.j1 === '2026' && br.j2 === '2027' && br.n2 > 0, schema + ': Brückentage 2026 und 2027 (' + br.n2 + ' Vorschläge 2027)');
-    if (schema === 'light') {
-      await p.evaluate(() => { document.querySelectorAll('details.u-klapp').forEach(d => { if (d.querySelector('#u-bruecken2')) d.open = true; }); });
-      const ziel = await p.getAttribute('#u-bruecken2 [data-u-bruecke]', 'data-u-bruecke');
-      await p.click('#u-bruecken2 [data-u-bruecke]');
-      const nach = await p.evaluate(() => ({ jahr: uAnsicht.jahr, von: $('u-von').value, j2: $('u-bruecken2-jahr').textContent }));
-      pruef(nach.jahr === 2027 && nach.von === ziel.split('|')[0] && nach.j2 === '2028', 'Vorschlag 2027 übernommen, Ansicht 2027, darunter 2028');
-      await p.evaluate(() => { uAnsicht.jahr = 2026; renderUrlaub(); });
-    }
-    // Schalter: Brückentage 2026 im Kalender (Monatsansicht und Jahresübersicht), 2027 getrennt
-    pruef(await p.evaluate(() => !document.querySelector('.bruecke')), schema + ': ohne Schalter keine Brückentage im Kalender');
-    await p.evaluate(() => { document.querySelectorAll('details.u-klapp').forEach(d => d.open = true); });
+    pruef(r.n === 12 && r.kopf === 'MDMDFSS' && r.tage === 31 && r.weKlasse, schema + ': 12 Monate mit M D M D F S S, Januar 31 Tage');
+    pruef(r.we !== 'rgba(0, 0, 0, 0)' && r.we !== r.wt, schema + ': Wochenende grau (' + r.we + ' / ' + r.wt + ')');
+    // Brückentage-Schalter direkt am Kalender
+    pruef(await p.evaluate(() => !document.querySelector('.bruecke') && /Brückentage 2026 zeigen/.test($('u-bruecken-kal-t').textContent)), schema + ': Schalter „Brückentage 2026 zeigen“, aus');
     await p.check('#u-bruecken-kal');
     const k = await p.evaluate(() => {
-      const v = brueckentage(2026), tage = []; v.forEach(x => { for (let d = vonIso(x.von); iso(d) <= x.bis; d = plusTage(d, 1)) tage.push(iso(d)); });
-      const mini = document.querySelectorAll('#u-jahresansicht .g i.bruecke').length;
-      uAnsicht.monat = +tage[0].slice(5, 7) - 1; renderUrlaub();
-      const imMonat = tage.filter(t => t.slice(0, 7) === tage[0].slice(0, 7)).length;
-      return { tage: tage.length, mini, monat: document.querySelectorAll('#u-kal .u-tag.bruecke').length, imMonat, gespeichert: JSON.parse(localStorage.getItem('meinkamerad-urlaub')).brueckenZeigen, leg: !$('u-leg-bruecke').hidden };
+      const tage = new Set(); brueckentage(2026).forEach(x => { for (let d = vonIso(x.von); iso(d) <= x.bis; d = plusTage(d, 1)) if (!eintragAm(iso(d))) tage.add(iso(d)); });
+      return { tage: tage.size, mini: document.querySelectorAll('#u-jahresansicht .g i.bruecke').length, leg: !$('u-leg-bruecke').hidden, gesp: JSON.parse(localStorage.getItem('meinkamerad-urlaub')).brueckenZeigen };
     });
-    pruef(k.tage > 0 && k.mini === k.tage && k.monat === k.imMonat && k.gespeichert['2026'] && !k.gespeichert['2027'] && k.leg,
-      schema + ': Schalter 2026 zeigt ' + k.tage + ' Tage schraffiert, Monat ' + k.monat + ', gespeichert, Legende');
-    const farbe = await p.evaluate(() => getComputedStyle(document.querySelector('#u-kal .u-tag.bruecke')).backgroundImage);
-    pruef(/repeating-linear-gradient/.test(farbe), schema + ': schraffiert');
-    await p.locator('#u-kal').scrollIntoViewIfNeeded(); await p.screenshot({ path: ordner + '/bruecke-monat-' + schema + '.png' });
-    await p.check('#u-bruecken2-kal');
-    pruef(await p.evaluate(() => JSON.parse(localStorage.getItem('meinkamerad-urlaub')).brueckenZeigen['2027'] === true), schema + ': Schalter 2027 getrennt gespeichert');
-    await p.uncheck('#u-bruecken-kal');
-    pruef(await p.evaluate(() => !document.querySelector('#u-jahresansicht .bruecke')), schema + ': Schalter 2026 aus');
-    await p.check('#u-bruecken-kal');
-    await p.locator('#u-jahresansicht').scrollIntoViewIfNeeded(); await p.screenshot({ path: ordner + '/jahresuebersicht-' + schema + '.png' });
+    pruef(k.tage > 0 && k.mini === k.tage && k.leg && k.gesp['2026'], schema + ': ' + k.tage + ' Brückentage schraffiert, Legende, gespeichert');
+    await p.locator('#u-monat').scrollIntoViewIfNeeded(); await p.screenshot({ path: ordner + '/urlaub-c-jahr-' + schema + '.png' });
+    // Weiter ins Jahr 2027: Schalter gilt je Jahr
+    await p.click('#u-monat-vor');
+    pruef(await p.evaluate(() => uAnsicht.jahr === 2027 && $('u-monat').textContent === '2027' && !$('u-bruecken-kal').checked && !document.querySelector('#u-jahresansicht .bruecke')), schema + ': Pfeil → 2027, Schalter für 2027 eigener (aus)');
+    await p.click('#u-monat-zurueck');
+    // Tippen auf einen Monat → Monatsansicht
+    await p.click('#u-jahresansicht .u-mini >> nth=4');
+    pruef(await p.evaluate(() => UZ.kalModus === 'monat' && uAnsicht.monat === 4 && !$('u-ansicht-monat').hidden && document.querySelectorAll('#u-kal .u-tag.bruecke').length > 0), schema + ': Tipp auf Mai öffnet Monatsansicht mit Brückentagen');
+    // Brückentage-Liste mit Jahr-Knöpfen
+    await p.evaluate(() => { document.querySelectorAll('#view-urlaub details.u-klapp').forEach(d => d.open = true); });
+    pruef(await p.evaluate(() => $('u-bruecken-jahr').textContent === '2026' && $('u-bruecken2-jahr').textContent === '2027' && /2026/.test($('u-bruecken-anz').textContent)), schema + ': Liste zeigt 2026, Knöpfe 2026 / 2027');
+    await p.click('#u-br-jahre label:nth-child(2)');
+    const l = await p.evaluate(() => ({ anz: $('u-bruecken-anz').textContent, erste: document.querySelector('#u-bruecken [data-u-bruecke]').getAttribute('data-u-bruecke') }));
+    pruef(/2027/.test(l.anz) && l.erste.startsWith('2027'), schema + ': Knopf 2027 zeigt Vorschläge 2027: ' + l.anz);
+    await p.click('#u-bruecken [data-u-bruecke]');
+    const nach = await p.evaluate(() => ({ jahr: uAnsicht.jahr, von: $('u-von').value }));
+    pruef(nach.jahr === 2027 && nach.von === l.erste.split('|')[0], schema + ': Vorschlag 2027 übernommen, Kalender springt nach 2027');
+    // Bundesland ändern aus dem Kalender-Hinweis
+    await p.evaluate(() => { document.querySelectorAll('#view-urlaub details.u-klapp').forEach(d => d.open = false); });
+    await p.click('[data-u-land-auf]');
+    pruef(await p.evaluate(() => $('u-einst-klapp').open), schema + ': „Bundesland ändern“ klappt Einstellungen auf');
   }
   pruef(!errs.length, 'Keine Skriptfehler' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await b.close();
