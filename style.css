@@ -530,7 +530,7 @@ h2 .u-anz { font-weight: 400; font-size: .82rem; color: var(--muted); margin-lef
 .u-mini .wt { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-bottom: 3px; }
 .u-mini .wt b { font-size: .68rem; font-weight: 600; text-align: center; color: var(--muted); line-height: 1.2; }
 .u-mini .wt b.we { color: var(--fg); opacity: .6; }
-.u-mini .g i.ft { background: var(--rot); opacity: .75; }
+.u-mini .g i.ft { opacity: 1; }
 .u-mini .g i.art-urlaub { background: var(--accent); }
 .u-mini .g i.art-dza { background: var(--warn-line); }
 .u-mini .g i.art-sonder { background: var(--fg); }
@@ -1538,3 +1538,5 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 .u-mini .g i.heute { box-shadow: 0 0 0 2px var(--rot); z-index: 1; }
 .u-heute-zeile { display: flex; justify-content: flex-end; margin: -6px 0 -10px; }
 .u-heute-knopf { min-height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--rot); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+/* Feiertage in der Jahresansicht: roter Punkt statt rot gefülltem Feld (wie im Monat) */
+.u-mini .g i.ft { background-image: radial-gradient(circle at center, var(--rot) 0 32%, transparent 36%); }
