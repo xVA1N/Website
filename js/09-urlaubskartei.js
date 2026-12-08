@@ -132,7 +132,7 @@ function tagKlassen(d) {
   var w = d.getDay();
   if (w === 0 || w === 6) c.push('we');
   if (ftName(d)) c.push('ft');
-  if (s === iso(heute)) c.push('heute');
+  if (s === iso(new Date())) c.push('heute');
   if (e) c.push('art-' + e.art, e.status);
   var sv = $('u-von').value, sb = $('u-bis').value || sv;
   if (sv && sv <= s && s <= sb) c.push('sel');
@@ -289,13 +289,14 @@ function renderUrlaub() {
   for (var i = 0; i < versatz; i++) html += '<span class="u-tag leer" aria-hidden="true"></span>';
   for (var t = 1; t <= tageImMonat; t++) {
     var d = new Date(j, m, t), k = tagKlassen(d), ft = ftName(d);
-    var label = WT_LANG[d.getDay()] + ', ' + t + '. ' + MONATE[m] + (ft ? ', Feiertag ' + ft : '') +
+    var istHeute = k.cls.indexOf(' heute') >= 0;
+    var label = (istHeute ? 'Heute, ' : '') + WT_LANG[d.getDay()] + ', ' + t + '. ' + MONATE[m] + (ft ? ', Feiertag ' + ft : '') +
       (k.e ? ', ' + ARTEN[k.e.art] + ' ' + k.e.status : '') + (k.cls.indexOf('sel') >= 0 ? ', ausgewählt' : '') +
       (k.di.length ? ', Dienst ' + k.di.map(function (x) { return dtKurz(x.start) + ' bis ' + dtKurz(x.ende); }).join(' und ') : '') +
       (k.mk.length ? ', ' + k.mk.map(function (x) { return x.t.name; }).join(', ') : '') + (k.br ? ', Brückentag-Vorschlag (' + k.br.anlass + ')' : '');
     var titel = [ft].concat(k.mk.map(function (x) { return x.t.name; })).filter(Boolean).join(', ');
     html += '<button type="button" class="' + k.cls + '" data-tag="' + iso(d) + '" aria-label="' + esc(label) + '"' + (titel ? ' title="' + esc(titel) + '"' : '') +
-      (k.mk.length ? ' style="--tagfarbe:' + k.mk[0].t.farbe + (k.mk.length > 1 ? ';--tagfarbe2:' + k.mk[1].t.farbe : '') + '"' : '') + '>' + t + '</button>';
+      (k.mk.length ? ' style="--tagfarbe:' + k.mk[0].t.farbe + (k.mk.length > 1 ? ';--tagfarbe2:' + k.mk[1].t.farbe : '') + '"' : '') + '>' + (istHeute ? '<span class="u-heute-z">' + t + '</span>' : t) + '</button>';
   }
   $('u-kal').innerHTML = html;
   var ftMonat = Object.keys(feiertage(j, land)).filter(function (s) { return vonIso(s).getMonth() === m; }).sort();
@@ -329,6 +330,7 @@ function renderUrlaub() {
     for (var tt = 1; tt <= n; tt++) {
       var dd = new Date(j, mi, tt), e = eintragAm(iso(dd)), c = [];
       if (dd.getDay() === 0 || dd.getDay() === 6) c.push('we');
+      if (iso(dd) === iso(new Date())) c.push('heute');
       if (ftName(dd)) c.push('ft');
       if (e && !istFrei(dd)) { c.push('art-' + e.art, e.status); if (e.art === 'urlaub') ut++; }
       if (UZ.diensteZeigen && diensteAm(iso(dd)).length) { c.push('dienst'); dt++; }
@@ -468,6 +470,8 @@ $('u-farben').addEventListener('click', function (e) {
   if (UZ.farben) delete UZ.farben[b.getAttribute('data-u-farbe-weg')]; uSpeichern(); renderUrlaub();
 });
 $('u-farben-auf').addEventListener('click', function () { $('u-mehr').open = true; $('u-farben-titel').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+// Knopf „Heute“: springt zum aktuellen Monat (bzw. Jahr in der Jahresansicht)
+$('u-heute').addEventListener('click', function () { var d = new Date(); uAnsicht.jahr = d.getFullYear(); uAnsicht.monat = d.getMonth(); renderUrlaub(); });
 $('u-form-auf').addEventListener('click', function () { formZeigen(true); $('u-form-klapp').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
 $('u-form-zu').addEventListener('click', function () { formZeigen(false); });
 $('u-br-jahre').addEventListener('change', function (e) { uAnsicht.brOff = +e.target.value ? 1 : 0; renderUrlaub(); });

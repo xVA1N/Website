@@ -411,7 +411,7 @@ body.mit-leiste { padding-bottom: 160px; }
 .u-tag.leer { visibility: hidden; }
 .u-tag.we { color: var(--muted); background: transparent; }
 .u-tag.ft::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--rot); box-shadow: 0 0 0 1.5px var(--surface); }
-.u-tag.heute { border-color: var(--fg); }
+.u-tag.heute { font-weight: 700; }
 /* Genehmigt: gefüllt in der Farbe der Art. Geplant: immer heller Grund mit gestrichelter Linie in der Farbe der Art. */
 .u-tag.art-urlaub.genehmigt { background: var(--accent); color: var(--accent-ink); }
 .u-tag.art-dza.genehmigt { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-line); }
@@ -1443,7 +1443,7 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 .u-legende .l-br::before { background: repeating-linear-gradient(135deg, var(--br-a) 0 3px, var(--br-b) 3px 6px); border-color: var(--br-rand); }
 .u-br-kal { margin: 4px 0 10px; }
 .u-tag.bruecke.sel { background: color-mix(in srgb, var(--accent) 28%, var(--surface)); color: var(--fg); }
-.u-tag.bruecke.heute { border-color: var(--fg); }
+
 
 /* ===== Urlaubskartei aufgeräumt (Vorschlag C) ===== */
 .u-kurz { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
@@ -1532,3 +1532,9 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 .u-kurz-r { flex: 0 1 auto; padding-top: 2px; }
 .u-kurz > b { font-size: .98rem; }
 .u-kurz-r, .u-kurz-r > * { white-space: nowrap; }
+
+/* Heute: roter Kreis um die Zahl (wie im iPhone-Kalender), Markierung in der Jahresansicht, Knopf „Heute“ */
+.u-heute-z { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--rot); color: var(--surface); font-weight: 700; }
+.u-mini .g i.heute { box-shadow: 0 0 0 2px var(--rot); z-index: 1; }
+.u-heute-zeile { display: flex; justify-content: flex-end; margin: -6px 0 -10px; }
+.u-heute-knopf { min-height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--rot); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
