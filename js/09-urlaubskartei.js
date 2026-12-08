@@ -236,7 +236,7 @@ function renderKonten(j) {
   }).join('');
   $('u-kurz').innerHTML =
     '<b class="' + (kurz.urlaub < 0 ? 'minus' : '') + '">' + zahl(kurz.urlaub) + ' ' + (Math.abs(kurz.urlaub) === 1 ? 'Tag' : 'Tage') + ' Urlaub übrig</b>' +
-    '<span class="' + (kurz.dza < 0 ? 'minus' : '') + '">' + zahl(kurz.dza) + ' Std. Ausgleich</span>';
+    '<span class="u-kurz-r"><span class="' + (kurz.dza < 0 ? 'minus' : '') + '">' + zahl(kurz.dza) + ' Std. Ausgleich</span>' + verfallText() + '</span>';
   if (!uAnspruchGesetzt(j)) $('u-konten-klapp').open = true;
 }
 
@@ -259,6 +259,13 @@ function farbenAnwenden() {
       '<label class="n" for="u-farbe-' + a + '">' + ARTEN[a] + '</label>' +
       '<button type="button" data-u-farbe-weg="' + a + '"' + (f[a] ? '' : ' hidden') + '>Standard</button></div>';
   }).join('');
+}
+// Nächster Verfall von Überstunden (aus „Dienstzeit“, js/38-stempeluhr.js)
+function verfallText() {
+  if (typeof mhVerfall !== 'function') return '';
+  var v = mhVerfall();
+  if (!v.naechst) return '';
+  return '<small class="u-verfall' + (v.naechst.frist <= iso(plusTage(heute, 30)) ? ' bald' : '') + '">' + zahl(v.naechst.std) + ' Std. verfallen ' + datumKurz(v.naechst.frist).slice(3, 9) + datumKurz(v.naechst.frist).slice(-2) + '</small>';
 }
 function renderUrlaub() {
   farbenAnwenden();

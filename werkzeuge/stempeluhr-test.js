@@ -39,7 +39,7 @@ const ordner = process.argv[2] || '/tmp';
       pruef(r.a === 120 && r.b === 240 && r.c === 885, 'Mehrarbeit mit Pflichtpause 2:00 / 4:00 / 14:45: ' + [r.a, r.b, r.c].join(', '));
       pruef(await p.evaluate(() => mhDienst({ id: 'x', start: '2026-12-07T19:00', ende: '2026-12-07T22:00' }, false).ma) === 180, 'Abenddienst Mo 19–22 Uhr = 3 Std. Mehrarbeit');
       pruef(await p.evaluate(() => mhDienst({ id: 'y', start: '2026-12-07T08:00', ende: '2026-12-07T15:00' }, false).ma) === 0, 'Kürzerer Tag innerhalb der Dienstzeit = 0');
-      pruef(r.dez.gesamt === 20.75 && r.dez.frist === '2027-06-30', 'Dezember 20,75 Std., Frist 30.06.2027: ' + r.dez.gesamt + ' ' + r.dez.frist);
+      pruef(r.dez.gesamt === 20.75 && r.dez.frist === '2027-06-01', 'Dezember 20,75 Std., Frist 01.06.2027 (Dienst vom 01.12. + 6 Monate): ' + r.dez.gesamt + ' ' + r.dez.frist);
       pruef(r.nov.erfasst === 2 && r.nov.anrechenbar === 0 && r.nov.rufAusgleich === 6.5 && r.nov.reiseAusgleich === 2 && r.nov.gesamt === 8.5,
         'November: Einsatz 2 Std. unter Grenze, Ruf (62 − 10) / 8 = 6,5, Reise 6 / 3 = 2 → 8,5: ' + JSON.stringify([r.nov.erfasst, r.nov.anrechenbar, r.nov.rufAusgleich, r.nov.reiseAusgleich, r.nov.gesamt]));
       pruef(r.okt.erfasst === 3 && r.okt.gesamt === 0, 'Oktober: 3 Std. nicht über 5 → kein Ausgleich');
@@ -52,7 +52,7 @@ const ordner = process.argv[2] || '/tmp';
       await p.fill('#mh-datum', '2026-12-04'); await p.fill('#mh-std', '0.25'); await p.click('#mh-art label:nth-child(2)'); await p.click('#mh-add');
       pruef(await p.evaluate(() => mhJahr(2026)) === 71.5, 'Mit Einträgen von Hand 71,5 Std.');
       const ma = (await p.textContent('#view-duz')).replace(/\s+/g, ' ');
-      pruef(/Mehrarbeit 2026/.test(ma) && /71,5 Std\./.test(ma) && /Übung/.test(ma) && /bis 30\.06\.2027/.test(ma) && /SAZV/.test(ma), 'Tabelle, Liste, Frist und Quelle auf der Seite');
+      pruef(/Mehrarbeit 2026/.test(ma) && /71,5 Std\./.test(ma) && /Übung/.test(ma) && /bis 01\.06\.2027/.test(ma) && /SAZV/.test(ma), 'Tabelle, Liste, Frist und Quelle auf der Seite');
       await p.selectOption('#duz-art', 'ruf');
       pruef(await p.isVisible('#duz-einsatz'), 'Formular: bei Rufbereitschaft Feld für die Einsatzzeit');
       await p.locator('#mh-titel').scrollIntoViewIfNeeded(); await p.screenshot({ path: ordner + '/mh-tabelle-hell.png' });
