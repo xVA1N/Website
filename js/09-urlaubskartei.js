@@ -258,14 +258,9 @@ function renderUrlaub() {
       '<button type="button" data-u-weg="' + e.id + '" aria-label="Eintrag löschen">Löschen</button></span></div>';
   }).join('');
 
-  // Brückentage
-  $('u-bruecken-jahr').textContent = j;
-  var vorschlaege = brueckentage(j);
-  $('u-bruecken-anz').textContent = vorschlaege.length ? vorschlaege.length + (vorschlaege.length === 1 ? ' Vorschlag' : ' Vorschläge') : '';
-  $('u-bruecken').innerHTML = vorschlaege.length ? vorschlaege.map(function (v) {
-    return '<button type="button" class="zeile" data-u-bruecke="' + v.von + '|' + v.bis + '"><span class="n">' + datumKurz(v.von) + (v.bis !== v.von ? ' bis ' + datumKurz(v.bis) : '') + '</span>' +
-      '<span class="r">' + tageText(v.frei) + ' frei</span><span class="s">' + tageText(v.urlaub) + ' Urlaub · ' + v.anlass + '</span></button>';
-  }).join('') : '<p class="hint" style="padding:12px">Keine Vorschläge für dieses Jahr.</p>';
+  // Brückentage für das gezeigte und das nächste Jahr
+  brueckenZeigen(j, '');
+  brueckenZeigen(j + 1, '2');
 
   // Jahresübersicht
   $('u-jahresansicht').innerHTML = MONATE.map(function (name, mi) {
@@ -332,6 +327,15 @@ function renderMarkierungen(j) {
   }).join('');
 }
 
+function brueckenZeigen(j, nr) {
+  $('u-bruecken' + nr + '-jahr').textContent = j;
+  var vorschlaege = brueckentage(j);
+  $('u-bruecken' + nr + '-anz').textContent = vorschlaege.length ? vorschlaege.length + (vorschlaege.length === 1 ? ' Vorschlag' : ' Vorschläge') : '';
+  $('u-bruecken' + nr).innerHTML = vorschlaege.length ? vorschlaege.map(function (v) {
+    return '<button type="button" class="zeile" data-u-bruecke="' + v.von + '|' + v.bis + '"><span class="n">' + datumKurz(v.von) + (v.bis !== v.von ? ' bis ' + datumKurz(v.bis) : '') + '</span>' +
+      '<span class="r">' + tageText(v.frei) + ' frei</span><span class="s">' + tageText(v.urlaub) + ' Urlaub · ' + v.anlass + '</span></button>';
+  }).join('') : '<p class="hint" style="padding:12px">Keine Vorschläge für dieses Jahr.</p>';
+}
 // Brückentage: kurze Arbeitstag-Folgen (bis 4 Tage) zwischen freien Tagen, an die ein Feiertag grenzt
 function brueckentage(j) {
   var erg = [], d = new Date(j, 0, 1), ende = new Date(j, 11, 31);
@@ -549,14 +553,18 @@ $('u-liste').addEventListener('click', function (e) {
     if (ein) { var dv = vonIso(ein.von); uAnsicht.jahr = dv.getFullYear(); uAnsicht.monat = dv.getMonth(); renderUrlaub(); $('u-kal').scrollIntoView({ block: 'center' }); }
   }
 });
-$('u-bruecken').addEventListener('click', function (e) {
-  var b = e.target.closest('button[data-u-bruecke]');
-  if (!b) return;
-  var t = b.getAttribute('data-u-bruecke').split('|');
-  $('u-von').value = t[0]; $('u-bis').value = t[1]; uAnsicht.auswahlStart = '';
-  var dv = vonIso(t[0]); uAnsicht.monat = dv.getMonth();
-  renderUrlaub();
-  $('u-form').scrollIntoView({ block: 'start' });
+['u-bruecken', 'u-bruecken2'].forEach(function (id) {
+  $(id).addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-u-bruecke]');
+    if (!b) return;
+    var t = b.getAttribute('data-u-bruecke').split('|');
+    var dv = vonIso(t[0]);
+    uAnsicht.jahr = dv.getFullYear();
+    $('u-von').value = t[0]; $('u-bis').value = t[1]; uAnsicht.auswahlStart = '';
+    uAnsicht.monat = dv.getMonth();
+    renderUrlaub();
+    $('u-form').scrollIntoView({ block: 'start' });
+  });
 });
 $('u-jahresansicht').addEventListener('click', function (e) {
   var b = e.target.closest('button[data-u-monat]');
