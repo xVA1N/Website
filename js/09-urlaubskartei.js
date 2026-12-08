@@ -283,7 +283,7 @@ function renderUrlaub() {
     }
     var info = [ut ? tageText(ut) + ' Urlaub' : '', dt ? dt + (dt === 1 ? ' Diensttag' : ' Diensttage') : ''].filter(Boolean);
     return '<button type="button" class="u-mini" data-u-monat="' + mi + '" aria-label="' + name + ' ' + j + ' anzeigen' + (info.length ? ', ' + info.join(', ') : '') + '">' +
-      '<span class="mn">' + name + (info.length ? '<small>' + info.join(' · ') + '</small>' : '') + '</span><span class="g" aria-hidden="true">' + g + '</span></button>';
+      '<span class="mn">' + name + (info.length ? '<small>' + info.join(' · ') + '</small>' : '') + '</span><span class="wt" aria-hidden="true"><b>M</b><b>D</b><b>M</b><b>D</b><b>F</b><b class="we">S</b><b class="we">S</b></span><span class="g" aria-hidden="true">' + g + '</span></button>';
   }).join('');
 
   renderMarkierungen(j);
