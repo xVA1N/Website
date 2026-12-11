@@ -54,9 +54,9 @@ function zeigeBesprechung() {
     // Entfernen nur für offene Punkte; nach dem Ende nur für Punkte, die selbst ein Nachtrag sind
     var weg = !p.zeit && (!bsNach() || p.neuNach);
     return '<li class="' + (p.zeit ? 'ok' : '') + '"><div class="bs-inhalt"><label class="bs-punkt"><input type="checkbox" data-bs-haken="' + p.id + '"' + (p.zeit ? ' checked' : '') + '><span>' + esc(p.text) +
-      (p.neuNach ? ' ' + BS_NACH : '') + '</span></label>' + bsFristZeile(p) + '</div>' +
+      (p.neuNach ? ' ' + BS_NACH : '') + '</span></label></div>' +
       (p.zeit ? '<span class="bs-stempel' + (p.zeitNach ? ' nach' : '') + '" title="' + (p.zeitNach ? 'Nachtrag, erledigt ' : 'Erledigt ') + esc(bsDtg(p.zeit)) + '">' + (p.zeitNach ? 'N ' : '') + esc(bsDtgKurz(p.zeit)) + '</span>'
-        : (weg ? '<button type="button" class="bs-weg" data-bs-weg="' + p.id + '" aria-label="' + esc(p.text) + ' entfernen">✕</button>' : '')) + '</li>';
+        : (weg ? '<button type="button" class="bs-weg" data-bs-weg="' + p.id + '" aria-label="' + esc(p.text) + ' entfernen">✕</button>' : '')) + bsFristZeile(p) + '</li>';
   }).join('');
   $('bs-leer').hidden = BS.punkte.length > 0;
   bsFristVorschau();
@@ -78,7 +78,7 @@ function bsErledigt(p, ms) {
   p.zeit = ms; p.zeitNach = bsNach() && !p.warOk;
   bsLog('ok', 'Erledigt: ' + p.text, ms, p.warOk);
 }
-/* ===== Abschluss bis: Frist je Punkt als DTG (nur Anzeige) ===== */
+/* ===== T (Termin, Abschluss bis): Frist je Punkt als DTG (nur Anzeige) ===== */
 var bsFristId = null; // Punkt, dessen Frist gerade bearbeitet wird
 // ms ↔ Wert für <input type="datetime-local"> in Ortszeit
 function bsLokal(ms) { var d = new Date(ms); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }
@@ -86,22 +86,22 @@ function bsAusLokal(v) { var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})
 function bsFristVorschlag() { var d = new Date(); d.setDate(d.getDate() + 1); d.setHours(16, 0, 0, 0); return d.getTime(); }
 function bsFristZeile(p) {
   if (bsFristId === p.id) {
-    return '<div class="bs-frist-edit" role="group" aria-label="Abschluss bis für ' + esc(p.text) + '"><label class="bs-lb" for="bs-frist-ein">Abschluss bis</label>' +
+    return '<div class="bs-frist-edit" role="group" aria-label="T (Abschluss bis) für ' + esc(p.text) + '"><label class="bs-lb" for="bs-frist-ein">T – Abschluss bis</label>' +
       '<input type="datetime-local" id="bs-frist-ein" class="bs-feld" value="' + bsLokal(p.frist || bsFristVorschlag()) + '">' +
       '<p class="bs-frist-dtg" id="bs-frist-vorschau"></p>' +
       '<div class="dg-aktionen"><button type="button" class="knopf primaer" data-bs-frist-ok="' + p.id + '">Übernehmen</button>' +
       (p.frist ? '<button type="button" class="knopf sekundaer" data-bs-frist-weg="' + p.id + '">Frist entfernen</button>' : '') +
       '<button type="button" class="knopf sekundaer" data-bs-frist-abbr>Abbrechen</button></div></div>';
   }
-  if (p.zeit) return p.frist ? '<div class="bs-frist">Abschluss bis: <span class="bs-frist-wert">' + esc(bsDtg(p.frist)) + '</span></div>' : '';
-  return '<div class="bs-frist"><button type="button" class="bs-frist-knopf" data-bs-frist="' + p.id + '">Abschluss bis: ' +
+  if (p.zeit) return p.frist ? '<div class="bs-frist" title="Abschluss bis">T: <span class="bs-frist-wert">' + esc(bsDtg(p.frist)) + '</span></div>' : '';
+  return '<div class="bs-frist"><button type="button" class="bs-frist-knopf" data-bs-frist="' + p.id + '" title="Abschluss bis" aria-label="T (Abschluss bis) für ' + esc(p.text) + ' ' + (p.frist ? 'ändern' : 'festlegen') + '">T: ' +
     (p.frist ? '<span class="bs-frist-wert">' + esc(bsDtg(p.frist)) + '</span>' : '<span class="bs-frist-leer">festlegen</span>') + '</button></div>';
 }
 function bsFristVorschau() { var e = $('bs-frist-ein'), v = $('bs-frist-vorschau'); if (!e || !v) return; var ms = bsAusLokal(e.value); v.textContent = ms ? 'DTG: ' + bsDtg(ms) : 'Bitte Datum und Uhrzeit wählen.'; }
 function bsFristSetzen(id, ms) {
   var p = bsPunkt(id), jetzt = Date.now(); if (!p) return;
-  if (ms && ms !== p.frist) { p.frist = ms; bsLog('frist', 'Abschluss bis für ' + p.text + ': ' + bsDtg(ms), jetzt, p.warOk); }
-  else if (!ms && p.frist) { delete p.frist; bsLog('frist', 'Abschluss bis entfernt: ' + p.text, jetzt, p.warOk); }
+  if (ms && ms !== p.frist) { p.frist = ms; bsLog('termin', 'T für ' + p.text + ': ' + bsDtg(ms), jetzt, p.warOk); }
+  else if (!ms && p.frist) { delete p.frist; bsLog('termin', 'T entfernt: ' + p.text, jetzt, p.warOk); }
   bsFristId = null; bsSpeichern(); zeigeBesprechung();
 }
 function bsHaken(id, an) {
@@ -119,7 +119,7 @@ function bsDrucken() {
   d.innerHTML = '<h1>Besprechung' + (BS.thema ? ': ' + esc(BS.thema) : '') + '</h1>' +
     '<p>Beginn: <b>' + (BS.beginn ? esc(bsDtg(BS.beginn)) : '—') + '</b> &nbsp; Ende: <b>' + (BS.ende ? esc(bsDtg(BS.ende)) : '—') + '</b></p>' +
     '<h2>Punkte</h2><table>' + BS.punkte.map(function (p) {
-      return '<tr><td>' + (p.zeit ? '☑' : '☐') + '</td><td>' + esc(p.text) + (p.neuNach ? ' <b>(Nachtrag)</b>' : '') + (p.frist ? '<br><small>Abschluss bis: ' + esc(bsDtg(p.frist)) + '</small>' : '') + '</td><td>' + (p.zeit ? esc(bsDtg(p.zeit)) + (p.zeitNach ? ' (Nachtrag)' : '') : 'offen') + '</td></tr>';
+      return '<tr><td>' + (p.zeit ? '☑' : '☐') + '</td><td>' + esc(p.text) + (p.neuNach ? ' <b>(Nachtrag)</b>' : '') + (p.frist ? '<br><small>T: ' + esc(bsDtg(p.frist)) + '</small>' : '') + '</td><td>' + (p.zeit ? esc(bsDtg(p.zeit)) + (p.zeitNach ? ' (Nachtrag)' : '') : 'offen') + '</td></tr>';
     }).join('') + '</table>' +
     '<h2>Ablauf</h2><table>' + BS.verlauf.map(function (r) { return '<tr><td>' + esc(bsDtg(r.zeit)) + '</td><td colspan="2">' + (r.nach ? '<b>Nachtrag:</b> ' : '') + esc(r.text) + '</td></tr>'; }).join('') + '</table>' +
     '<p class="bs-druck-fuss">MeinKamerad · Hilfsmittel, kein amtliches Protokoll</p>';

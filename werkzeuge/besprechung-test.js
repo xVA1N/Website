@@ -31,6 +31,7 @@ const ordner = process.argv[2] || '/tmp';
   await p.click('[data-bs-frist="3"]');
   await p.fill('#bs-frist-ein', '2026-12-18T16:00');
   pruef((await p.textContent('#bs-frist-vorschau')).trim() === 'DTG: 181600A DEC 26', 'Vorschau der Frist als DTG');
+  pruef((await p.textContent('[data-bs-frist="1"]')).trim() === 'T: festlegen', 'Beschriftung „T: festlegen“');
   await p.click('[data-bs-frist-ok="3"]');
   pruef((await p.locator('#bs-liste li').nth(2).locator('.bs-frist-wert').textContent()).trim() === '181600A DEC 26', 'Abschluss bis 181600A DEC 26 am Punkt');
   await p.click('[data-bs-frist="2"]'); await p.click('[data-bs-frist-abbr]');
@@ -97,6 +98,9 @@ const ordner = process.argv[2] || '/tmp';
   await p.reload(); await p.waitForTimeout(300);
   pruef((await p.inputValue('#bs-thema')) === 'Wochenbesprechung 2. Zug' && await p.locator('.bs-stempel').count() === 4 && await p.locator('.bs-stempel.nach').count() === 1, 'Nach Neuladen alles noch da');
   pruef(await p.evaluate(() => !!JSON.parse(localStorage.getItem('meinkamerad-besprechung')).beginn), 'Gespeichert unter meinkamerad-besprechung');
+  const lageHandy = await p.evaluate(() => { const li = document.querySelectorAll('#bs-liste li')[2]; const t = li.querySelector('.bs-punkt').getBoundingClientRect(), f = li.querySelector('.bs-frist').getBoundingClientRect(); return f.top >= t.bottom - 2 && Math.abs(f.right - li.getBoundingClientRect().right) < 4; });
+  pruef(lageHandy, 'iPhone: T rechtsbündig unter dem Punkt');
+  pruef(await p.evaluate(() => { const li = document.querySelector('#bs-verlauf li'); return /^T für Schießen Januar/.test(li.children[1].textContent) && getComputedStyle(li).textAlign !== 'right'; }), 'Ablauf-Eintrag zum T normal ausgerichtet');
   await foto('besprechung');
   pruef((await p.textContent('#bs-ablauf-anz')).trim() === '14 Einträge', 'Anzahl im zugeklappten Kopf: ' + (await p.textContent('#bs-ablauf-anz')));
   await p.click('#bs-ablauf > summary'); await p.waitForTimeout(100);
@@ -109,10 +113,12 @@ const ordner = process.argv[2] || '/tmp';
   await p.evaluate(() => { window.print = () => {}; });
   await p.click('#bs-drucken'); await p.waitForTimeout(150);
   const druck = await p.textContent('#bs-druck');
-  pruef(/Wochenbesprechung 2\. Zug/.test(druck) && /111400A DEC 26/.test(druck) && /Haken zurückgenommen/.test(druck) && /Fahrzeugabstellung \(Nachtrag\)/.test(druck) && /Nachtrag: Erledigt: Fahrzeugabstellung/.test(druck) && /Abschluss bis: 181600A DEC 26/.test(druck), 'Druckblatt mit Thema, DTG, Ablauf und Nachtrag');
+  pruef(/Wochenbesprechung 2\. Zug/.test(druck) && /111400A DEC 26/.test(druck) && /Haken zurückgenommen/.test(druck) && /Fahrzeugabstellung \(Nachtrag\)/.test(druck) && /Nachtrag: Erledigt: Fahrzeugabstellung/.test(druck) && /T: 181600A DEC 26/.test(druck), 'Druckblatt mit Thema, DTG, Ablauf und Nachtrag');
 
   // Tablet quer
   await p.setViewportSize({ width: 1180, height: 820 }); await p.waitForTimeout(150);
+  const lage = await p.evaluate(() => { const li = document.querySelectorAll('#bs-liste li')[2]; const t = li.querySelector('.bs-punkt').getBoundingClientRect(), f = li.querySelector('.bs-frist').getBoundingClientRect(), s = li.querySelector('.bs-stempel').getBoundingClientRect(); return { gleicheZeile: Math.abs((f.top + f.bottom) / 2 - (t.top + t.bottom) / 2) < 6, rechts: f.left > t.left + 200 && f.right <= s.left }; });
+  pruef(lage.gleicheZeile && lage.rechts, 'Tablet: T rechts in derselben Zeile vor dem Stempel');
   await foto('besprechung-tablet');
   await p.setViewportSize({ width: 390, height: 844 });
 
