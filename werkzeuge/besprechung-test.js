@@ -26,6 +26,9 @@ const ordner = process.argv[2] || '/tmp';
   await p.fill('#bs-thema', 'Wochenbesprechung 2. Zug');
   for (const t of ['Dienstplan KW 51', 'Ausgabe Winterbekleidung', 'Schießen Januar']) { await p.fill('#bs-neu', t); await p.press('#bs-neu', 'Enter'); }
   pruef(await p.locator('#bs-liste li').count() === 3, 'Drei Punkte angelegt');
+  pruef(!(await p.evaluate(() => $('bs-ablauf').open)) && !(await p.isVisible('#bs-verlauf-leer')), 'Ablauf am Anfang zugeklappt');
+  await p.click('#bs-ablauf > summary'); await p.waitForTimeout(100);
+  pruef(await p.evaluate(() => $('bs-ablauf').open && localStorage.getItem('meinkamerad-besprechung-ablauf') === 'offen'), 'Ablauf aufgeklappt und gemerkt');
   await p.click('#bs-zeit');
   pruef((await p.textContent('#bs-beginn')).trim() === '111400A DEC 26', 'Beginn automatisch: ' + (await p.textContent('#bs-beginn')));
   pruef((await p.textContent('#bs-ende')).trim() === 'läuft' && (await p.textContent('#bs-zeit')).includes('beenden'), 'Während der Besprechung: Ende „läuft“, Knopf „beenden“');
@@ -85,6 +88,12 @@ const ordner = process.argv[2] || '/tmp';
   pruef((await p.inputValue('#bs-thema')) === 'Wochenbesprechung 2. Zug' && await p.locator('.bs-stempel').count() === 4 && await p.locator('.bs-stempel.nach').count() === 1, 'Nach Neuladen alles noch da');
   pruef(await p.evaluate(() => !!JSON.parse(localStorage.getItem('meinkamerad-besprechung')).beginn), 'Gespeichert unter meinkamerad-besprechung');
   await foto('besprechung');
+  pruef((await p.textContent('#bs-ablauf-anz')).trim() === '13 Einträge', 'Anzahl im zugeklappten Kopf: ' + (await p.textContent('#bs-ablauf-anz')));
+  await p.click('#bs-ablauf > summary'); await p.waitForTimeout(100);
+  pruef(!(await p.isVisible('#bs-verlauf')), 'Ablauf zugeklappt');
+  await p.reload(); await p.waitForTimeout(300);
+  pruef(!(await p.evaluate(() => $('bs-ablauf').open)), 'Zugeklappt bleibt nach Neuladen zu');
+  await p.setViewportSize({ width: 390, height: 844 }); await foto('besprechung-zu');
 
   // Druckblatt
   await p.evaluate(() => { window.print = () => {}; });
