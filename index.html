@@ -1548,11 +1548,11 @@
       <form class="bs-neu" id="bs-neu-form"><input type="text" id="bs-neu" maxlength="200" placeholder="Ausgabe Winterbekleidung" aria-label="Neuer Punkt" autocomplete="off"><button type="submit" class="knopf sekundaer" aria-label="Punkt hinzufügen">+</button></form>
       <div class="dg-aktionen" style="margin-top:12px"><button type="button" class="knopf sekundaer" id="bs-alle" hidden>Alle erledigt</button></div>
     </section>
-    <section class="panel">
-      <h2>Ablauf</h2>
+    <details class="panel u-klapp" id="bs-ablauf">
+      <summary><h2>Ablauf</h2><span class="u-anz" id="bs-ablauf-anz"></span></summary>
       <p class="hint" id="bs-verlauf-leer">Hier steht, wann die Besprechung begann, wann welcher Punkt erledigt wurde und wann sie endete. Zurückgenommene Haken bleiben sichtbar.</p>
       <ul class="bs-verlauf" id="bs-verlauf"></ul>
-    </section>
+    </details>
     <div class="dg-aktionen" id="bs-aktionen"><button type="button" class="knopf sekundaer" id="bs-drucken">Drucken oder als PDF</button><button type="button" class="knopf sekundaer" id="bs-loeschen">Neue Besprechung</button></div>
   </section>
   <section class="view" id="view-checklisten" aria-label="Checklisten" hidden>

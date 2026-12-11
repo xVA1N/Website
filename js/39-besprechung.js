@@ -23,6 +23,9 @@ var BS = (function () {
   } catch (e) { /* neu */ }
   return bsLeer();
 })();
+// Ablauf auf- oder zugeklappt (Einstellung, bleibt bei „Neue Besprechung“ erhalten); am Anfang zu
+var BS_KLAPP_KEY = 'meinkamerad-besprechung-ablauf';
+function bsAblaufOffen() { try { return localStorage.getItem(BS_KLAPP_KEY) === 'offen'; } catch (e) { return false; } }
 function bsSpeichern() { try { localStorage.setItem(BS_KEY, JSON.stringify(BS)); } catch (e) { /* nicht speicherbar */ } }
 
 // DTG in der Ortszeit-Zone des Geräts (Winter A, Sommer B); ohne passende Zone in Zulu
@@ -63,6 +66,8 @@ function zeigeBesprechung() {
     return '<li class="bs-' + esc(r.art) + (r.nach ? ' bs-nach' : '') + '"><span class="bs-dtg">' + esc(bsDtg(r.zeit)) + '</span><span>' + (r.nach ? BS_NACH + ' ' : '') + esc(r.text) + '</span></li>';
   }).join('');
   $('bs-verlauf-leer').hidden = BS.verlauf.length > 0;
+  $('bs-ablauf-anz').textContent = BS.verlauf.length ? BS.verlauf.length + (BS.verlauf.length === 1 ? ' Eintrag' : ' Einträge') : '';
+  $('bs-ablauf').open = bsAblaufOffen();
   $('bs-nachtrag-hinweis').hidden = !bsNach();
 }
 
@@ -130,6 +135,7 @@ $('bs-alle').addEventListener('click', function () {
   BS.punkte.forEach(function (p) { if (!p.zeit) bsErledigt(p, jetzt); });
   bsSpeichern(); zeigeBesprechung();
 });
+$('bs-ablauf').addEventListener('toggle', function () { try { localStorage.setItem(BS_KLAPP_KEY, this.open ? 'offen' : 'zu'); } catch (e) { /* nicht speicherbar */ } });
 $('bs-drucken').addEventListener('click', bsDrucken);
 $('bs-loeschen').addEventListener('click', function () {
   inlineAbfrage($('bs-aktionen'), { text: 'Diese Besprechung löschen und eine neue anfangen? Druck sie vorher aus, wenn du sie behalten willst.', ok: 'Löschen', gefahr: true, fertig: function () {
