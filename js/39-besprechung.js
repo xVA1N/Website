@@ -12,6 +12,12 @@ var BS = (function () {
     if (j && Array.isArray(j.punkte) && Array.isArray(j.verlauf)) {
       // ältere Einträge hießen „Bekanntgegeben“
       j.verlauf.forEach(function (r) { if (r && typeof r.text === 'string') r.text = r.text.replace(/^Bekanntgegeben: /, 'Erledigt: '); });
+      // Punkte, die vor dem Ende schon abgehakt waren (gespeicherte Besprechungen ohne Merker)
+      j.punkte.forEach(function (p) {
+        if (p.warOk || p.neuNach) return;
+        p.warOk = (p.zeit && (!j.ende || p.zeit < j.ende)) || j.verlauf.some(function (r) { return r.art === 'ok' && !r.nach && r.text === 'Erledigt: ' + p.text; });
+        if (p.warOk) p.zeitNach = false;
+      });
       return j;
     }
   } catch (e) { /* neu */ }
@@ -24,7 +30,8 @@ function bsDtg(ms) { return dtgText(ms, dtgOrtsZone(new Date(ms)) || 'Z'); }
 function bsDtgKurz(ms) { return bsDtg(ms).split(' ')[0]; }
 // Nach dem Ende ist jede Änderung ein Nachtrag
 function bsNach() { return !!BS.ende; }
-function bsLog(art, text, ms) { var r = { art: art, text: text, zeit: ms }; if (art !== 'ende' && bsNach()) r.nach = true; BS.verlauf.push(r); }
+// ohneNach: Schritt an einem Punkt, der vor dem Ende schon abgehakt war – kein Nachtrag
+function bsLog(art, text, ms, ohneNach) { var r = { art: art, text: text, zeit: ms }; if (art !== 'ende' && bsNach() && !ohneNach) r.nach = true; BS.verlauf.push(r); }
 var BS_NACH = '<span class="bs-nachtrag">Nachtrag</span>';
 function bsStarten(ms) { if (!BS.beginn) { BS.beginn = ms; bsLog('start', 'Besprechung begonnen', ms); } }
 function bsPunkt(id) { for (var i = 0; i < BS.punkte.length; i++) if (BS.punkte[i].id === id) return BS.punkte[i]; return null; }
@@ -59,10 +66,16 @@ function zeigeBesprechung() {
   $('bs-nachtrag-hinweis').hidden = !bsNach();
 }
 
+// Abhaken: vor dem Ende merkt sich der Punkt, dass er schon erledigt war; danach ist es nur ein Nachtrag, wenn er nie abgehakt war
+function bsErledigt(p, ms) {
+  if (!bsNach()) p.warOk = true;
+  p.zeit = ms; p.zeitNach = bsNach() && !p.warOk;
+  bsLog('ok', 'Erledigt: ' + p.text, ms, p.warOk);
+}
 function bsHaken(id, an) {
   var p = bsPunkt(id), jetzt = Date.now(); if (!p) return;
-  if (an && !p.zeit) { bsStarten(jetzt); p.zeit = jetzt; p.zeitNach = bsNach(); bsLog('ok', 'Erledigt: ' + p.text, jetzt); }
-  else if (!an && p.zeit) { bsLog('zurueck', 'Haken zurückgenommen: ' + p.text + ' (war ' + bsDtgKurz(p.zeit) + ')', jetzt); p.zeit = null; p.zeitNach = false; }
+  if (an && !p.zeit) { bsStarten(jetzt); bsErledigt(p, jetzt); }
+  else if (!an && p.zeit) { bsLog('zurueck', 'Haken zurückgenommen: ' + p.text + ' (war ' + bsDtgKurz(p.zeit) + ')', jetzt, p.warOk); p.zeit = null; p.zeitNach = false; }
   bsSpeichern(); zeigeBesprechung();
 }
 
@@ -114,7 +127,7 @@ $('bs-liste').addEventListener('click', function (e) {
 $('bs-alle').addEventListener('click', function () {
   var jetzt = Date.now();
   bsStarten(jetzt);
-  BS.punkte.forEach(function (p) { if (!p.zeit) { p.zeit = jetzt; p.zeitNach = bsNach(); bsLog('ok', 'Erledigt: ' + p.text, jetzt); } });
+  BS.punkte.forEach(function (p) { if (!p.zeit) bsErledigt(p, jetzt); });
   bsSpeichern(); zeigeBesprechung();
 });
 $('bs-drucken').addEventListener('click', bsDrucken);

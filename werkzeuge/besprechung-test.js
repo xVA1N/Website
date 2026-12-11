@@ -69,6 +69,17 @@ const ordner = process.argv[2] || '/tmp';
   pruef(await p.locator('[data-bs-weg="4"]').count() === 1, 'Nachtrag-Punkt kann wieder entfernt werden');
   await p.locator('[data-bs-haken="4"]').check();
 
+  // Punkt war vor dem Ende schon abgehakt: abwählen und wieder abhaken ist kein Nachtrag
+  const nachVorher = await p.locator('#bs-verlauf li.bs-nach').count();
+  await p.clock.fastForward('02:00');
+  await p.locator('[data-bs-haken="2"]').uncheck();
+  pruef(await p.locator('[data-bs-weg="2"]').count() === 0, 'Bei Ende vorhandener Punkt bleibt unlöschbar');
+  await p.locator('[data-bs-haken="2"]').check();
+  const p2 = p.locator('#bs-liste li').nth(1);
+  pruef((await p2.locator('.bs-stempel').textContent()).trim() === '111432A' && await p2.locator('.bs-stempel.nach, .bs-nachtrag').count() === 0, 'Schon einmal abgehakt: neuer Stempel 111432A ohne Nachtrag');
+  const letzte = await p.locator('#bs-verlauf li').evaluateAll(l => l.slice(-2).map(x => [x.className, x.textContent]));
+  pruef(await p.locator('#bs-verlauf li.bs-nach').count() === nachVorher && letzte.every(x => !/bs-nach/.test(x[0]) && !/Nachtrag/.test(x[1])), 'Ablauf: Abwählen und Abhaken ohne Nachtrag');
+
   // Gespeichert, auch nach Neuladen
   await p.reload(); await p.waitForTimeout(300);
   pruef((await p.inputValue('#bs-thema')) === 'Wochenbesprechung 2. Zug' && await p.locator('.bs-stempel').count() === 4 && await p.locator('.bs-stempel.nach').count() === 1, 'Nach Neuladen alles noch da');
