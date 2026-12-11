@@ -1,4 +1,4 @@
-/* MeinKamerad – Besprechung: Beginn und Ende als Datum-Zeit-Gruppe (DTG), Punkte zum Abhaken mit DTG der Bekanntgabe
+/* MeinKamerad – Besprechung: Beginn und Ende als Datum-Zeit-Gruppe (DTG), Punkte zum Abhaken mit DTG, wann sie erledigt wurden
    und ein Ablauf, der jeden Schritt festhält (auch zurückgenommene Haken). Daten nur im Browser.
    Teil von index.html, nach js/35-dtg.js laden (nutzt dtgText und dtgOrtsZone). */
 'use strict';
@@ -8,7 +8,11 @@ function bsLeer() { return { beginn: null, ende: null, thema: '', punkte: [], ve
 var BS = (function () {
   try {
     var j = JSON.parse(localStorage.getItem(BS_KEY) || 'null');
-    if (j && Array.isArray(j.punkte) && Array.isArray(j.verlauf)) return j;
+    if (j && Array.isArray(j.punkte) && Array.isArray(j.verlauf)) {
+      // ältere Einträge hießen „Bekanntgegeben“
+      j.verlauf.forEach(function (r) { if (r && typeof r.text === 'string') r.text = r.text.replace(/^Bekanntgegeben: /, 'Erledigt: '); });
+      return j;
+    }
   } catch (e) { /* neu */ }
   return bsLeer();
 })();
@@ -34,11 +38,11 @@ function zeigeBesprechung() {
   $('bs-liste').innerHTML = BS.punkte.map(function (p) {
     if (p.zeit) fertig++;
     return '<li class="' + (p.zeit ? 'ok' : '') + '"><label class="bs-punkt"><input type="checkbox" data-bs-haken="' + p.id + '"' + (p.zeit ? ' checked' : '') + '><span>' + esc(p.text) + '</span></label>' +
-      (p.zeit ? '<span class="bs-stempel" title="Bekanntgegeben ' + esc(bsDtg(p.zeit)) + '">' + esc(bsDtgKurz(p.zeit)) + '</span>'
+      (p.zeit ? '<span class="bs-stempel" title="Erledigt ' + esc(bsDtg(p.zeit)) + '">' + esc(bsDtgKurz(p.zeit)) + '</span>'
         : '<button type="button" class="bs-weg" data-bs-weg="' + p.id + '" aria-label="' + esc(p.text) + ' entfernen">✕</button>') + '</li>';
   }).join('');
   $('bs-leer').hidden = BS.punkte.length > 0;
-  $('bs-zaehler').textContent = BS.punkte.length ? fertig + ' von ' + BS.punkte.length + ' bekanntgegeben' : '';
+  $('bs-zaehler').textContent = BS.punkte.length ? fertig + ' von ' + BS.punkte.length + ' erledigt' : '';
   $('bs-alle').hidden = !BS.punkte.length || fertig === BS.punkte.length;
 
   $('bs-verlauf').innerHTML = BS.verlauf.map(function (r) {
@@ -49,7 +53,7 @@ function zeigeBesprechung() {
 
 function bsHaken(id, an) {
   var p = bsPunkt(id), jetzt = Date.now(); if (!p) return;
-  if (an && !p.zeit) { bsStarten(jetzt); p.zeit = jetzt; bsLog('ok', 'Bekanntgegeben: ' + p.text, jetzt); }
+  if (an && !p.zeit) { bsStarten(jetzt); p.zeit = jetzt; bsLog('ok', 'Erledigt: ' + p.text, jetzt); }
   else if (!an && p.zeit) { bsLog('zurueck', 'Haken zurückgenommen: ' + p.text + ' (war ' + bsDtgKurz(p.zeit) + ')', jetzt); p.zeit = null; }
   bsSpeichern(); zeigeBesprechung();
 }
@@ -98,7 +102,7 @@ $('bs-liste').addEventListener('click', function (e) {
 $('bs-alle').addEventListener('click', function () {
   var jetzt = Date.now();
   bsStarten(jetzt);
-  BS.punkte.forEach(function (p) { if (!p.zeit) { p.zeit = jetzt; bsLog('ok', 'Bekanntgegeben: ' + p.text, jetzt); } });
+  BS.punkte.forEach(function (p) { if (!p.zeit) { p.zeit = jetzt; bsLog('ok', 'Erledigt: ' + p.text, jetzt); } });
   bsSpeichern(); zeigeBesprechung();
 });
 $('bs-drucken').addEventListener('click', bsDrucken);
