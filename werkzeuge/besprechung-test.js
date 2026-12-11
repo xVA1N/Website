@@ -26,6 +26,15 @@ const ordner = process.argv[2] || '/tmp';
   await p.fill('#bs-thema', 'Wochenbesprechung 2. Zug');
   for (const t of ['Dienstplan KW 51', 'Ausgabe Winterbekleidung', 'Schießen Januar']) { await p.fill('#bs-neu', t); await p.press('#bs-neu', 'Enter'); }
   pruef(await p.locator('#bs-liste li').count() === 3, 'Drei Punkte angelegt');
+
+  // Abschluss bis
+  await p.click('[data-bs-frist="3"]');
+  await p.fill('#bs-frist-ein', '2026-12-18T16:00');
+  pruef((await p.textContent('#bs-frist-vorschau')).trim() === 'DTG: 181600A DEC 26', 'Vorschau der Frist als DTG');
+  await p.click('[data-bs-frist-ok="3"]');
+  pruef((await p.locator('#bs-liste li').nth(2).locator('.bs-frist-wert').textContent()).trim() === '181600A DEC 26', 'Abschluss bis 181600A DEC 26 am Punkt');
+  await p.click('[data-bs-frist="2"]'); await p.click('[data-bs-frist-abbr]');
+  pruef(await p.locator('#bs-liste li').nth(1).locator('.bs-frist-wert').count() === 0 && await p.locator('#bs-frist-ein').count() === 0, 'Abbrechen setzt keine Frist');
   pruef(!(await p.evaluate(() => $('bs-ablauf').open)) && !(await p.isVisible('#bs-verlauf-leer')), 'Ablauf am Anfang zugeklappt');
   await p.click('#bs-ablauf > summary'); await p.waitForTimeout(100);
   pruef(await p.evaluate(() => $('bs-ablauf').open && localStorage.getItem('meinkamerad-besprechung-ablauf') === 'offen'), 'Ablauf aufgeklappt und gemerkt');
@@ -47,6 +56,7 @@ const ordner = process.argv[2] || '/tmp';
   await p.click('#bs-alle');
   const stempel = await p.locator('.bs-stempel').allTextContents();
   pruef(JSON.stringify(stempel) === JSON.stringify(['111411A', '111416A', '111416A']), 'Alle erledigt: ' + stempel.join(', '));
+  pruef((await p.locator('#bs-liste li').nth(2).locator('.bs-frist').textContent()).includes('181600A DEC 26') && await p.locator('[data-bs-frist]').count() === 0, 'Frist bleibt beim erledigten Punkt sichtbar, nicht mehr änderbar');
   pruef((await p.textContent('#bs-zaehler')).trim() === '3 von 3 erledigt', 'Zähler „3 von 3 erledigt“');
   pruef((await p.textContent('#bs-verlauf')).includes('Erledigt: Ausgabe Winterbekleidung') && !/bekanntgegeben/i.test(await p.textContent('#view-besprechung')), 'Überall „erledigt“ statt „bekanntgegeben“');
   pruef(!(await p.isVisible('#bs-alle')), 'Knopf „Alle erledigt“ verschwindet');
@@ -54,7 +64,7 @@ const ordner = process.argv[2] || '/tmp';
   await p.click('#bs-zeit');
   pruef((await p.textContent('#bs-ende')).trim() === '111425A DEC 26' && !(await p.isVisible('#bs-zeit')), 'Ende automatisch 111425A DEC 26');
   const zeilen = await p.locator('#bs-verlauf li').count();
-  pruef(zeilen === 7, 'Ablauf mit 7 Einträgen (' + zeilen + ')');
+  pruef(zeilen === 8, 'Ablauf mit 8 Einträgen (' + zeilen + ')');
 
   // Nachtrag nach dem Ende
   pruef(await p.isVisible('#bs-nachtrag-hinweis'), 'Hinweis auf Nachtrag nach dem Ende');
@@ -88,7 +98,7 @@ const ordner = process.argv[2] || '/tmp';
   pruef((await p.inputValue('#bs-thema')) === 'Wochenbesprechung 2. Zug' && await p.locator('.bs-stempel').count() === 4 && await p.locator('.bs-stempel.nach').count() === 1, 'Nach Neuladen alles noch da');
   pruef(await p.evaluate(() => !!JSON.parse(localStorage.getItem('meinkamerad-besprechung')).beginn), 'Gespeichert unter meinkamerad-besprechung');
   await foto('besprechung');
-  pruef((await p.textContent('#bs-ablauf-anz')).trim() === '13 Einträge', 'Anzahl im zugeklappten Kopf: ' + (await p.textContent('#bs-ablauf-anz')));
+  pruef((await p.textContent('#bs-ablauf-anz')).trim() === '14 Einträge', 'Anzahl im zugeklappten Kopf: ' + (await p.textContent('#bs-ablauf-anz')));
   await p.click('#bs-ablauf > summary'); await p.waitForTimeout(100);
   pruef(!(await p.isVisible('#bs-verlauf')), 'Ablauf zugeklappt');
   await p.reload(); await p.waitForTimeout(300);
@@ -99,7 +109,7 @@ const ordner = process.argv[2] || '/tmp';
   await p.evaluate(() => { window.print = () => {}; });
   await p.click('#bs-drucken'); await p.waitForTimeout(150);
   const druck = await p.textContent('#bs-druck');
-  pruef(/Wochenbesprechung 2\. Zug/.test(druck) && /111400A DEC 26/.test(druck) && /Haken zurückgenommen/.test(druck) && /Fahrzeugabstellung \(Nachtrag\)/.test(druck) && /Nachtrag: Erledigt: Fahrzeugabstellung/.test(druck), 'Druckblatt mit Thema, DTG, Ablauf und Nachtrag');
+  pruef(/Wochenbesprechung 2\. Zug/.test(druck) && /111400A DEC 26/.test(druck) && /Haken zurückgenommen/.test(druck) && /Fahrzeugabstellung \(Nachtrag\)/.test(druck) && /Nachtrag: Erledigt: Fahrzeugabstellung/.test(druck) && /Abschluss bis: 181600A DEC 26/.test(druck), 'Druckblatt mit Thema, DTG, Ablauf und Nachtrag');
 
   // Tablet quer
   await p.setViewportSize({ width: 1180, height: 820 }); await p.waitForTimeout(150);
