@@ -1559,7 +1559,8 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 .bs-dtg-gross.leer { color: var(--muted); }
 .bs-feld { width: 100%; min-height: 44px; margin-top: 4px; font: inherit; font-size: 16px; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; }
 .bs-zaehler { font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.bs-inhalt { flex: 1; min-width: 0; padding-bottom: 6px; }
+.bs-punkte li { flex-wrap: wrap; }
+.bs-inhalt { flex: 1; min-width: 0; }
 .bs-punkt { min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
 .bs-punkt input { width: 24px; height: 24px; accent-color: var(--accent); flex: none; margin: 0; }
 .bs-punkt span { overflow-wrap: anywhere; }
@@ -1574,11 +1575,17 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 .bs-nachtrag { display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .02em; color: var(--warn-fg); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 999px; padding: 0 7px; vertical-align: 1px; white-space: nowrap; }
 .bs-nachtrag-hinweis { font-size: .88rem; color: var(--muted); margin: 6px 0 4px; }
 .bs-stempel.nach { color: var(--warn-fg); background: var(--warn-bg); }
-.bs-frist { margin: -6px 0 0 36px; font-size: .85rem; color: var(--muted); }
-.bs-frist-knopf { background: none; border: 0; padding: 4px 0; min-height: 32px; font: inherit; color: var(--muted); cursor: pointer; text-align: left; }
+/* T: auf dem iPhone rechtsbündig in der Zeile darunter, ab Tablet rechts in derselben Zeile vor Stempel bzw. ✕ */
+.bs-punkte .bs-frist { order: 3; flex-basis: 100%; text-align: right; margin: -8px 0 4px; font-size: .85rem; color: var(--muted); }
+.bs-frist-edit { order: 3; flex-basis: 100%; }
+@media (min-width: 640px) {
+  .bs-punkte .bs-frist { order: 1; flex-basis: auto; margin: 0 6px 0 auto; white-space: nowrap; }
+  .bs-punkte li > .bs-stempel, .bs-punkte li > .bs-weg { order: 2; }
+}
+.bs-frist-knopf { background: none; border: 0; padding: 4px 0; min-height: 32px; font: inherit; color: var(--muted); cursor: pointer; text-align: right; }
 .bs-frist-knopf:hover .bs-frist-leer, .bs-frist-knopf:focus-visible .bs-frist-leer { text-decoration: underline; }
 .bs-frist-leer { color: var(--accent); }
 .bs-frist-wert { font-family: var(--font-mono); color: var(--fg); }
-.bs-frist-edit { margin: 4px 0 6px 36px; }
+.bs-frist-edit { margin: 0 0 8px 36px; }
 .bs-frist-edit .bs-feld { max-width: 260px; }
 .bs-frist-dtg { margin: 4px 0 8px; font-family: var(--font-mono); font-size: .9rem; }
