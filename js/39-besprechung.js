@@ -1,6 +1,6 @@
 /* MeinKamerad – Besprechung: Beginn und Ende als Datum-Zeit-Gruppe (DTG), Punkte zum Abhaken mit DTG, wann sie erledigt wurden
-   und ein Ablauf, der jeden Schritt festhält (auch zurückgenommene Haken). Was nach dem Ende passiert, ist als Nachtrag
-   gekennzeichnet (Punkt, Stempel, Ablauf, Druckblatt). Daten nur im Browser.
+   und ein Ablauf, der jeden Schritt festhält (auch zurückgenommene Haken). Punkte, die nach dem Ende
+   hinzugefügt werden, sind als Nachtrag gekennzeichnet (Punkt, Ablauf, Druckblatt); Abhaken danach nicht. Daten nur im Browser.
    Teil von index.html, nach js/35-dtg.js laden (nutzt dtgText und dtgOrtsZone). */
 'use strict';
 
@@ -12,11 +12,10 @@ var BS = (function () {
     if (j && Array.isArray(j.punkte) && Array.isArray(j.verlauf)) {
       // ältere Einträge hießen „Bekanntgegeben“
       j.verlauf.forEach(function (r) { if (r && typeof r.text === 'string') r.text = r.text.replace(/^Bekanntgegeben: /, 'Erledigt: '); });
-      // Punkte, die vor dem Ende schon abgehakt waren (gespeicherte Besprechungen ohne Merker)
+      // Früher galt jede Änderung nach dem Ende als Nachtrag; jetzt nur hinzugefügte und wieder entfernte Punkte
+      j.verlauf.forEach(function (r) { if (r && r.nach && r.art !== 'neu' && r.art !== 'weg') delete r.nach; });
       j.punkte.forEach(function (p) {
-        if (p.warOk || p.neuNach) return;
-        p.warOk = (p.zeit && (!j.ende || p.zeit < j.ende)) || j.verlauf.some(function (r) { return r.art === 'ok' && !r.nach && r.text === 'Erledigt: ' + p.text; });
-        if (p.warOk) p.zeitNach = false;
+        delete p.zeitNach; delete p.warOk;
       });
       return j;
     }
@@ -31,10 +30,9 @@ function bsSpeichern() { try { localStorage.setItem(BS_KEY, JSON.stringify(BS));
 // DTG in der Ortszeit-Zone des Geräts (Winter A, Sommer B); ohne passende Zone in Zulu
 function bsDtg(ms) { return dtgText(ms, dtgOrtsZone(new Date(ms)) || 'Z'); }
 function bsDtgKurz(ms) { return bsDtg(ms).split(' ')[0]; }
-// Nach dem Ende ist jede Änderung ein Nachtrag
+// Nach dem Ende: nur Punkte hinzufügen (und solche Punkte wieder entfernen) ist ein Nachtrag, Abhaken oder T nicht
 function bsNach() { return !!BS.ende; }
-// ohneNach: Schritt an einem Punkt, der vor dem Ende schon abgehakt war – kein Nachtrag
-function bsLog(art, text, ms, ohneNach) { var r = { art: art, text: text, zeit: ms }; if (art !== 'ende' && bsNach() && !ohneNach) r.nach = true; BS.verlauf.push(r); }
+function bsLog(art, text, ms) { var r = { art: art, text: text, zeit: ms }; if ((art === 'neu' || art === 'weg') && bsNach()) r.nach = true; BS.verlauf.push(r); }
 var BS_NACH = '<span class="bs-nachtrag">Nachtrag</span>';
 function bsStarten(ms) { if (!BS.beginn) { BS.beginn = ms; bsLog('start', 'Besprechung begonnen', ms); } }
 function bsPunkt(id) { for (var i = 0; i < BS.punkte.length; i++) if (BS.punkte[i].id === id) return BS.punkte[i]; return null; }
@@ -55,7 +53,7 @@ function zeigeBesprechung() {
     var weg = !p.zeit && (!bsNach() || p.neuNach);
     return '<li class="' + (p.zeit ? 'ok' : '') + '"><div class="bs-inhalt"><label class="bs-punkt"><input type="checkbox" data-bs-haken="' + p.id + '"' + (p.zeit ? ' checked' : '') + '><span>' + esc(p.text) +
       (p.neuNach ? ' ' + BS_NACH : '') + '</span></label></div>' +
-      (p.zeit ? '<span class="bs-stempel' + (p.zeitNach ? ' nach' : '') + '" title="' + (p.zeitNach ? 'Nachtrag, erledigt ' : 'Erledigt ') + esc(bsDtg(p.zeit)) + '">' + (p.zeitNach ? 'N ' : '') + esc(bsDtgKurz(p.zeit)) + '</span>'
+      (p.zeit ? '<span class="bs-stempel" title="Erledigt ' + esc(bsDtg(p.zeit)) + '">' + esc(bsDtgKurz(p.zeit)) + '</span>'
         : (weg ? '<button type="button" class="bs-weg" data-bs-weg="' + p.id + '" aria-label="' + esc(p.text) + ' entfernen">✕</button>' : '')) + bsFristZeile(p) + '</li>';
   }).join('');
   $('bs-leer').hidden = BS.punkte.length > 0;
@@ -72,12 +70,7 @@ function zeigeBesprechung() {
   $('bs-nachtrag-hinweis').hidden = !bsNach();
 }
 
-// Abhaken: vor dem Ende merkt sich der Punkt, dass er schon erledigt war; danach ist es nur ein Nachtrag, wenn er nie abgehakt war
-function bsErledigt(p, ms) {
-  if (!bsNach()) p.warOk = true;
-  p.zeit = ms; p.zeitNach = bsNach() && !p.warOk;
-  bsLog('ok', 'Erledigt: ' + p.text, ms, p.warOk);
-}
+function bsErledigt(p, ms) { p.zeit = ms; bsLog('ok', 'Erledigt: ' + p.text, ms); }
 /* ===== T (Termin, Abschluss bis): Frist je Punkt als DTG (nur Anzeige) ===== */
 var bsFristId = null; // Punkt, dessen Frist gerade bearbeitet wird
 // ms ↔ Wert für <input type="datetime-local"> in Ortszeit
@@ -100,15 +93,15 @@ function bsFristZeile(p) {
 function bsFristVorschau() { var e = $('bs-frist-ein'), v = $('bs-frist-vorschau'); if (!e || !v) return; var ms = bsAusLokal(e.value); v.textContent = ms ? 'DTG: ' + bsDtg(ms) : 'Bitte Datum und Uhrzeit wählen.'; }
 function bsFristSetzen(id, ms) {
   var p = bsPunkt(id), jetzt = Date.now(); if (!p) return;
-  if (ms && ms !== p.frist) { p.frist = ms; bsLog('termin', 'T für ' + p.text + ': ' + bsDtg(ms), jetzt, p.warOk); }
-  else if (!ms && p.frist) { delete p.frist; bsLog('termin', 'T entfernt: ' + p.text, jetzt, p.warOk); }
+  if (ms && ms !== p.frist) { p.frist = ms; bsLog('termin', 'T für ' + p.text + ': ' + bsDtg(ms), jetzt); }
+  else if (!ms && p.frist) { delete p.frist; bsLog('termin', 'T entfernt: ' + p.text, jetzt); }
   bsFristId = null; bsSpeichern(); zeigeBesprechung();
 }
 function bsHaken(id, an) {
   var p = bsPunkt(id), jetzt = Date.now(); if (!p) return;
   if (bsFristId === id) bsFristId = null;
   if (an && !p.zeit) { bsStarten(jetzt); bsErledigt(p, jetzt); }
-  else if (!an && p.zeit) { bsLog('zurueck', 'Haken zurückgenommen: ' + p.text + ' (war ' + bsDtgKurz(p.zeit) + ')', jetzt, p.warOk); p.zeit = null; p.zeitNach = false; }
+  else if (!an && p.zeit) { bsLog('zurueck', 'Haken zurückgenommen: ' + p.text + ' (war ' + bsDtgKurz(p.zeit) + ')', jetzt); p.zeit = null; }
   bsSpeichern(); zeigeBesprechung();
 }
 
@@ -119,7 +112,7 @@ function bsDrucken() {
   d.innerHTML = '<h1>Besprechung' + (BS.thema ? ': ' + esc(BS.thema) : '') + '</h1>' +
     '<p>Beginn: <b>' + (BS.beginn ? esc(bsDtg(BS.beginn)) : '—') + '</b> &nbsp; Ende: <b>' + (BS.ende ? esc(bsDtg(BS.ende)) : '—') + '</b></p>' +
     '<h2>Punkte</h2><table>' + BS.punkte.map(function (p) {
-      return '<tr><td>' + (p.zeit ? '☑' : '☐') + '</td><td>' + esc(p.text) + (p.neuNach ? ' <b>(Nachtrag)</b>' : '') + (p.frist ? '<br><small>T: ' + esc(bsDtg(p.frist)) + '</small>' : '') + '</td><td>' + (p.zeit ? esc(bsDtg(p.zeit)) + (p.zeitNach ? ' (Nachtrag)' : '') : 'offen') + '</td></tr>';
+      return '<tr><td>' + (p.zeit ? '☑' : '☐') + '</td><td>' + esc(p.text) + (p.neuNach ? ' <b>(Nachtrag)</b>' : '') + (p.frist ? '<br><small>T: ' + esc(bsDtg(p.frist)) + '</small>' : '') + '</td><td>' + (p.zeit ? esc(bsDtg(p.zeit)) : 'offen') + '</td></tr>';
     }).join('') + '</table>' +
     '<h2>Ablauf</h2><table>' + BS.verlauf.map(function (r) { return '<tr><td>' + esc(bsDtg(r.zeit)) + '</td><td colspan="2">' + (r.nach ? '<b>Nachtrag:</b> ' : '') + esc(r.text) + '</td></tr>'; }).join('') + '</table>' +
     '<p class="bs-druck-fuss">MeinKamerad · Hilfsmittel, kein amtliches Protokoll</p>';
