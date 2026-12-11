@@ -1574,7 +1574,6 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 #bs-aktionen { margin: 4px 0 24px; flex-wrap: wrap; }
 .bs-nachtrag { display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .02em; color: var(--warn-fg); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 999px; padding: 0 7px; vertical-align: 1px; white-space: nowrap; }
 .bs-nachtrag-hinweis { font-size: .88rem; color: var(--muted); margin: 6px 0 4px; }
-.bs-stempel.nach { color: var(--warn-fg); background: var(--warn-bg); }
 /* T: auf dem iPhone rechtsbündig in der Zeile darunter, ab Tablet rechts in derselben Zeile vor Stempel bzw. ✕ */
 .bs-punkte .bs-frist { order: 3; flex-basis: 100%; text-align: right; margin: -8px 0 4px; font-size: .85rem; color: var(--muted); }
 .bs-frist-edit { order: 3; flex-basis: 100%; }

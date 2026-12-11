@@ -74,10 +74,10 @@ const ordner = process.argv[2] || '/tmp';
   const neu = p.locator('#bs-liste li').nth(3);
   pruef((await neu.locator('.bs-nachtrag').count()) === 1, 'Nachträglicher Punkt ist als Nachtrag gekennzeichnet');
   await p.locator('[data-bs-haken="4"]').check();
-  pruef((await neu.locator('.bs-stempel.nach').textContent()).trim() === 'N 111430A', 'Stempel des Nachtrags: N 111430A');
+  pruef((await neu.locator('.bs-stempel').textContent()).trim() === '111430A', 'Abhaken nach dem Ende: normaler Stempel 111430A');
   const nachZeilen = await p.locator('#bs-verlauf li.bs-nach').allTextContents();
-  pruef(nachZeilen.length === 2 && /Nachtrag.*Punkt hinzugefügt: Fahrzeugabstellung/.test(nachZeilen[0]) && /Nachtrag.*Erledigt: Fahrzeugabstellung/.test(nachZeilen[1]), 'Ablauf: zwei Nachtrag-Einträge');
-  pruef(await p.locator('#bs-verlauf li.bs-ende.bs-nach').count() === 0 && await p.locator('#bs-verlauf li.bs-nach').count() === 2, 'Alte Einträge und Ende nicht als Nachtrag markiert');
+  pruef(nachZeilen.length === 1 && /Nachtrag.*Punkt hinzugefügt: Fahrzeugabstellung/.test(nachZeilen[0]), 'Ablauf: nur das Hinzufügen ist Nachtrag');
+  pruef(await p.locator('#bs-verlauf li.bs-ende.bs-nach').count() === 0 && await p.locator('#bs-verlauf li.bs-nach').count() === 1, 'Erledigt, Ende und alte Einträge nicht als Nachtrag markiert');
   pruef((await p.textContent('#bs-ende')).trim() === '111425A DEC 26', 'Ende bleibt 111425A DEC 26');
   await p.locator('[data-bs-haken="4"]').uncheck();
   pruef(await p.locator('[data-bs-weg="4"]').count() === 1, 'Nachtrag-Punkt kann wieder entfernt werden');
@@ -90,13 +90,13 @@ const ordner = process.argv[2] || '/tmp';
   pruef(await p.locator('[data-bs-weg="2"]').count() === 0, 'Bei Ende vorhandener Punkt bleibt unlöschbar');
   await p.locator('[data-bs-haken="2"]').check();
   const p2 = p.locator('#bs-liste li').nth(1);
-  pruef((await p2.locator('.bs-stempel').textContent()).trim() === '111432A' && await p2.locator('.bs-stempel.nach, .bs-nachtrag').count() === 0, 'Schon einmal abgehakt: neuer Stempel 111432A ohne Nachtrag');
+  pruef((await p2.locator('.bs-stempel').textContent()).trim() === '111432A' && await p2.locator('.bs-nachtrag').count() === 0, 'Schon einmal abgehakt: neuer Stempel 111432A ohne Nachtrag');
   const letzte = await p.locator('#bs-verlauf li').evaluateAll(l => l.slice(-2).map(x => [x.className, x.textContent]));
   pruef(await p.locator('#bs-verlauf li.bs-nach').count() === nachVorher && letzte.every(x => !/bs-nach/.test(x[0]) && !/Nachtrag/.test(x[1])), 'Ablauf: Abwählen und Abhaken ohne Nachtrag');
 
   // Gespeichert, auch nach Neuladen
   await p.reload(); await p.waitForTimeout(300);
-  pruef((await p.inputValue('#bs-thema')) === 'Wochenbesprechung 2. Zug' && await p.locator('.bs-stempel').count() === 4 && await p.locator('.bs-stempel.nach').count() === 1, 'Nach Neuladen alles noch da');
+  pruef((await p.inputValue('#bs-thema')) === 'Wochenbesprechung 2. Zug' && await p.locator('.bs-stempel').count() === 4 && await p.locator('#bs-verlauf li.bs-nach').count() === 1, 'Nach Neuladen alles noch da');
   pruef(await p.evaluate(() => !!JSON.parse(localStorage.getItem('meinkamerad-besprechung')).beginn), 'Gespeichert unter meinkamerad-besprechung');
   const lageHandy = await p.evaluate(() => { const li = document.querySelectorAll('#bs-liste li')[2]; const t = li.querySelector('.bs-punkt').getBoundingClientRect(), f = li.querySelector('.bs-frist').getBoundingClientRect(); return f.top >= t.bottom - 2 && Math.abs(f.right - li.getBoundingClientRect().right) < 4; });
   pruef(lageHandy, 'iPhone: T rechtsbündig unter dem Punkt');
@@ -113,7 +113,7 @@ const ordner = process.argv[2] || '/tmp';
   await p.evaluate(() => { window.print = () => {}; });
   await p.click('#bs-drucken'); await p.waitForTimeout(150);
   const druck = await p.textContent('#bs-druck');
-  pruef(/Wochenbesprechung 2\. Zug/.test(druck) && /111400A DEC 26/.test(druck) && /Haken zurückgenommen/.test(druck) && /Fahrzeugabstellung \(Nachtrag\)/.test(druck) && /Nachtrag: Erledigt: Fahrzeugabstellung/.test(druck) && /T: 181600A DEC 26/.test(druck), 'Druckblatt mit Thema, DTG, Ablauf und Nachtrag');
+  pruef(/Wochenbesprechung 2\. Zug/.test(druck) && /111400A DEC 26/.test(druck) && /Haken zurückgenommen/.test(druck) && /Fahrzeugabstellung \(Nachtrag\)/.test(druck) && /Nachtrag: Punkt hinzugefügt: Fahrzeugabstellung/.test(druck) && !/Nachtrag: Erledigt/.test(druck) && /T: 181600A DEC 26/.test(druck), 'Druckblatt mit Thema, DTG, Ablauf und Nachtrag');
 
   // Tablet quer
   await p.setViewportSize({ width: 1180, height: 820 }); await p.waitForTimeout(150);
