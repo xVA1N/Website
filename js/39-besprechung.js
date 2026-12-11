@@ -1,0 +1,110 @@
+/* MeinKamerad – Besprechung: Beginn und Ende als Datum-Zeit-Gruppe (DTG), Punkte zum Abhaken mit DTG der Bekanntgabe
+   und ein Ablauf, der jeden Schritt festhält (auch zurückgenommene Haken). Daten nur im Browser.
+   Teil von index.html, nach js/35-dtg.js laden (nutzt dtgText und dtgOrtsZone). */
+'use strict';
+
+var BS_KEY = 'meinkamerad-besprechung', BS_MAX = 100;
+function bsLeer() { return { beginn: null, ende: null, thema: '', punkte: [], verlauf: [], nr: 1 }; }
+var BS = (function () {
+  try {
+    var j = JSON.parse(localStorage.getItem(BS_KEY) || 'null');
+    if (j && Array.isArray(j.punkte) && Array.isArray(j.verlauf)) return j;
+  } catch (e) { /* neu */ }
+  return bsLeer();
+})();
+function bsSpeichern() { try { localStorage.setItem(BS_KEY, JSON.stringify(BS)); } catch (e) { /* nicht speicherbar */ } }
+
+// DTG in der Ortszeit-Zone des Geräts (Winter A, Sommer B); ohne passende Zone in Zulu
+function bsDtg(ms) { return dtgText(ms, dtgOrtsZone(new Date(ms)) || 'Z'); }
+function bsDtgKurz(ms) { return bsDtg(ms).split(' ')[0]; }
+function bsLog(art, text, ms) { BS.verlauf.push({ art: art, text: text, zeit: ms }); }
+function bsStarten(ms) { if (!BS.beginn) { BS.beginn = ms; bsLog('start', 'Besprechung begonnen', ms); } }
+function bsPunkt(id) { for (var i = 0; i < BS.punkte.length; i++) if (BS.punkte[i].id === id) return BS.punkte[i]; return null; }
+
+function zeigeBesprechung() {
+  var b = $('bs-beginn'), e = $('bs-ende'), k = $('bs-zeit');
+  b.textContent = BS.beginn ? bsDtg(BS.beginn) : '—'; b.classList.toggle('leer', !BS.beginn);
+  e.textContent = BS.ende ? bsDtg(BS.ende) : (BS.beginn ? 'läuft' : '—'); e.classList.toggle('leer', !BS.ende);
+  k.hidden = !!BS.ende;
+  k.textContent = BS.beginn ? 'Besprechung beenden' : 'Besprechung beginnen';
+  k.className = 'knopf ' + (BS.beginn ? 'sekundaer' : 'primaer');
+  if (document.activeElement !== $('bs-thema')) $('bs-thema').value = BS.thema || '';
+
+  var fertig = 0;
+  $('bs-liste').innerHTML = BS.punkte.map(function (p) {
+    if (p.zeit) fertig++;
+    return '<li class="' + (p.zeit ? 'ok' : '') + '"><label class="bs-punkt"><input type="checkbox" data-bs-haken="' + p.id + '"' + (p.zeit ? ' checked' : '') + '><span>' + esc(p.text) + '</span></label>' +
+      (p.zeit ? '<span class="bs-stempel" title="Bekanntgegeben ' + esc(bsDtg(p.zeit)) + '">' + esc(bsDtgKurz(p.zeit)) + '</span>'
+        : '<button type="button" class="bs-weg" data-bs-weg="' + p.id + '" aria-label="' + esc(p.text) + ' entfernen">✕</button>') + '</li>';
+  }).join('');
+  $('bs-leer').hidden = BS.punkte.length > 0;
+  $('bs-zaehler').textContent = BS.punkte.length ? fertig + ' von ' + BS.punkte.length + ' bekanntgegeben' : '';
+  $('bs-alle').hidden = !BS.punkte.length || fertig === BS.punkte.length;
+
+  $('bs-verlauf').innerHTML = BS.verlauf.map(function (r) {
+    return '<li class="bs-' + esc(r.art) + '"><span class="bs-dtg">' + esc(bsDtg(r.zeit)) + '</span><span>' + esc(r.text) + '</span></li>';
+  }).join('');
+  $('bs-verlauf-leer').hidden = BS.verlauf.length > 0;
+}
+
+function bsHaken(id, an) {
+  var p = bsPunkt(id), jetzt = Date.now(); if (!p) return;
+  if (an && !p.zeit) { bsStarten(jetzt); p.zeit = jetzt; bsLog('ok', 'Bekanntgegeben: ' + p.text, jetzt); }
+  else if (!an && p.zeit) { bsLog('zurueck', 'Haken zurückgenommen: ' + p.text + ' (war ' + bsDtgKurz(p.zeit) + ')', jetzt); p.zeit = null; }
+  bsSpeichern(); zeigeBesprechung();
+}
+
+// Protokoll zum Drucken oder als PDF (wie die Taschenkarten: eigenes Blatt, Rest ausgeblendet)
+function bsDrucken() {
+  var alt = $('bs-druck'); if (alt) alt.remove();
+  var d = document.createElement('div'); d.id = 'bs-druck';
+  d.innerHTML = '<h1>Besprechung' + (BS.thema ? ': ' + esc(BS.thema) : '') + '</h1>' +
+    '<p>Beginn: <b>' + (BS.beginn ? esc(bsDtg(BS.beginn)) : '—') + '</b> &nbsp; Ende: <b>' + (BS.ende ? esc(bsDtg(BS.ende)) : '—') + '</b></p>' +
+    '<h2>Punkte</h2><table>' + BS.punkte.map(function (p) {
+      return '<tr><td>' + (p.zeit ? '☑' : '☐') + '</td><td>' + esc(p.text) + '</td><td>' + (p.zeit ? esc(bsDtg(p.zeit)) : 'offen') + '</td></tr>';
+    }).join('') + '</table>' +
+    '<h2>Ablauf</h2><table>' + BS.verlauf.map(function (r) { return '<tr><td>' + esc(bsDtg(r.zeit)) + '</td><td colspan="2">' + esc(r.text) + '</td></tr>'; }).join('') + '</table>' +
+    '<p class="bs-druck-fuss">MeinKamerad · Hilfsmittel, kein amtliches Protokoll</p>';
+  document.body.appendChild(d);
+  document.documentElement.classList.add('druck-bs');
+  var ende = function () { document.documentElement.classList.remove('druck-bs'); window.removeEventListener('afterprint', ende); };
+  window.addEventListener('afterprint', ende);
+  setTimeout(function () { try { window.print(); } catch (e) { /* Drucken nicht möglich */ } setTimeout(ende, 1500); }, 50);
+}
+
+$('bs-zeit').addEventListener('click', function () {
+  var jetzt = Date.now();
+  if (!BS.beginn) bsStarten(jetzt);
+  else if (!BS.ende) { BS.ende = jetzt; bsLog('ende', 'Besprechung beendet', jetzt); }
+  bsSpeichern(); zeigeBesprechung();
+});
+$('bs-thema').addEventListener('input', function (e) { BS.thema = e.target.value.slice(0, 120); bsSpeichern(); });
+$('bs-neu-form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var f = $('bs-neu'), t = f.value.trim().slice(0, 200); if (!t) return;
+  if (BS.punkte.length >= BS_MAX) return;
+  BS.punkte.push({ id: BS.nr++, text: t, zeit: null });
+  f.value = ''; bsSpeichern(); zeigeBesprechung(); f.focus();
+});
+$('bs-liste').addEventListener('change', function (e) {
+  var id = e.target.getAttribute('data-bs-haken'); if (id) bsHaken(+id, e.target.checked);
+});
+$('bs-liste').addEventListener('click', function (e) {
+  var w = e.target.closest('[data-bs-weg]'); if (!w) return;
+  var id = +w.getAttribute('data-bs-weg');
+  BS.punkte = BS.punkte.filter(function (p) { return p.id !== id || p.zeit; });
+  bsSpeichern(); zeigeBesprechung();
+});
+$('bs-alle').addEventListener('click', function () {
+  var jetzt = Date.now();
+  bsStarten(jetzt);
+  BS.punkte.forEach(function (p) { if (!p.zeit) { p.zeit = jetzt; bsLog('ok', 'Bekanntgegeben: ' + p.text, jetzt); } });
+  bsSpeichern(); zeigeBesprechung();
+});
+$('bs-drucken').addEventListener('click', bsDrucken);
+$('bs-loeschen').addEventListener('click', function () {
+  inlineAbfrage($('bs-aktionen'), { text: 'Diese Besprechung löschen und eine neue anfangen? Druck sie vorher aus, wenn du sie behalten willst.', ok: 'Löschen', gefahr: true, fertig: function () {
+    BS = bsLeer(); bsSpeichern(); zeigeBesprechung(); window.scrollTo(0, 0);
+  } });
+});
+if (aktuelleAnsicht === 'besprechung') zeigeBesprechung();

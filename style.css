@@ -125,7 +125,7 @@ p { margin: 0; }
 .notice strong { font-weight: 600; }
 .wrap[data-view="start"] .short { display: none; }
 .wrap:not([data-view="start"]) .full { display: none; }
-.wrap[data-view="start"] .tskbox, .wrap[data-view="mehr"] .tskbox, .wrap[data-view="gruppe"] .tskbox, .wrap[data-view="zulagen"] .tskbox, .wrap[data-view="favoriten"] .tskbox, .wrap[data-view="urlaub"] .tskbox, .wrap[data-view="duz"] .tskbox, .wrap[data-view="profil"] .tskbox, .wrap[data-view="symbole"] .tskbox, .wrap[data-view="lage"] .tskbox, .wrap[data-view="skizze"] .tskbox, .wrap[data-view="assessment"] .tskbox, .wrap[data-view="lexikon"] .tskbox, .wrap[data-view="sandkasten"] .tskbox, .wrap[data-view="checklisten"] .tskbox, .wrap[data-view="dienstzeitende"] .tskbox, .wrap[data-view="geteilt"] .tskbox, .wrap[data-view="taschenkarten"] .tskbox, .wrap[data-view="marsch"] .tskbox, .wrap[data-view="dtg"] .tskbox, .wrap[data-view="reise"] .tskbox, .wrap[data-view="bft"] .tskbox, .wrap[data-view="funk"] .tskbox, .wrap[data-view="gelaende"] .tskbox, .wrap[data-view="befehl"] .tskbox, .wrap[data-view="feedback"] .tskbox, .wrap[data-view="impressum"] .tskbox, .wrap[data-view="datenschutz"] .tskbox { display: none; }
+.wrap[data-view="start"] .tskbox, .wrap[data-view="mehr"] .tskbox, .wrap[data-view="gruppe"] .tskbox, .wrap[data-view="zulagen"] .tskbox, .wrap[data-view="favoriten"] .tskbox, .wrap[data-view="urlaub"] .tskbox, .wrap[data-view="duz"] .tskbox, .wrap[data-view="profil"] .tskbox, .wrap[data-view="symbole"] .tskbox, .wrap[data-view="lage"] .tskbox, .wrap[data-view="skizze"] .tskbox, .wrap[data-view="assessment"] .tskbox, .wrap[data-view="lexikon"] .tskbox, .wrap[data-view="sandkasten"] .tskbox, .wrap[data-view="checklisten"] .tskbox, .wrap[data-view="besprechung"] .tskbox, .wrap[data-view="dienstzeitende"] .tskbox, .wrap[data-view="geteilt"] .tskbox, .wrap[data-view="taschenkarten"] .tskbox, .wrap[data-view="marsch"] .tskbox, .wrap[data-view="dtg"] .tskbox, .wrap[data-view="reise"] .tskbox, .wrap[data-view="bft"] .tskbox, .wrap[data-view="funk"] .tskbox, .wrap[data-view="gelaende"] .tskbox, .wrap[data-view="befehl"] .tskbox, .wrap[data-view="feedback"] .tskbox, .wrap[data-view="impressum"] .tskbox, .wrap[data-view="datenschutz"] .tskbox { display: none; }
 .tskbox .label { display: block; }
 .tskbox .hint { margin-top: 6px; }
 
@@ -666,7 +666,7 @@ details.panel > summary:focus-visible { outline: 2px solid var(--accent); outlin
 .ms-code { margin: 10px 0 0; font-size: .82rem; color: var(--muted); text-align: center; }
 .ms-code span { font-family: var(--font-mono); color: var(--fg); overflow-wrap: anywhere; }
 .p-felder input[type="text"] { width: 100%; min-height: 44px; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; box-sizing: border-box; }
-.wrap[data-view="symbole"] #rechtsstand, .wrap[data-view="profil"] #rechtsstand, .wrap[data-view="lage"] #rechtsstand, .wrap[data-view="skizze"] #rechtsstand, .wrap[data-view="assessment"] #rechtsstand, .wrap[data-view="lexikon"] #rechtsstand, .wrap[data-view="sandkasten"] #rechtsstand, .wrap[data-view="befoerderung"] #rechtsstand, .wrap[data-view="dienstzeitende"] #rechtsstand, .wrap[data-view="geteilt"] #rechtsstand, .wrap[data-view="taschenkarten"] #rechtsstand, .wrap[data-view="marsch"] #rechtsstand, .wrap[data-view="dtg"] #rechtsstand, .wrap[data-view="reise"] #rechtsstand, .wrap[data-view="bft"] #rechtsstand, .wrap[data-view="funk"] #rechtsstand, .wrap[data-view="gelaende"] #rechtsstand, .wrap[data-view="befehl"] #rechtsstand, .wrap[data-view="checklisten"] #rechtsstand, .wrap[data-view="lernen"] #rechtsstand, .wrap[data-view="feedback"] #rechtsstand, .wrap[data-view="impressum"] #rechtsstand, .wrap[data-view="datenschutz"] #rechtsstand { display: none; }
+.wrap[data-view="symbole"] #rechtsstand, .wrap[data-view="profil"] #rechtsstand, .wrap[data-view="lage"] #rechtsstand, .wrap[data-view="skizze"] #rechtsstand, .wrap[data-view="assessment"] #rechtsstand, .wrap[data-view="lexikon"] #rechtsstand, .wrap[data-view="sandkasten"] #rechtsstand, .wrap[data-view="befoerderung"] #rechtsstand, .wrap[data-view="dienstzeitende"] #rechtsstand, .wrap[data-view="geteilt"] #rechtsstand, .wrap[data-view="taschenkarten"] #rechtsstand, .wrap[data-view="marsch"] #rechtsstand, .wrap[data-view="dtg"] #rechtsstand, .wrap[data-view="reise"] #rechtsstand, .wrap[data-view="bft"] #rechtsstand, .wrap[data-view="funk"] #rechtsstand, .wrap[data-view="gelaende"] #rechtsstand, .wrap[data-view="befehl"] #rechtsstand, .wrap[data-view="checklisten"] #rechtsstand, .wrap[data-view="besprechung"] #rechtsstand, .wrap[data-view="lernen"] #rechtsstand, .wrap[data-view="feedback"] #rechtsstand, .wrap[data-view="impressum"] #rechtsstand, .wrap[data-view="datenschutz"] #rechtsstand { display: none; }
 
 /* Lagekarte */
 .warn-lage { margin: 0; }
@@ -1027,16 +1027,16 @@ html.sk-voll, html.sk-voll body { overflow: hidden; overscroll-behavior: none; }
 .cl-abschnitt { margin-top: 14px; }
 .cl-abschnitt h3 { margin: 0 0 6px; font-size: 1rem; }
 .cl-abschnitt h3 small { color: var(--muted); font-weight: 600; }
-.cl-punkte { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.cl-punkte li { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
+.cl-punkte, .bs-punkte { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.cl-punkte li, .bs-punkte li { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
 .cl-punkt { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .cl-punkt input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
 .cl-punkte li.ok .cl-punkt span { color: var(--muted); text-decoration: line-through; }
-.cl-weg { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; font-size: .95rem; }
-.cl-weg:hover { background: var(--soft); }
-.cl-neu { display: flex; gap: 6px; margin-top: 6px; }
-.cl-neu input { flex: 1; min-height: 40px; font: inherit; font-size: 16px; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; }
-.cl-neu .knopf { flex: none; width: 48px; min-height: 40px; padding: 0; }
+.cl-weg, .bs-weg { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; font-size: .95rem; }
+.cl-weg:hover, .bs-weg:hover { background: var(--soft); }
+.cl-neu, .bs-neu { display: flex; gap: 6px; margin-top: 6px; }
+.cl-neu input, .bs-neu input { flex: 1; min-height: 40px; font: inherit; font-size: 16px; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; }
+.cl-neu .knopf, .bs-neu .knopf { flex: none; width: 48px; min-height: 40px; padding: 0; }
 .cl-aktionen { margin-top: 16px; flex-wrap: wrap; }
 
 /* Lernkarten und Quiz */
@@ -1379,8 +1379,17 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 .tk-titel small { color: var(--muted); font-size: .8rem; }
 .tk-editor { padding: 4px 0 12px 52px; }
 .tk-editor textarea { padding: 10px; min-height: 160px; resize: vertical; }
-#tk-druck { display: none; }
+#tk-druck, #bs-druck { display: none; }
 @media print {
+  html.druck-bs body > *:not(#bs-druck) { display: none !important; }
+  html.druck-bs #bs-druck { display: block; font: 10.5pt/1.4 Arial, sans-serif; color: #000; padding: 15mm; }
+  html.druck-bs, html.druck-bs body { background: #fff !important; }
+  #bs-druck h1 { font-size: 15pt; margin: 0 0 3mm; }
+  #bs-druck h2 { font-size: 12pt; margin: 6mm 0 2mm; }
+  #bs-druck table { width: 100%; border-collapse: collapse; }
+  #bs-druck td { border-bottom: 0.3mm solid #bbb; padding: 1.5mm 2mm; vertical-align: top; }
+  #bs-druck td:first-child, #bs-druck td:last-child { white-space: nowrap; font-family: monospace; }
+  .bs-druck-fuss { margin-top: 8mm; font-size: 8pt; color: #666; }
   html.druck-tk body > *:not(#tk-druck) { display: none !important; }
   html.druck-tk #tk-druck { display: block; }
   html.druck-tk, html.druck-tk body { background: #fff !important; }
@@ -1540,3 +1549,24 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 .u-heute-knopf { min-height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--rot); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
 /* Feiertage in der Jahresansicht: roter Punkt statt rot gefülltem Feld (wie im Monat) */
 .u-mini .g i.ft { background-image: radial-gradient(circle at center, var(--rot) 0 32%, transparent 36%); }
+
+/* ===== Besprechung (js/39-besprechung.js) ===== */
+.bs-kopf { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; }
+.bs-kopf > div { display: flex; flex-direction: column; min-width: 150px; }
+.bs-kopf .knopf { margin-left: auto; }
+.bs-lb { display: block; font-size: .85rem; color: var(--muted); }
+.bs-dtg-gross { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 500; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.bs-dtg-gross.leer { color: var(--muted); }
+.bs-feld { width: 100%; min-height: 44px; margin-top: 4px; font: inherit; font-size: 16px; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; }
+.bs-zaehler { font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bs-punkt { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
+.bs-punkt input { width: 24px; height: 24px; accent-color: var(--accent); flex: none; margin: 0; }
+.bs-punkt span { overflow-wrap: anywhere; }
+.bs-punkte li.ok .bs-punkt span { color: var(--muted); }
+.bs-stempel { flex: none; font-family: var(--font-mono); font-size: .9rem; color: var(--accent); background: var(--soft); border-radius: 6px; padding: 2px 8px; }
+.bs-verlauf { list-style: none; margin: 0; padding: 0; font-size: .92rem; }
+.bs-verlauf li { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.bs-verlauf li:last-child { border-bottom: 0; }
+.bs-dtg { font-family: var(--font-mono); min-width: 9.5em; font-variant-numeric: tabular-nums; }
+.bs-verlauf .bs-zurueck span:last-child { color: var(--warn-fg); }
+#bs-aktionen { margin: 4px 0 24px; flex-wrap: wrap; }

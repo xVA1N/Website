@@ -1,0 +1,80 @@
+// Prüft die Besprechung: Beginn/Ende als DTG, Punkte abhaken mit DTG, Haken zurücknehmen bleibt im Ablauf,
+// „Alle bekanntgegeben“, Speichern im Browser, Druckblatt, Neue Besprechung. Zusätzlich Bildschirmfotos (iPhone und Tablet).
+// Seite über python3 -m http.server 8765, Aufruf: node werkzeuge/besprechung-test.js <Ausgabeordner>
+const { chromium } = require('playwright');
+const ordner = process.argv[2] || '/tmp';
+(async () => {
+  const b = await chromium.launch(); let fehler = 0; const errs = [];
+  const pruef = (ok, t) => { console.log((ok ? 'OK   ' : 'FEHL ') + t); if (!ok) fehler++; };
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Berlin', locale: 'de-DE' });
+  const p = await ctx.newPage();
+  p.on('pageerror', e => errs.push(e.message));
+  const foto = async (name) => {
+    await p.screenshot({ path: ordner + '/' + name + '-hell.png', fullPage: true });
+    await p.emulateMedia({ colorScheme: 'dark' }); await p.waitForTimeout(100);
+    await p.screenshot({ path: ordner + '/' + name + '-dunkel.png', fullPage: true });
+    await p.emulateMedia({ colorScheme: 'light' });
+  };
+  await p.goto('http://localhost:8765/#start'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
+  pruef(await p.locator('#ck-werkzeuge a.ck-app[href="#besprechung"]').count() === 1, 'Kachel Besprechung auf der Startseite');
+
+  // Feste Uhrzeit: 11.12.2026 14:00 MEZ = 111400A DEC 26
+  await p.clock.install({ time: new Date('2026-12-11T13:00:00Z') });
+  await p.goto('http://localhost:8765/#besprechung'); await p.waitForTimeout(300);
+  pruef(await p.isVisible('#view-besprechung'), 'Ansicht Besprechung sichtbar');
+  pruef((await p.textContent('#bs-beginn')).trim() === '—', 'Vor dem Start kein Beginn');
+  await p.fill('#bs-thema', 'Wochenbesprechung 2. Zug');
+  for (const t of ['Dienstplan KW 51', 'Ausgabe Winterbekleidung', 'Schießen Januar']) { await p.fill('#bs-neu', t); await p.press('#bs-neu', 'Enter'); }
+  pruef(await p.locator('#bs-liste li').count() === 3, 'Drei Punkte angelegt');
+  await p.click('#bs-zeit');
+  pruef((await p.textContent('#bs-beginn')).trim() === '111400A DEC 26', 'Beginn automatisch: ' + (await p.textContent('#bs-beginn')));
+  pruef((await p.textContent('#bs-ende')).trim() === 'läuft' && (await p.textContent('#bs-zeit')).includes('beenden'), 'Während der Besprechung: Ende „läuft“, Knopf „beenden“');
+
+  await p.clock.fastForward('06:00');
+  await p.locator('[data-bs-haken="1"]').check();
+  pruef((await p.locator('#bs-liste li').nth(0).locator('.bs-stempel').textContent()).trim() === '111406A', 'Punkt 1 mit DTG 111406A');
+  pruef(await p.locator('[data-bs-weg="1"]').count() === 0, 'Abgehakter Punkt kann nicht gelöscht werden');
+  await p.clock.fastForward('01:00');
+  await p.locator('[data-bs-haken="1"]').uncheck();
+  const v1 = await p.textContent('#bs-verlauf');
+  pruef(/Haken zurückgenommen: Dienstplan KW 51 \(war 111406A\)/.test(v1), 'Zurückgenommener Haken steht im Ablauf');
+  await p.clock.fastForward('04:00');
+  await p.locator('[data-bs-haken="1"]').check();
+  await p.clock.fastForward('05:00');
+  await p.click('#bs-alle');
+  const stempel = await p.locator('.bs-stempel').allTextContents();
+  pruef(JSON.stringify(stempel) === JSON.stringify(['111411A', '111416A', '111416A']), 'Alle bekanntgegeben: ' + stempel.join(', '));
+  pruef((await p.textContent('#bs-zaehler')).includes('3 von 3'), 'Zähler 3 von 3');
+  pruef(!(await p.isVisible('#bs-alle')), 'Knopf „Alle bekanntgegeben“ verschwindet');
+  await p.clock.fastForward('09:00');
+  await p.click('#bs-zeit');
+  pruef((await p.textContent('#bs-ende')).trim() === '111425A DEC 26' && !(await p.isVisible('#bs-zeit')), 'Ende automatisch 111425A DEC 26');
+  const zeilen = await p.locator('#bs-verlauf li').count();
+  pruef(zeilen === 7, 'Ablauf mit 7 Einträgen (' + zeilen + ')');
+
+  // Gespeichert, auch nach Neuladen
+  await p.reload(); await p.waitForTimeout(300);
+  pruef((await p.inputValue('#bs-thema')) === 'Wochenbesprechung 2. Zug' && await p.locator('.bs-stempel').count() === 3, 'Nach Neuladen alles noch da');
+  pruef(await p.evaluate(() => !!JSON.parse(localStorage.getItem('meinkamerad-besprechung')).beginn), 'Gespeichert unter meinkamerad-besprechung');
+  await foto('besprechung');
+
+  // Druckblatt
+  await p.evaluate(() => { window.print = () => {}; });
+  await p.click('#bs-drucken'); await p.waitForTimeout(150);
+  const druck = await p.textContent('#bs-druck');
+  pruef(/Wochenbesprechung 2\. Zug/.test(druck) && /111400A DEC 26/.test(druck) && /Haken zurückgenommen/.test(druck), 'Druckblatt mit Thema, DTG und Ablauf');
+
+  // Tablet quer
+  await p.setViewportSize({ width: 1180, height: 820 }); await p.waitForTimeout(150);
+  await foto('besprechung-tablet');
+  await p.setViewportSize({ width: 390, height: 844 });
+
+  // Neue Besprechung
+  await p.click('#bs-loeschen'); await p.click('.inline-abfrage [data-ok]'); await p.waitForTimeout(100);
+  pruef(await p.locator('#bs-liste li').count() === 0 && (await p.textContent('#bs-beginn')).trim() === '—', 'Neue Besprechung: alles leer');
+
+  pruef(errs.length === 0, 'Keine Skriptfehler' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  await b.close();
+  console.log(fehler ? fehler + ' Prüfung(en) fehlgeschlagen' : 'Alle Prüfungen bestanden');
+  process.exit(fehler ? 1 : 0);
+})();
