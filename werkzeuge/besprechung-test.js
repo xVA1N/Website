@@ -1,5 +1,5 @@
 // Prüft die Besprechung: Beginn/Ende als DTG, Punkte abhaken mit DTG, Haken zurücknehmen bleibt im Ablauf,
-// „Alle bekanntgegeben“, Speichern im Browser, Druckblatt, Neue Besprechung. Zusätzlich Bildschirmfotos (iPhone und Tablet).
+// „Alle erledigt“, Speichern im Browser, Druckblatt, Neue Besprechung. Zusätzlich Bildschirmfotos (iPhone und Tablet).
 // Seite über python3 -m http.server 8765, Aufruf: node werkzeuge/besprechung-test.js <Ausgabeordner>
 const { chromium } = require('playwright');
 const ordner = process.argv[2] || '/tmp';
@@ -43,9 +43,10 @@ const ordner = process.argv[2] || '/tmp';
   await p.clock.fastForward('05:00');
   await p.click('#bs-alle');
   const stempel = await p.locator('.bs-stempel').allTextContents();
-  pruef(JSON.stringify(stempel) === JSON.stringify(['111411A', '111416A', '111416A']), 'Alle bekanntgegeben: ' + stempel.join(', '));
-  pruef((await p.textContent('#bs-zaehler')).includes('3 von 3'), 'Zähler 3 von 3');
-  pruef(!(await p.isVisible('#bs-alle')), 'Knopf „Alle bekanntgegeben“ verschwindet');
+  pruef(JSON.stringify(stempel) === JSON.stringify(['111411A', '111416A', '111416A']), 'Alle erledigt: ' + stempel.join(', '));
+  pruef((await p.textContent('#bs-zaehler')).trim() === '3 von 3 erledigt', 'Zähler „3 von 3 erledigt“');
+  pruef((await p.textContent('#bs-verlauf')).includes('Erledigt: Ausgabe Winterbekleidung') && !/bekanntgegeben/i.test(await p.textContent('#view-besprechung')), 'Überall „erledigt“ statt „bekanntgegeben“');
+  pruef(!(await p.isVisible('#bs-alle')), 'Knopf „Alle erledigt“ verschwindet');
   await p.clock.fastForward('09:00');
   await p.click('#bs-zeit');
   pruef((await p.textContent('#bs-ende')).trim() === '111425A DEC 26' && !(await p.isVisible('#bs-zeit')), 'Ende automatisch 111425A DEC 26');
