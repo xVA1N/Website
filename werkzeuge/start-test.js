@@ -13,7 +13,7 @@ const aus = process.argv[2] || '.';
   pruef(!(await p.isVisible('[data-ck-zu]')), 'Ohne Profil lässt sich der Hinweis nicht ausblenden');
   pruef(await p.isVisible('.ck-hero.leer') && (await p.$$('.ck-stat.offen')).length === 4, 'Netto-Platzhalter und vier offene Karten');
   pruef(!(await p.isVisible('#rechtsstand')) && !(await p.isVisible('.kopfzeile')), 'Großer Rechtsstand-Kasten und Kopfzeile ausgeblendet');
-  pruef((await p.$$('.ck-app')).length === 25, '25 Werkzeuge');
+  pruef((await p.$$('.ck-app')).length === 26, '26 Werkzeuge');
   await p.screenshot({ path: aus + '/start-leer.png' });
   await p.screenshot({ path: aus + '/start-leer-voll.png', fullPage: true });
   // Mit Daten: Profil, Urlaub, ein Dienst im laufenden Monat
