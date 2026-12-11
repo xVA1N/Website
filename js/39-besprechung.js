@@ -1,5 +1,6 @@
 /* MeinKamerad – Besprechung: Beginn und Ende als Datum-Zeit-Gruppe (DTG), Punkte zum Abhaken mit DTG, wann sie erledigt wurden
-   und ein Ablauf, der jeden Schritt festhält (auch zurückgenommene Haken). Daten nur im Browser.
+   und ein Ablauf, der jeden Schritt festhält (auch zurückgenommene Haken). Was nach dem Ende passiert, ist als Nachtrag
+   gekennzeichnet (Punkt, Stempel, Ablauf, Druckblatt). Daten nur im Browser.
    Teil von index.html, nach js/35-dtg.js laden (nutzt dtgText und dtgOrtsZone). */
 'use strict';
 
@@ -21,7 +22,10 @@ function bsSpeichern() { try { localStorage.setItem(BS_KEY, JSON.stringify(BS));
 // DTG in der Ortszeit-Zone des Geräts (Winter A, Sommer B); ohne passende Zone in Zulu
 function bsDtg(ms) { return dtgText(ms, dtgOrtsZone(new Date(ms)) || 'Z'); }
 function bsDtgKurz(ms) { return bsDtg(ms).split(' ')[0]; }
-function bsLog(art, text, ms) { BS.verlauf.push({ art: art, text: text, zeit: ms }); }
+// Nach dem Ende ist jede Änderung ein Nachtrag
+function bsNach() { return !!BS.ende; }
+function bsLog(art, text, ms) { var r = { art: art, text: text, zeit: ms }; if (art !== 'ende' && bsNach()) r.nach = true; BS.verlauf.push(r); }
+var BS_NACH = '<span class="bs-nachtrag">Nachtrag</span>';
 function bsStarten(ms) { if (!BS.beginn) { BS.beginn = ms; bsLog('start', 'Besprechung begonnen', ms); } }
 function bsPunkt(id) { for (var i = 0; i < BS.punkte.length; i++) if (BS.punkte[i].id === id) return BS.punkte[i]; return null; }
 
@@ -37,24 +41,28 @@ function zeigeBesprechung() {
   var fertig = 0;
   $('bs-liste').innerHTML = BS.punkte.map(function (p) {
     if (p.zeit) fertig++;
-    return '<li class="' + (p.zeit ? 'ok' : '') + '"><label class="bs-punkt"><input type="checkbox" data-bs-haken="' + p.id + '"' + (p.zeit ? ' checked' : '') + '><span>' + esc(p.text) + '</span></label>' +
-      (p.zeit ? '<span class="bs-stempel" title="Erledigt ' + esc(bsDtg(p.zeit)) + '">' + esc(bsDtgKurz(p.zeit)) + '</span>'
-        : '<button type="button" class="bs-weg" data-bs-weg="' + p.id + '" aria-label="' + esc(p.text) + ' entfernen">✕</button>') + '</li>';
+    // Entfernen nur für offene Punkte; nach dem Ende nur für Punkte, die selbst ein Nachtrag sind
+    var weg = !p.zeit && (!bsNach() || p.neuNach);
+    return '<li class="' + (p.zeit ? 'ok' : '') + '"><label class="bs-punkt"><input type="checkbox" data-bs-haken="' + p.id + '"' + (p.zeit ? ' checked' : '') + '><span>' + esc(p.text) +
+      (p.neuNach ? ' ' + BS_NACH : '') + '</span></label>' +
+      (p.zeit ? '<span class="bs-stempel' + (p.zeitNach ? ' nach' : '') + '" title="' + (p.zeitNach ? 'Nachtrag, erledigt ' : 'Erledigt ') + esc(bsDtg(p.zeit)) + '">' + (p.zeitNach ? 'N ' : '') + esc(bsDtgKurz(p.zeit)) + '</span>'
+        : (weg ? '<button type="button" class="bs-weg" data-bs-weg="' + p.id + '" aria-label="' + esc(p.text) + ' entfernen">✕</button>' : '')) + '</li>';
   }).join('');
   $('bs-leer').hidden = BS.punkte.length > 0;
   $('bs-zaehler').textContent = BS.punkte.length ? fertig + ' von ' + BS.punkte.length + ' erledigt' : '';
   $('bs-alle').hidden = !BS.punkte.length || fertig === BS.punkte.length;
 
   $('bs-verlauf').innerHTML = BS.verlauf.map(function (r) {
-    return '<li class="bs-' + esc(r.art) + '"><span class="bs-dtg">' + esc(bsDtg(r.zeit)) + '</span><span>' + esc(r.text) + '</span></li>';
+    return '<li class="bs-' + esc(r.art) + (r.nach ? ' bs-nach' : '') + '"><span class="bs-dtg">' + esc(bsDtg(r.zeit)) + '</span><span>' + (r.nach ? BS_NACH + ' ' : '') + esc(r.text) + '</span></li>';
   }).join('');
   $('bs-verlauf-leer').hidden = BS.verlauf.length > 0;
+  $('bs-nachtrag-hinweis').hidden = !bsNach();
 }
 
 function bsHaken(id, an) {
   var p = bsPunkt(id), jetzt = Date.now(); if (!p) return;
-  if (an && !p.zeit) { bsStarten(jetzt); p.zeit = jetzt; bsLog('ok', 'Erledigt: ' + p.text, jetzt); }
-  else if (!an && p.zeit) { bsLog('zurueck', 'Haken zurückgenommen: ' + p.text + ' (war ' + bsDtgKurz(p.zeit) + ')', jetzt); p.zeit = null; }
+  if (an && !p.zeit) { bsStarten(jetzt); p.zeit = jetzt; p.zeitNach = bsNach(); bsLog('ok', 'Erledigt: ' + p.text, jetzt); }
+  else if (!an && p.zeit) { bsLog('zurueck', 'Haken zurückgenommen: ' + p.text + ' (war ' + bsDtgKurz(p.zeit) + ')', jetzt); p.zeit = null; p.zeitNach = false; }
   bsSpeichern(); zeigeBesprechung();
 }
 
@@ -65,9 +73,9 @@ function bsDrucken() {
   d.innerHTML = '<h1>Besprechung' + (BS.thema ? ': ' + esc(BS.thema) : '') + '</h1>' +
     '<p>Beginn: <b>' + (BS.beginn ? esc(bsDtg(BS.beginn)) : '—') + '</b> &nbsp; Ende: <b>' + (BS.ende ? esc(bsDtg(BS.ende)) : '—') + '</b></p>' +
     '<h2>Punkte</h2><table>' + BS.punkte.map(function (p) {
-      return '<tr><td>' + (p.zeit ? '☑' : '☐') + '</td><td>' + esc(p.text) + '</td><td>' + (p.zeit ? esc(bsDtg(p.zeit)) : 'offen') + '</td></tr>';
+      return '<tr><td>' + (p.zeit ? '☑' : '☐') + '</td><td>' + esc(p.text) + (p.neuNach ? ' <b>(Nachtrag)</b>' : '') + '</td><td>' + (p.zeit ? esc(bsDtg(p.zeit)) + (p.zeitNach ? ' (Nachtrag)' : '') : 'offen') + '</td></tr>';
     }).join('') + '</table>' +
-    '<h2>Ablauf</h2><table>' + BS.verlauf.map(function (r) { return '<tr><td>' + esc(bsDtg(r.zeit)) + '</td><td colspan="2">' + esc(r.text) + '</td></tr>'; }).join('') + '</table>' +
+    '<h2>Ablauf</h2><table>' + BS.verlauf.map(function (r) { return '<tr><td>' + esc(bsDtg(r.zeit)) + '</td><td colspan="2">' + (r.nach ? '<b>Nachtrag:</b> ' : '') + esc(r.text) + '</td></tr>'; }).join('') + '</table>' +
     '<p class="bs-druck-fuss">MeinKamerad · Hilfsmittel, kein amtliches Protokoll</p>';
   document.body.appendChild(d);
   document.documentElement.classList.add('druck-bs');
@@ -87,7 +95,9 @@ $('bs-neu-form').addEventListener('submit', function (e) {
   e.preventDefault();
   var f = $('bs-neu'), t = f.value.trim().slice(0, 200); if (!t) return;
   if (BS.punkte.length >= BS_MAX) return;
-  BS.punkte.push({ id: BS.nr++, text: t, zeit: null });
+  var p = { id: BS.nr++, text: t, zeit: null };
+  if (bsNach()) { p.neuNach = true; bsLog('neu', 'Punkt hinzugefügt: ' + t, Date.now()); }
+  BS.punkte.push(p);
   f.value = ''; bsSpeichern(); zeigeBesprechung(); f.focus();
 });
 $('bs-liste').addEventListener('change', function (e) {
@@ -96,13 +106,15 @@ $('bs-liste').addEventListener('change', function (e) {
 $('bs-liste').addEventListener('click', function (e) {
   var w = e.target.closest('[data-bs-weg]'); if (!w) return;
   var id = +w.getAttribute('data-bs-weg');
-  BS.punkte = BS.punkte.filter(function (p) { return p.id !== id || p.zeit; });
+  var p = bsPunkt(id); if (!p || p.zeit || (bsNach() && !p.neuNach)) return;
+  if (bsNach()) bsLog('weg', 'Punkt entfernt: ' + p.text, Date.now());
+  BS.punkte = BS.punkte.filter(function (q) { return q.id !== id; });
   bsSpeichern(); zeigeBesprechung();
 });
 $('bs-alle').addEventListener('click', function () {
   var jetzt = Date.now();
   bsStarten(jetzt);
-  BS.punkte.forEach(function (p) { if (!p.zeit) { p.zeit = jetzt; bsLog('ok', 'Erledigt: ' + p.text, jetzt); } });
+  BS.punkte.forEach(function (p) { if (!p.zeit) { p.zeit = jetzt; p.zeitNach = bsNach(); bsLog('ok', 'Erledigt: ' + p.text, jetzt); } });
   bsSpeichern(); zeigeBesprechung();
 });
 $('bs-drucken').addEventListener('click', bsDrucken);

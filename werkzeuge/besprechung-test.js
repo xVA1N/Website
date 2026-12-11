@@ -53,9 +53,25 @@ const ordner = process.argv[2] || '/tmp';
   const zeilen = await p.locator('#bs-verlauf li').count();
   pruef(zeilen === 7, 'Ablauf mit 7 Einträgen (' + zeilen + ')');
 
+  // Nachtrag nach dem Ende
+  pruef(await p.isVisible('#bs-nachtrag-hinweis'), 'Hinweis auf Nachtrag nach dem Ende');
+  await p.clock.fastForward('05:00');
+  await p.fill('#bs-neu', 'Fahrzeugabstellung'); await p.press('#bs-neu', 'Enter');
+  const neu = p.locator('#bs-liste li').nth(3);
+  pruef((await neu.locator('.bs-nachtrag').count()) === 1, 'Nachträglicher Punkt ist als Nachtrag gekennzeichnet');
+  await p.locator('[data-bs-haken="4"]').check();
+  pruef((await neu.locator('.bs-stempel.nach').textContent()).trim() === 'N 111430A', 'Stempel des Nachtrags: N 111430A');
+  const nachZeilen = await p.locator('#bs-verlauf li.bs-nach').allTextContents();
+  pruef(nachZeilen.length === 2 && /Nachtrag.*Punkt hinzugefügt: Fahrzeugabstellung/.test(nachZeilen[0]) && /Nachtrag.*Erledigt: Fahrzeugabstellung/.test(nachZeilen[1]), 'Ablauf: zwei Nachtrag-Einträge');
+  pruef(await p.locator('#bs-verlauf li.bs-ende.bs-nach').count() === 0 && await p.locator('#bs-verlauf li.bs-nach').count() === 2, 'Alte Einträge und Ende nicht als Nachtrag markiert');
+  pruef((await p.textContent('#bs-ende')).trim() === '111425A DEC 26', 'Ende bleibt 111425A DEC 26');
+  await p.locator('[data-bs-haken="4"]').uncheck();
+  pruef(await p.locator('[data-bs-weg="4"]').count() === 1, 'Nachtrag-Punkt kann wieder entfernt werden');
+  await p.locator('[data-bs-haken="4"]').check();
+
   // Gespeichert, auch nach Neuladen
   await p.reload(); await p.waitForTimeout(300);
-  pruef((await p.inputValue('#bs-thema')) === 'Wochenbesprechung 2. Zug' && await p.locator('.bs-stempel').count() === 3, 'Nach Neuladen alles noch da');
+  pruef((await p.inputValue('#bs-thema')) === 'Wochenbesprechung 2. Zug' && await p.locator('.bs-stempel').count() === 4 && await p.locator('.bs-stempel.nach').count() === 1, 'Nach Neuladen alles noch da');
   pruef(await p.evaluate(() => !!JSON.parse(localStorage.getItem('meinkamerad-besprechung')).beginn), 'Gespeichert unter meinkamerad-besprechung');
   await foto('besprechung');
 
@@ -63,7 +79,7 @@ const ordner = process.argv[2] || '/tmp';
   await p.evaluate(() => { window.print = () => {}; });
   await p.click('#bs-drucken'); await p.waitForTimeout(150);
   const druck = await p.textContent('#bs-druck');
-  pruef(/Wochenbesprechung 2\. Zug/.test(druck) && /111400A DEC 26/.test(druck) && /Haken zurückgenommen/.test(druck), 'Druckblatt mit Thema, DTG und Ablauf');
+  pruef(/Wochenbesprechung 2\. Zug/.test(druck) && /111400A DEC 26/.test(druck) && /Haken zurückgenommen/.test(druck) && /Fahrzeugabstellung \(Nachtrag\)/.test(druck) && /Nachtrag: Erledigt: Fahrzeugabstellung/.test(druck), 'Druckblatt mit Thema, DTG, Ablauf und Nachtrag');
 
   // Tablet quer
   await p.setViewportSize({ width: 1180, height: 820 }); await p.waitForTimeout(150);

@@ -1570,3 +1570,6 @@ html.lage-offen, html.lage-offen body { overflow: hidden; overscroll-behavior: n
 .bs-dtg { font-family: var(--font-mono); min-width: 9.5em; font-variant-numeric: tabular-nums; }
 .bs-verlauf .bs-zurueck span:last-child { color: var(--warn-fg); }
 #bs-aktionen { margin: 4px 0 24px; flex-wrap: wrap; }
+.bs-nachtrag { display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .02em; color: var(--warn-fg); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 999px; padding: 0 7px; vertical-align: 1px; white-space: nowrap; }
+.bs-nachtrag-hinweis { font-size: .88rem; color: var(--muted); margin: 6px 0 4px; }
+.bs-stempel.nach { color: var(--warn-fg); background: var(--warn-bg); }
